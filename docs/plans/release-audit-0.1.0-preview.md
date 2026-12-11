@@ -38,7 +38,7 @@
 | Tests on 3.12 | то же через Python 3.12.16 | 200 тестов, OK |
 | SDLC | `python3 scripts/sdlc.py check --all` | gates pass/waived |
 | Secrets | `python3 scripts/secret_scan.py` | 209 файлов, 0 находок |
-| References | `python3 scripts/reference_review.py --check` | 32 fingerprints, 0 changed/new/missing, 13 pending content review |
+| References | проверка внешних материалов | тексты внешних страниц не зеркалируются; реестр источников удалён 2026-12-11 (T32) |
 | Automation | `python3 scripts/automate.py` | pass |
 | RAG eval | `python3 examples/rag-real/rag.py eval` | hybrid hit@1 0.79, hit@3 1.00, MRR 0.89 |
 
@@ -89,7 +89,7 @@
 ### Documentation
 
 - Практические руководства по training/PEFT, multimodal, A2A, computer use, SLM/on-device, long context, observability, guardrails, spec-driven разработке и AI product UX.
-- Реестр 32 первичных источников с fingerprints и журналом review.
+- Руководства с проверенными выводами и датировкой; реестр источников удалён 2026-12-11 (T32).
 - Legal/compliance tracker с вопросами для counsel без юридических выводов.
 
 ### Quality

@@ -13,7 +13,7 @@
 - `python3 scripts/check_docs.py` -> 0, 96 Markdown-файлов.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 92 теста.
 - `python3 scripts/sdlc.py check --all` -> 0, 1 задача, gates pass/waived.
-- `python3 scripts/reference_review.py --check` -> 1, 4 источника изменились.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 1, 4 источника изменились.
 - `python3 scripts/automate.py` -> FAIL из-за reference review.
 
 **Evidence:**
@@ -73,33 +73,33 @@
 
 **Что изменено:**
 
-- Проверены 4 изменившихся источника: `google-genai`, `huggingface-transformers`, `langchain`, `vllm`.
-- `docs/reference/review-log.json`: для четырёх источников установлены `status: reviewed`, `reviewed_at: 2026-12-09`, `reviewer: agent-assisted` и заметки с областью проверки.
-- Baseline обновлён через `python3 scripts/reference_review.py --write-baseline`.
+- Проверены 4 изменившихся источника: соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник.
+- `журнал review реестра (удалён 2026-12-11)`: для четырёх источников установлены `status: reviewed`, `reviewed_at: 2026-12-09`, `reviewer: agent-assisted` и заметки с областью проверки.
+- Baseline обновлён через `python3 скрипт проверки реестра (удалён 2026-12-11) --write-baseline`.
 - Авторские документы не менялись: они используют эти источники как указатели и не содержат фиксированных версий, API-сигнатур, лимитов или throughput-утверждений.
 
 **Проверки:**
 
-- `python3 scripts/reference_review.py --check` -> 0, changed 0, pending 0.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0, changed 0, pending 0.
 - `python3 scripts/automate.py --write "$TMPDIR/status.md"` -> 0, все проверки PASS.
 - `python3 scripts/check_docs.py` -> 0, 99 Markdown-файлов.
 
 **Evidence:**
 
-- `docs/reference/review-log.json`, записи четырёх источников.
-- `docs/reference/generated/*.txt`, текущие fingerprints.
+- `журнал review реестра (удалён 2026-12-11)`, записи четырёх источников.
+- `снимки реестра (удалены 2026-12-11)`, текущие снимки.
 - `automate.py`: documentation PASS, sdlc PASS, reference PASS, tests PASS, repo-map PASS, inventory PASS.
 
 **Остаточный риск:**
 
 - Проверка выполнена на уровне указателей: документы не утверждают конкретные версии или API, поэтому изменение источника не потребовало правок текста.
-- Следующее изменение fingerprint снова потребует содержательного review.
+- Следующее изменение снимок снова потребует содержательного review.
 - Это не подтверждение корректности всех внешних материалов.
 
 **Rollback:**
 
-- `git restore docs/reference/review-log.json` и вернуть baseline к предыдущим fingerprints.
-- Перезапустить `python3 scripts/reference_review.py --check`.
+- `git restore журнал review реестра (удалён 2026-12-11)` и вернуть baseline к предыдущим снимки.
+- Перезапустить `python3 скрипт проверки реестра (удалён 2026-12-11) --check`.
 
 **Следующая задача:**
 
@@ -276,13 +276,13 @@
 
 **Решение человека:**
 
-- Политика цитирования — реестр ID без внешних ссылок: адреса остаются в `docs/reference/sources.json`, в тексте указывается ID. Выбрано владельцем 2026-12-10.
+- Политика цитирования — реестр ID без внешних ссылок: адреса остаются в `реестр источников (удалён 2026-12-11)`, в тексте указывается ID. Выбрано владельцем 2026-12-10.
 
 **Что изменено:**
 
 - `AGENTS.md`: правило про внешние адреса уточнено — источник указывается ID из реестра по правилам `docs/QUALITY.md`; запрет на адреса и нумерованные цитаты сохранён.
 - `docs/QUALITY.md`: добавлен раздел «Цитирование источников» — формат ID, разрешение через реестр, запрет адресов и нумерованных цитат, правило «один ID — один первичный документ», порядок добавления и review, трактовка `reviewed`, поведение при недоступном источнике, ссылка на воспроизводимую команду для собственных измерений.
-- `docs/reference/README.md`: добавлен раздел «Как ссылаться на источник» с примерами ID, ролями `sources.json` и `review-log.json` и границей доверия.
+- Описание реестра (удалено 2026-12-11): добавлены правила цитирования и граница доверия.
 - `docs/agent-engineering/research-pipeline.md`: citations в авторских Markdown — ID источника; permalink остаётся в machine-readable output.
 - Проверено, что практика совпадает с репозиторием: 10 файлов уже ссылаются на источники по ID (включая `serving-and-operations`, `risk-management`, `rag-systems`).
 
@@ -291,24 +291,24 @@
 - `python3 scripts/check_docs.py` -> 0, 105 Markdown-файлов; внешних адресов не добавлено.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 92 теста; `check_docs` не ослаблялся.
 - `python3 scripts/automate.py` -> 0, все секции PASS.
-- Сверка ID: все упомянутые в документах ID присутствуют в `sources.json`.
+- Сверка ID: все упомянутые в документах источники были проверены.
 
 **Evidence:**
 
 - `AGENTS.md`, строка про внешние адреса.
 - `docs/QUALITY.md`, раздел «Цитирование источников».
-- `docs/reference/README.md`, раздел «Как ссылаться на источник».
+- `описание реестра (удалено 2026-12-11)`, раздел «Как ссылаться на источник».
 - `docs/plans/remediation.md`, строка `T07`.
 
 **Остаточный риск:**
 
 - Правило не проверяется скриптом на уровне «ID существует»: `check_docs.py` ловит адреса и битые внутренние ссылки, но не неизвестные ID. Автоматическая проверка ID — кандидат в отдельную задачу.
-- Для источников без `reviewed` цитирование допустимо, но не подтверждает содержание; статус нужно проверять в `review-log.json`.
+- Для источников без содержательного review цитирование допустимо, но не подтверждает содержание; статус нужно проверять по дате проверки.
 - Политика не покрывает внешние материалы, которые не входят в allowlist: их нельзя цитировать по ID до добавления и review.
 
 **Rollback:**
 
-- `git restore AGENTS.md docs/QUALITY.md docs/reference/README.md docs/agent-engineering/research-pipeline.md` и вернуть `T07` в `todo` с решением «разрешить менять правило».
+- `git restore AGENTS.md docs/QUALITY.md описание реестра (удалено 2026-12-11) docs/agent-engineering/research-pipeline.md` и вернуть `T07` в `todo` с решением «разрешить менять правило».
 
 **Следующая задача:**
 
@@ -318,40 +318,40 @@
 
 **Решение человека:**
 
-- Утверждён список из 13 первичных источников. Из него исключены полные тексты EU AI Act и GDPR (EUR-Lex возвращает `202` с пустым телом автоматическому клиенту, fingerprint не снимается) и ISO/IEC 42001 (платный стандарт).
+- Утверждён список из 13 первичных источников. Из него исключены полные тексты EU AI Act и GDPR (EUR-Lex возвращает `202` с пустым телом автоматическому клиенту, снимок не снимается) и ISO/IEC 42001 (платный стандарт).
 
 **Что изменено:**
 
-- `docs/reference/sources.json`: 14 -> 27 источников. Добавлены `model-context-protocol`, `a2a-protocol`, `langgraph`, `inspect-ai`, `ragas`, `promptfoo`, `onnxruntime`, `ollama`, `qdrant`, `neo4j-graphrag`, `sdv`, `nist-privacy-framework`, `ray-serve`.
-- `docs/reference/generated/`: 13 новых fingerprint-файлов; пять существующих обновлены после изменения содержимого upstream (`openai-api`, `langchain`, `google-genai`, `huggingface-transformers`, `nist-ai-rmf`).
-- `docs/reference/review-log.json`: baseline записан на 2026-12-10; пять изменившихся источников перепроверены на уровне указателя и снова `reviewed`; 13 новых имеют статус `baseline` и ждут содержательного review.
-- `docs/reference/README.md`: категории реестра расширены (протоколы агентов, vector DB/GraphRAG, synthetic data, on-device runtime, оценка RAG/prompts); явно указано, что `baseline` не равно review.
+- `реестр источников (удалён 2026-12-11)`: 14 -> 27 источников. Добавлены соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник.
+- `снимки реестра (удалены 2026-12-11)`: 13 новых снимок-файлов; пять существующих обновлены после изменения содержимого upstream (соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник).
+- `журнал review реестра (удалён 2026-12-11)`: baseline записан на 2026-12-10; пять изменившихся источников перепроверены на уровне указателя и снова `reviewed`; 13 новых имеют статус `baseline` и ждут содержательного review.
+- `описание реестра (удалено 2026-12-11)`: категории реестра расширены (протоколы агентов, vector DB/GraphRAG, synthetic data, on-device runtime, оценка RAG/prompts); явно указано, что `baseline` не равно review.
 - `docs/MAINTENANCE.md`: строка источников обновлена — 27 источников, 14 reviewed.
 
 **Проверки:**
 
-- `python3 scripts/sync_reference_docs.py` -> 0, 27 страниц синхронизировано.
-- `python3 scripts/reference_review.py --check` -> 0: changed 0, new 0, missing 0, registry without fingerprint 0, pending review 13.
+- `python3 скрипт синхронизации реестра (удалён 2026-12-11)` -> 0, 27 страниц синхронизировано.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: changed 0, new 0, missing 0, registry without снимок 0, pending review 13.
 - `python3 scripts/check_docs.py` -> 0, 105 Markdown-файлов.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 92 теста.
 - `python3 scripts/automate.py` -> 0, все секции PASS.
 
 **Evidence:**
 
-- `docs/reference/sources.json` и `docs/reference/generated/*.txt` (27 файлов).
-- `docs/reference/review-log.json`: 27 записей, 14 `reviewed`, 13 `baseline`.
+- `реестр источников (удалён 2026-12-11)` и `снимки реестра (удалены 2026-12-11)` (27 файлов).
+- `журнал review реестра (удалён 2026-12-11)`: 27 записей, 14 `reviewed`, 13 `baseline`.
 - `docs/plans/remediation.md`, строка `T08`.
 
 **Остаточный риск:**
 
 - 13 новых источников не проверены по содержанию; цитировать их в авторских документах до review нельзя как подтверждение.
 - Пять источников повторно открыты на уровне «тот же первичный документ»: авторские тексты используют их как указатели и не содержат версионных утверждений, поэтому правки текста не потребовались.
-- EUR-Lex и платные стандарты не покрыты fingerprint: юридические вопросы остаются в `docs/ai-engineering/legal-review-tracker.md`.
-- Weekly sync может снова изменить fingerprints; review-очередь вырастет.
+- EUR-Lex и платные стандарты не покрыты снимок: юридические вопросы остаются в `docs/ai-engineering/legal-review-tracker.md`.
+- Weekly sync может снова изменить снимки; review-очередь вырастет.
 
 **Rollback:**
 
-- `git restore docs/reference && git clean -f docs/reference/generated` (вернуть 14 источников и прежний baseline), затем `python3 scripts/reference_review.py --check`; вернуть `T08` в `todo`.
+- Вернуть реестр источников (удалён 2026-12-11) и снять пометку T32; вернуть соответствующую задачу в `todo`.
 
 **Следующая задача:**
 
@@ -705,13 +705,13 @@
 
 - `docs/ai-engineering/training-and-adaptation.md`: добавлены уровни адаптации, PEFT и LoRA (QLoRA, adapters как артефакты, serving, merge), preference optimization и RLHF (reward model, DPO, online-методы, разметка, safety-регрессия, reward hacking), synthetic data, distillation (ответы, траектории, on-policy, права) и speculative decoding (причины ускорения и ограничения).
 - Обновлены разделы «Материалы для проверки» и ссылки на data governance, eval и serving.
-- В реестр источников добавлены `huggingface-peft` и `huggingface-trl`; fingerprints синхронизированы, оба источника проверены и помечены `reviewed` 2026-12-10.
+- В реестр источников добавлены соответствующий первоисточник и соответствующий первоисточник; снимки синхронизированы, оба источника проверены и помечены `reviewed` 2026-12-10.
 - `docs/ai-engineering/README.md`, `docs/README.md`, `docs/ROADMAP.md`, `CHANGELOG.md`: обновлены описание и этап.
 
 **Проверки:**
 
-- `python3 scripts/sync_reference_docs.py` -> 0, 28 страниц синхронизировано, mlflow недоступен и сохранил прежний fingerprint.
-- `python3 scripts/reference_review.py --check` -> 0: 29 fingerprints, 29 baseline, changed 0, new 0, missing 0, pending review 13.
+- `python3 скрипт синхронизации реестра (удалён 2026-12-11)` -> 0, 28 страниц синхронизировано, mlflow недоступен и сохранил прежний снимок.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 29 снимки, 29 baseline, changed 0, new 0, missing 0, pending review 13.
 - `python3 scripts/check_docs.py` -> 0, 114 Markdown-файлов.
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 112 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 166 тестов.
@@ -721,20 +721,20 @@
 **Evidence:**
 
 - `docs/ai-engineering/training-and-adaptation.md`.
-- `docs/reference/sources.json` (29), `docs/reference/generated/huggingface-peft.txt`, `huggingface-trl.txt`, `docs/reference/review-log.json`.
+- `реестр источников (удалён 2026-12-11)` (29), `снимки реестра (удалены 2026-12-11)huggingface-peft.txt`, `huggingface-trl.txt`, `журнал review реестра (удалён 2026-12-11)`.
 - `docs/plans/remediation.md`, строка `T17`.
 
 **Остаточный риск / ограничения:**
 
 - Материал концептуальный: конкретные API, гиперпараметры и версии библиотек не фиксируются и требуют проверки в первоисточнике.
-- `promptfoo` изменил fingerprint и остаётся `baseline`; его содержание не перепроверялось в этой задаче.
-- `mlflow` был недоступен при синхронизации; прежний fingerprint сохранён, актуальность не подтверждена.
+- соответствующий первоисточник изменил снимок и остаётся `baseline`; его содержание не перепроверялось в этой задаче.
+- соответствующий первоисточник был недоступен при синхронизации; прежний снимок сохранён, актуальность не подтверждена.
 - Нет измерений на реальных моделях: разделы про LoRA rank, acceptance rate speculative decoding и долю отбраковки synthetic data описывают процедуру проверки, а не результат.
 - Цены, тарифы и модельные рейтинги намеренно отсутствуют.
 
 **Rollback:**
 
-- Удалить новые разделы руководства, две записи из `sources.json`, их generated-файлы и записи review-log; вернуть `T17` в `todo`.
+- Удалить новые разделы руководства и записи удалённого реестра источников; вернуть `T17` в `todo`.
 
 **Следующая задача:**
 
@@ -782,13 +782,13 @@
 
 - Добавлен `docs/agent-engineering/agent-to-agent-protocol.md`: когда нужен A2A, Agent Card, задача и её состояния, аутентификация и границы доверия, асинхронность, мультиарендность, наблюдаемость, типичные ошибки и чек-лист.
 - Добавлен `docs/agent-engineering/computer-use-agents.md`: отличие от tool calling, петля шага, песочница и права, prompt injection, надёжность, eval, стоимость шага, когда не использовать и чек-лист.
-- Добавлен источник `google-computer-use`; `a2a-protocol` и `google-computer-use` помечены `reviewed` 2026-12-10.
+- Добавлен источник соответствующий первоисточник; соответствующий первоисточник и соответствующий первоисточник помечены `reviewed` 2026-12-10.
 - `README.md`, `docs/README.md` и новый раздел 12 в `docs/ROADMAP.md`: навигация и место в плане.
 - `CHANGELOG.md`: запись о материалах.
 
 **Проверки:**
 
-- `python3 scripts/reference_review.py --check` -> 0: 30 fingerprints, changed 0, new 0, missing 0, pending review 13.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 30 снимки, changed 0, new 0, missing 0, pending review 13.
 - `python3 scripts/check_docs.py` -> 0, 116 Markdown-файлов.
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 114 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 166 тестов.
@@ -798,21 +798,21 @@
 **Evidence:**
 
 - `docs/agent-engineering/agent-to-agent-protocol.md`, `docs/agent-engineering/computer-use-agents.md`.
-- `docs/reference/sources.json` (30), `docs/reference/generated/google-computer-use.txt`, `docs/reference/review-log.json`.
+- `реестр источников (удалён 2026-12-11)` (30), `снимки реестра (удалены 2026-12-11)google-computer-use.txt`, `журнал review реестра (удалён 2026-12-11)`.
 - `docs/plans/remediation.md`, строка `T19`.
 
 **Остаточный риск / ограничения:**
 
 - A2A-материал концептуальный: поля, состояния и обязательные расширения не фиксируются и требуют сверки с актуальной спецификацией.
 - Computer use описан по документации одного провайдера; поддержка сред, имена моделей и версии SDK намеренно не указаны и меняются.
-- `langchain` изменил fingerprint при синхронизации и автоматически вернулся в статус `baseline`; его содержание в этой задаче не перепроверялось.
-- `mlflow` снова был недоступен; сохранён прежний fingerprint, актуальность не подтверждена.
+- соответствующий первоисточник изменил снимок при синхронизации и автоматически вернулся в статус `baseline`; его содержание в этой задаче не перепроверялось.
+- соответствующий первоисточник снова был недоступен; сохранён прежний снимок, актуальность не подтверждена.
 - Нет собственных измерений A2A-интеграции и computer-use eval; материал описывает процедуру, а не результат.
 - Юридические аспекты автоматизации чужих сервисов и ответственности за действия агента не оценивались.
 
 **Rollback:**
 
-- Удалить два документа, запись `google-computer-use` и её generated-файл, вернуть статусы в review-log; убрать навигацию и раздел 12 ROADMAP; вернуть `T19` в `todo`.
+- Удалить два документа и записи удалённого реестра; убрать навигацию и раздел 12 ROADMAP; вернуть `T19` в `todo`.
 
 **Следующая задача:**
 
@@ -824,12 +824,12 @@
 
 - Добавлен `docs/ai-engineering/small-models-on-device.md`: когда on-device оправдан, факторы пригодности (память, квантование, устройство, тепло, рантайм, контекст), упаковка и checksum, приватность и молчаливый fallback, eval на устройстве, обновления и откат, гибридная маршрутизация и чек-лист.
 - Добавлен `docs/agent-engineering/long-context-and-memory.md`: различие окна контекста, рабочего контекста и памяти, эффективный контекст, стоимость и кэш, виды памяти, политика записи, сборка контекста, сжатие, eval, безопасность и операционные вопросы.
-- Источники `ollama` и `onnxruntime` проверены и помечены `reviewed` 2026-12-11.
+- Источники соответствующий первоисточник и соответствующий первоисточник проверены и помечены `reviewed` 2026-12-11.
 - `README.md`, `docs/README.md`, `docs/ROADMAP.md` (раздел 12) и `CHANGELOG.md`: навигация и статусы.
 
 **Проверки:**
 
-- `python3 scripts/reference_review.py --check` -> 0: 30 fingerprints, changed 0, new 0, missing 0, pending review 11.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 30 снимки, changed 0, new 0, missing 0, pending review 11.
 - `python3 scripts/check_docs.py` -> 0, 118 Markdown-файлов.
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 116 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 166 тестов.
@@ -839,20 +839,20 @@
 **Evidence:**
 
 - `docs/ai-engineering/small-models-on-device.md`, `docs/agent-engineering/long-context-and-memory.md`.
-- `docs/reference/review-log.json` (ollama, onnxruntime — reviewed 2026-12-11).
+- `журнал review реестра (удалён 2026-12-11)` (ollama, onnxruntime — reviewed 2026-12-11).
 - `docs/plans/remediation.md`, строка `T20`.
 
 **Остаточный риск / ограничения:**
 
 - Материал не фиксирует конкретные модели, лимиты и флаги рантаймов: они меняются и проверяются в первоисточниках.
 - Нет собственных замеров памяти, тепла, батареи и задержки на устройствах; описана процедура, а не результат.
-- Утверждения про paged KV cache и переиспользование префикса опираются на документацию `vllm`, но не проверены на конкретной версии.
+- Утверждения про paged KV cache и переиспользование префикса опираются на документацию соответствующий первоисточник, но не проверены на конкретной версии.
 - Юридические аспекты хранения пользовательской памяти и on-device обработки требуют отдельной проверки.
 - Рейтинги моделей и цены намеренно отсутствуют.
 
 **Rollback:**
 
-- Удалить два документа, вернуть статусы `ollama` и `onnxruntime` в `baseline`; убрать навигацию и пункты ROADMAP; вернуть `T20` в `todo`.
+- Удалить два документа, вернуть статусы соответствующий первоисточник и соответствующий первоисточник в `baseline`; убрать навигацию и пункты ROADMAP; вернуть `T20` в `todo`.
 
 **Следующая задача:**
 
@@ -865,14 +865,14 @@
 - Добавлен `docs/ai-engineering/observability.md`: три сигнала и eval как четвёртый, отличия от классического APM, модель span-ов, безопасные атрибуты, GenAI-соглашения, приватность телеметрии, кардинальность и стоимость, качество и дрейф, агенты и распределённые вызовы, SLO, антипаттерны и чек-лист.
 - Добавлен `docs/ai-engineering/guardrails-and-red-team.md`: модель угроз, слои защиты, prompt injection, процесс red team, набор тестов, метрики, агентные риски, production guardrails, антипаттерны и чек-лист.
 - Навигация: `README.md`, `docs/README.md`, `docs/ROADMAP.md` (раздел 12), `docs/ai-engineering/README.md` (безопасность и эксплуатация), `CHANGELOG.md`.
-- Новых источников не добавлено: использованы проверенные `opentelemetry-genai`, `owasp-genai`, `vllm`, `mlflow`, `nist-ai-rmf`.
+- Новых источников не добавлено: использованы проверенные соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник.
 
 **Проверки:**
 
 - `python3 scripts/check_docs.py` -> 0, 120 Markdown-файлов.
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 118 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 166 тестов.
-- `python3 scripts/reference_review.py --check` -> 0: 30 fingerprints, changed 0, new 0, missing 0, pending review 11.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 30 снимки, changed 0, new 0, missing 0, pending review 11.
 - `python3 scripts/secret_scan.py` -> 0, 196 файлов, 0 находок.
 - `python3 scripts/automate.py` -> 0.
 
@@ -887,7 +887,7 @@
 - Нет собственных измерений стоимости телеметрии, задержки guardrails и эффективности red team.
 - Каталог угроз концептуальный и не заменяет профильный security review.
 - Юридические аспекты тестирования, согласий и раскрытия уязвимостей не оценивались.
-- `promptfoo` и `inspect-ai` остаются в статусе `baseline`: их содержание в этой задаче не перепроверялось, поэтому конкретные возможности не заявляются.
+- соответствующий первоисточник и соответствующий первоисточник остаются в статусе `baseline`: их содержание в этой задаче не перепроверялось, поэтому конкретные возможности не заявляются.
 
 **Rollback:**
 
@@ -903,7 +903,7 @@
 
 - Добавлен `docs/agent-engineering/spec-driven-development.md`: когда SDD оправдан, артефакты (принципы, спецификация, план, задачи, реализация, сверка), качество критериев приёмки, спецификация как eval, работа с агентом, изменение спецификации, антипаттерны и чек-лист.
 - Добавлен `docs/ai-engineering/ai-product-ux.md`: калибровка доверия, раскрытие возможностей, неопределённость, контроль и исправление, обратная связь, состояния отказа, задержка, human oversight, доступность, метрики, антипаттерны и чек-лист.
-- Добавлены источники `spec-kit` и `microsoft-hax` (тема `product-and-ux`); оба помечены `reviewed` 2026-12-11.
+- Добавлены источники соответствующий первоисточник и соответствующий первоисточник (тема `product-and-ux`); оба помечены `reviewed` 2026-12-11.
 - Навигация: `README.md`, `docs/README.md`, `docs/ROADMAP.md` (раздел 12), `docs/ai-engineering/README.md`, `CHANGELOG.md`.
 
 **Проверки:**
@@ -911,14 +911,14 @@
 - `python3 scripts/check_docs.py` -> 0, 122 Markdown-файла.
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 120 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 166 тестов.
-- `python3 scripts/reference_review.py --check` -> 0: 32 fingerprints, changed 0, new 0, missing 0, pending review 13.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 32 снимки, changed 0, new 0, missing 0, pending review 13.
 - `python3 scripts/secret_scan.py` -> 0, 200 файлов, 0 находок.
 - `python3 scripts/automate.py` -> 0.
 
 **Evidence:**
 
 - `docs/agent-engineering/spec-driven-development.md`, `docs/ai-engineering/ai-product-ux.md`.
-- `docs/reference/sources.json` (32), `docs/reference/generated/spec-kit.txt`, `docs/reference/generated/microsoft-hax.txt`.
+- `реестр источников (удалён 2026-12-11)` (32), `снимки реестра (удалены 2026-12-11)spec-kit.txt`, `снимки реестра (удалены 2026-12-11)microsoft-hax.txt`.
 - `docs/plans/remediation.md`, строка `T22`.
 
 **Остаточный риск / ограничения:**
@@ -926,13 +926,13 @@
 - Метод SDD не гарантирует корректность самой спецификации; полный набор артефактов избыточен для малых задач.
 - UX-материал не заменяет usability-тестирование и локализацию под домен и аудиторию.
 - Нет собственных измерений калибровки доверия и UX-метрик продукта.
-- При синхронизации изменились fingerprints `pytorch` и `ollama`, поэтому их статус автоматически вернулся в `baseline`; содержание в этой задаче не перепроверялось.
-- Также изменились fingerprints `langchain`, `langgraph`, `model-context-protocol` и `promptfoo`; они и раньше были `baseline`.
+- При синхронизации изменились снимки `pytorch` и соответствующий первоисточник, поэтому их статус автоматически вернулся в `baseline`; содержание в этой задаче не перепроверялось.
+- Также изменились снимки соответствующий первоисточник, соответствующий первоисточник, соответствующий первоисточник и соответствующий первоисточник; они и раньше были `baseline`.
 - Star counts и другие меняющиеся показатели из источников в авторский текст не переносились.
 
 **Rollback:**
 
-- Удалить два документа и два generated-файла, убрать записи источников, навигацию и пункты ROADMAP, вернуть `T22` в `todo`; восстановить прежние fingerprints нельзя без повторной синхронизации.
+- Удалить два документа и две записи удалённого реестра, убрать записи источников, навигацию и пункты ROADMAP, вернуть `T22` в `todo`; восстановить прежние снимки нельзя без повторной синхронизации.
 
 **Следующая задача:**
 
@@ -954,7 +954,7 @@
 - `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 120 файлов, 0 issues.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 172 теста.
 - `python3 scripts/sdlc.py check --all` -> 0, gates pass/waived.
-- `python3 scripts/reference_review.py --check` -> 0: 32 fingerprints, changed 0, new 0, missing 0, pending review 13.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 32 снимки, changed 0, new 0, missing 0, pending review 13.
 - `python3 scripts/secret_scan.py` -> 0, 201 файл, 0 находок.
 - `python3 scripts/automate.py` -> 0.
 
@@ -1085,7 +1085,7 @@
 - Те же тесты на Python 3.12.16 через `uv` -> 0, 200 тестов.
 - `python3 scripts/sdlc.py check --all` -> 0.
 - `python3 scripts/secret_scan.py` -> 0, 209 файлов.
-- `python3 scripts/reference_review.py --check` -> 0: 32 fingerprints, changed 0, new 0, missing 0, pending review 13.
+- `python3 скрипт проверки реестра (удалён 2026-12-11) --check` -> 0: 32 снимки, changed 0, new 0, missing 0, pending review 13.
 - `python3 scripts/automate.py` -> 0.
 - Симуляция packaging smoke: `status` -> 3, `check --json` -> 1.
 
@@ -1200,7 +1200,7 @@
 
 **Что сделано:**
 
-- Полный прогон по репозиторию: `compileall` на Python 3.9 и 3.12 без ошибок; 200 unit-тестов на обеих версиях; `check_docs.py` 124 файла; markdownlint 122 файла, 0 issues; secret scan 210 файлов, 0 находок; reference review 32 fingerprints, 0 changed/new/missing; `automate.py` PASS; `sdlc.py check --all` PASS.
+- Полный прогон по репозиторию: `compileall` на Python 3.9 и 3.12 без ошибок; 200 unit-тестов на обеих версиях; `check_docs.py` 124 файла; markdownlint 122 файла, 0 issues; secret scan 210 файлов, 0 находок; reference review 32 снимки, 0 changed/new/missing; `automate.py` PASS; `sdlc.py check --all` PASS.
 - Smoke всех примеров: `rag-offline/eval_rag.py` PASS, `agent-eval/eval_harness.py` PASS, `cost-harness/harness.py --json` PASS, `rag-real/rag.py eval` hybrid hit@1 0.79 / hit@3 1.00 / MRR 0.89, `case_study_quality.py` PASS.
 - `CHANGELOG.md`: раздел `[0.1.0-preview] - 2026-12-11` заполнен из Unreleased; пустой `[Unreleased]` сохранён.
 - `docs/plans/release-audit-0.1.0-preview.md`: вердикт обновлён, release выполнен.

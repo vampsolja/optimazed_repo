@@ -27,7 +27,7 @@ class AutomateTests(unittest.TestCase):
                 ["Первый пункт", "Второй"],
             )
 
-    def test_collect_human_items_from_sdlc_and_reference(self):
+    def test_collect_human_items_from_sdlc(self):
         checks = [
             {
                 "name": "sdlc",
@@ -42,24 +42,9 @@ class AutomateTests(unittest.TestCase):
                 ),
                 "returncode": 1,
             },
-            {
-                "name": "reference",
-                "stdout": json.dumps(
-                    {
-                        "changed": [{"source_id": "docs-a"}],
-                        "new": [],
-                        "missing": [],
-                        "not_synced": [],
-                        "pending_review": [{"source_id": "docs-b"}],
-                    }
-                ),
-                "returncode": 0,
-            },
         ]
         items = automate.collect_human_items(checks)
         self.assertIn("SDLC examples/demo: закрыть gate `release`", items)
-        self.assertIn("Reference review: changed `docs-a`", items)
-        self.assertIn("Reference review: 1 source(s) без содержательного review", items)
         self.assertTrue(any("security/privacy" in item for item in items))
 
     def test_render_markdown_contains_sections(self):

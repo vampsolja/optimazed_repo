@@ -13,7 +13,7 @@ The deep documentation in this repository is written in Russian. This file is th
 Two parts that keep each other honest:
 
 - **Knowledge base** — guides covering the full cycle: problem framing, data, training and adaptation, RAG, agents, evaluation, security, operations, governance.
-- **Local tooling** — the `sdlc` CLI, artifact templates, gate checks, the `automate.py` report and a weekly fingerprint check of primary sources. It runs offline, with no runtime dependencies, on Python 3.12+.
+- **Local tooling** — the `sdlc` CLI, artifact templates, gate checks, the `automate.py` report and test coverage measurement. It runs offline, with no runtime dependencies, on Python 3.12+.
 
 ## Who it is for
 
@@ -104,13 +104,12 @@ Release criteria and residual risks live in the [remediation registry](docs/plan
 python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
-python3 scripts/reference_review.py --check
 python3 scripts/sdlc.py check --all
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/automate.py --write reports/status.md
 ```
 
-`check_docs.py` validates structure, internal links and anchors, and rejects external URLs. `markdownlint-cli2` checks Markdown formatting; repository rules live in `.markdownlint-cli2.yaml`. `secret_scan.py` looks for known token and key patterns in local files and does not print matched values. `reference_review.py` compares fingerprints against the review baseline. `sdlc.py` validates artifacts and gate closure; open gates exit non-zero. `automate.py` runs all checks and builds a report with a human review queue; CI runs it weekly.
+`check_docs.py` validates structure, internal links and anchors, and rejects external URLs. `markdownlint-cli2` checks Markdown formatting; repository rules live in `.markdownlint-cli2.yaml`. `secret_scan.py` looks for known token and key patterns in local files and does not print matched values. `sdlc.py` validates artifacts and gate closure; open gates exit non-zero. `automate.py` runs all checks and builds a report with a human review queue; CI runs it weekly.
 
 ## Contributing and support
 

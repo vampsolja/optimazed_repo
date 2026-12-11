@@ -14,8 +14,8 @@
 | 3 | Coverage не измерялся | high | Добавлен `scripts/coverage_report.py` (stdlib trace), порог 50%, факт 60.9% |
 | 4 | CodeQL 5 alerts после первого запуска | medium | Закрыты правками кода, 0 открытых (журнал 2026-12-11) |
 | 5 | Packaging smoke в CI падал на exit 3 | high | Исправлен workflow; Quality зелёный |
-| 6 | `try/except Exception` в `sync_reference_docs.py` | low | Сужено до `URLError, OSError, RuntimeError` |
-| 7 | `sync_reference_docs.py` менял модульные константы без проверки `ModuleSpec` | low | Добавлены assert, тесты обновлены |
+| 6 | `try/except Exception` в синхронизирующем скрипте | low | Сужено до `URLError, OSError, RuntimeError` (скрипт удалён 2026-12-11 вместе с реестром источников, T32) |
+| 7 | синхронизирующий скрипт менял модульные константы без проверки `ModuleSpec` | low | Добавлены assert, тесты обновлены (скрипт удалён 2026-12-11, T32) |
 | 8 | CHANGELOG `[Unreleased]` не отражал релиз preview | low | Создан раздел `[0.1.0-preview]`; `[Unreleased]` пуст |
 | 9 | В README quick start упоминался только `new` | low | README обновлён на `init` ранее (T26) |
 

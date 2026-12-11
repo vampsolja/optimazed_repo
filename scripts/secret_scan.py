@@ -18,7 +18,6 @@ SKIP_DIRS = {
     "build",
     "dist",
     "graphify-out",
-    "harness2",
     "node_modules",
     "reports",
     "work",

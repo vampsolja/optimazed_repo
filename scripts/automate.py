@@ -130,16 +130,6 @@ def collect_human_items(checks: list[dict]) -> list[str]:
                         items.append(f"SDLC {task.get('path', '?')}: закрыть gate `{gate}`")
                     for error in task.get("errors", []):
                         items.append(f"SDLC {task.get('path', '?')}: {error}")
-        if check["name"] == "reference":
-            data = parse_json(check)
-            if isinstance(data, dict):
-                for key in ("changed", "new", "missing", "not_synced"):
-                    for entry in data.get(key, []):
-                        source = entry.get("source_id") or entry.get("id") if isinstance(entry, dict) else entry
-                        items.append(f"Reference review: {key} `{source}`")
-                pending = data.get("pending_review", [])
-                if pending:
-                    items.append(f"Reference review: {len(pending)} source(s) без содержательного review")
     items.extend(
         [
             "Проверить findings security/privacy review и принять остаточный риск.",
@@ -279,7 +269,6 @@ def main(argv: list[str] | None = None) -> int:
     checks = [
         run_check("documentation", ["scripts/check_docs.py"], args.timeout),
         run_check("sdlc", ["scripts/sdlc.py", "check", "--all", "--json"], args.timeout),
-        run_check("reference", ["scripts/reference_review.py", "--check", "--json"], args.timeout),
         run_check("secrets", ["scripts/secret_scan.py", "--json"], args.timeout),
         run_check("tests", ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], args.timeout),
         run_check("repo-map", ["scripts/repo_map.py", "--root", ".", "--json"], args.timeout),

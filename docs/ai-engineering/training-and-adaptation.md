@@ -142,7 +142,7 @@ Training loss или успешный запуск job сами по себе н
 
 ## Материалы для проверки
 
-- Fingerprints источников `huggingface-transformers`, `pytorch`, `huggingface-peft`, `huggingface-trl`, `huggingface-datasets` и `sdv` находятся в [`generated/`](../reference/README.md); полные тексты и лицензии сверяйте в первоисточниках из реестра.
+- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; полные тексты и лицензии сверяйте в первоисточниках.
 - [Управление данными](data-governance.md) — права, качество, безопасность и предотвращение утечек.
 - [Оценка AI-систем](evaluation.md) — offline/online eval, judges и release gates для адаптированной модели.
 - [Serving и эксплуатация](serving-and-operations.md) — latency, rollout, fallback и наблюдение после релиза.

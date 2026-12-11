@@ -22,8 +22,8 @@ class RepoMapTests(unittest.TestCase):
         (root / "tests" / "test_tool.py").write_text("def test_x(): pass\n", encoding="utf-8")
         (root / ".github" / "workflows").mkdir(parents=True)
         (root / ".github" / "workflows" / "ci.yml").write_text("name: CI\n", encoding="utf-8")
-        (root / "harness2").mkdir()
-        (root / "harness2" / "hidden.py").write_text("secret\n", encoding="utf-8")
+        (root / "node_modules").mkdir()
+        (root / "node_modules" / "hidden.py").write_text("secret\n", encoding="utf-8")
         (root / "work").mkdir()
         (root / "work" / "task.md").write_text("# Task\n", encoding="utf-8")
 
@@ -38,7 +38,7 @@ class RepoMapTests(unittest.TestCase):
             self.assertIn("README.md", result["entry_points"])
             self.assertIn(".github/workflows/ci.yml", result["entry_points"])
             self.assertEqual(result["tests"], 1)
-            self.assertFalse(any("harness2" in path for path in result["doc_files"]))
+            self.assertFalse(any("node_modules" in path for path in result["doc_files"]))
             self.assertFalse(any("work/" in path for path in result["doc_files"]))
 
     def test_nested_build_and_work_directories_are_included(self):

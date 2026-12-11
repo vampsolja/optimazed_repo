@@ -95,7 +95,7 @@ Status: open | mitigated | accepted | closed
 
 ## Материалы для проверки
 
-- Fingerprints источников `nist-ai-rmf` и `owasp-genai` находятся в [`generated/`](../reference/README.md); статус, лицензию и применимость проверяйте непосредственно в первоисточниках.
+- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; статус, лицензию и применимость проверяйте непосредственно в первоисточниках.
 - [Оценка AI-систем](evaluation.md) — eval-наборы и release gates.
 - [Serving и эксплуатация](serving-and-operations.md) — production-controls, observability и rollback.
 - [RAG и retrieval-системы](rag-systems.md) — риски retrieval и внешних документов.

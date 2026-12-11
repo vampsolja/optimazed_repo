@@ -25,7 +25,7 @@ ALWAYS_SKIP = {
     "node_modules",
     "venv",
 }
-TOP_LEVEL_SKIP = {"build", "coverage", "dist", "harness2", "work"}
+TOP_LEVEL_SKIP = {"build", "coverage", "dist", "node_modules", "work"}
 ENTRY_NAMES = {
     "README.md",
     "AGENTS.md",

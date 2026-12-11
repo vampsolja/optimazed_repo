@@ -1,4 +1,0 @@
-source_id=model-context-protocol
-topic=agent-tooling
-normalized_text_sha256=df63cfaf2900f909afc95ae7061002549eb8f9b34d92c9e3cdb5248e86e06d6d
-normalized_text_characters=50308

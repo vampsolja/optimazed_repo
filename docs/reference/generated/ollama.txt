@@ -1,4 +1,0 @@
-source_id=ollama
-topic=inference-and-serving
-normalized_text_sha256=afda7ad0fcb77da7407ccc056e38555b9b9b3cbb2f3da86c84becb1360b455ae
-normalized_text_characters=24689

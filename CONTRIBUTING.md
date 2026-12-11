@@ -38,7 +38,6 @@ npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/sdlc.py check --all
-python3 scripts/reference_review.py --check
 python3 scripts/automate.py
 ```
 

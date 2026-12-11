@@ -31,7 +31,6 @@
 | `python3 scripts/check_docs.py` | PASS, 96 Markdown-файлов |
 | `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS, 92 теста |
 | `python3 scripts/sdlc.py check --all` | PASS, 1 задача, gates pass/waived |
-| `python3 scripts/reference_review.py --check` | PASS после T02: 4 источника reviewed 2026-12-09 |
 | `python3 scripts/automate.py` | PASS после T02 |
 | Теги git | отсутствуют |
 | История | 35 коммитов, основной автор один, плюс bot |
@@ -47,13 +46,13 @@
 |---|---|---|---|---|---|---|---|---|---|
 | T00 | P0 | Реестр ремедиации и baseline | — | done | agent-assisted | 2026-12-09 | Реестр и лог созданы; `check_docs` pass | — | `docs/plans/remediation.md`, `docs/plans/remediation-log.md` |
 | T01 | P0 | Лицензия | T00 | done | agent-assisted | 2026-12-09 | `LICENSE`, `NOTICE`/third-party, раздел в README; `check_docs` pass | MIT (выбрано 2026-12-09) | `LICENSE`, `docs/reference/third-party.md`, README |
-| T02 | P0 | Зелёный reference review | T00 | done | agent-assisted | 2026-12-09 | 4 источника проверены; baseline обновлён; `automate.py` PASS | Review подтверждён; advisory не потребовался | `docs/reference/review-log.json`, `automate.py` PASS |
+| T02 | P0 | Зелёный reference review | T00 | done | agent-assisted | 2026-12-09 | 4 источника проверены; baseline обновлён; `automate.py` PASS | Review подтверждён; advisory не потребовался | историческая запись; реестр источников удалён 2026-12-11 (T32) |
 | T03 | P0 | Упаковка и версия | T00 | done | agent-assisted | 2026-12-09 | `pyproject.toml`, entry point, `--version`, `CHANGELOG.md`; tests pass | Без dev deps: только stdlib, backend setuptools | `pyproject.toml`, `CHANGELOG.md`, CI job `packaging`, `automate.py` PASS |
 | T04 | P0 | Product scaffolding | T00 | done | agent-assisted | 2026-12-09 | CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, SUPPORT, GOVERNANCE | — | корневые документы, `.github/ISSUE_TEMPLATE/`, README |
 | T05 | P0 | README и positioning | T01, T03, T04 | done | agent-assisted | 2026-12-09 | README отвечает на 5 вопросов; demo; ROADMAP обновлён | Preview 0.1.0 (выбрано 2026-12-09) | `README.md`, `docs/ROADMAP.md` |
 | T06 | P0 | Legal/compliance map | T00 | done | agent-assisted | 2026-12-09 | EU AI Act/GDPR/ISO 42001 вопросы в tracker; no conclusions; release limitation | Вопросы подготовлены; ответы counsel остаются открытой зависимостью релиза | `docs/ai-engineering/legal-review-tracker.md`, `docs/MAINTENANCE.md`, `docs/README.md` |
-| T07 | P1 | Политика цитирования | T05 | done | agent-assisted | 2026-12-10 | Решение по `AGENTS.md:4`; citations registry или inline links; QUALITY обновлён | Реестр ID без внешних ссылок (выбрано 2026-12-10) | `AGENTS.md`, `docs/QUALITY.md`, `docs/reference/README.md`, `docs/agent-engineering/research-pipeline.md` |
-| T08 | P1 | Расширить источники | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | Утверждены 13 источников (2026-12-10) | `docs/reference/sources.json` (27), `generated/`, `review-log.json`, `reference_review.py --check` 0 |
+| T07 | P1 | Политика цитирования | T05 | done | agent-assisted | 2026-12-10 | Решение по `AGENTS.md:4`; citations registry или inline links; QUALITY обновлён | Реестр ID без внешних ссылок (выбрано 2026-12-10) | `AGENTS.md`, `docs/QUALITY.md`, `docs/QUALITY.md`, `docs/agent-engineering/research-pipeline.md` |
+| T08 | P1 | Расширить источники | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | Утверждены 13 источников (2026-12-10) | материалы встроены в руководства; реестр удалён 2026-12-11 (T32) |
 | T09 | P1 | Supply chain | T03, T04 | done | agent-assisted | 2026-12-10 | actions по SHA, Dependabot, CodeQL, secret scan, pin `@latest`, offline docs; CI green | Разрешён полный набор: CodeQL, Dependabot, локальный secret scan (2026-12-10) | `.github/workflows/*` (SHA-пины), `codeql.yml`, `dependabot.yml`, `scripts/secret_scan.py`, `tests/test_secret_scan.py` |
 | T10 | P1 | Python quality | T03 | done | agent-assisted | 2026-12-11 | ruff, mypy/pyright, coverage, CI; violations fixed | venv-only: `.venv` с Python 3.12.16 (решение владельца) | `pyproject.toml` (ruff config, dev extra), `pyrightconfig.json`, `scripts/coverage_report.py`, шаги в `quality.yml` |
 | T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted `remediation-log.md` |
@@ -77,6 +76,7 @@
 | T29 | P0 | Release v0.1.0-preview | T01–T06 | done | agent-assisted | 2026-12-11 | full P0 audit, CHANGELOG, release notes, tag; all checks pass | Разрешение на tag/release получено 2026-12-11 | `docs/plans/release-audit-0.1.0-preview.md`, tag `v0.1.0-preview`, GitHub release, CHANGELOG `[0.1.0-preview]` |
 | T30 | P2 | Release v1.0.0 | все P1/P2 | done | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Разрешение на release получено 2026-12-11 | tag `v1.0.0` на `145c9ae`, GitHub release, `CHANGELOG.md` `[1.0.0]`, Pages deploy |
 | T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device провайдер; remote — по ключу | `examples/rag-real/`, `tests/test_rag_real.py`, eval 14 вопросов |
+| T32 | P1 | Удалить ссылки на сторонние репозитории и fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | убрать реестр источников, fingerprints, упоминания сторонних репозиториев; сохранить выводы | Решение владельца 2026-12-11: репозитории и fingerprints не упоминаются, смысл сохраняется | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, удалены `docs/reference/` (кроме third-party), скрипты и workflow реестра |
 
 ## Принятые решения
 
@@ -171,4 +171,5 @@ Rollback:
 - Аудит и release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
 - `T10`, `T23`, `T24`, `T27` и `T28` закрыты 2026-12-11; решения зафиксированы в журнале.
 - `T30` закрыта: все P0/P1/P2 задачи выполнены, `v1.0.0` зарелизена (tag, GitHub release, docs site).
+- `T32` закрыта: реестр источников, fingerprints и упоминания сторонних репозиториев удалены; выводы встроены в руководства, политика QUALITY сохранена.
 - Tag, GitHub release и публикация запрещены без отдельного разрешения.

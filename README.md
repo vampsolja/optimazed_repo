@@ -9,7 +9,7 @@
 Две части, которые проверяют друг друга:
 
 - **База знаний** — руководства по полному циклу: постановка задачи, данные, обучение и адаптация, RAG, агенты, eval, безопасность, эксплуатация, governance.
-- **Локальный tooling** — CLI `sdlc`, шаблоны артефактов, проверка gates, отчёт `automate.py` и еженедельная сверка fingerprints источников. Работает без сети и без runtime-зависимостей на Python 3.12+.
+- **Локальный tooling** — CLI `sdlc`, шаблоны артефактов, проверка gates, отчёт `automate.py` и измерение coverage тестов. Работает без сети и без runtime-зависимостей на Python 3.12+.
 
 ## Для кого
 
@@ -98,7 +98,6 @@ sdlc status work/demo-task
 - [Самообучение агентов](docs/agent-engineering/self-learning.md) — как превращать corrections и failures в проверяемые правила.
 - [Skills и агенты OpenCode](docs/opencode/skills-and-agents.md) — роли и процедуры, созданные для работы с базой знаний.
 - [Выбор MCP](docs/mcp/README.md) — проектная политика интеграций и безопасности.
-- [Синхронизируемые источники](docs/reference/README.md) — еженедельно обновляемые fingerprints первичной документации.
 - [Поддержка актуальности](docs/MAINTENANCE.md) — какие страницы перепроверять и когда.
 - [План развития](docs/ROADMAP.md) — этапы и критерии публикации preview.
 - [Реестр ремедиации](docs/plans/remediation.md) — задачи, зависимости, блокеры и evidence.
@@ -121,13 +120,12 @@ sdlc status work/demo-task
 python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
-python3 scripts/reference_review.py --check
 python3 scripts/sdlc.py check --all
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/automate.py --write reports/status.md
 ```
 
-`check_docs.py` проверяет структуру, внутренние ссылки и якоря, а также запрет внешних адресов. `markdownlint-cli2` проверяет форматирование Markdown; правила для этого репозитория заданы в `.markdownlint-cli2.yaml`. `secret_scan.py` ищет по локальным файлам шаблоны известных токенов и ключей; найденное значение не печатается. `reference_review.py` сравнивает fingerprints с review baseline. `sdlc.py` проверяет артефакты и закрытие gates; открытые gates дают exit 1. `automate.py` запускает все проверки и собирает отчёт с human review queue; CI делает это еженедельно.
+`check_docs.py` проверяет структуру, внутренние ссылки и якоря, а также запрет внешних адресов. `markdownlint-cli2` проверяет форматирование Markdown; правила для этого репозитория заданы в `.markdownlint-cli2.yaml`. `secret_scan.py` ищет по локальным файлам шаблоны известных токенов и ключей; найденное значение не печатается. `sdlc.py` проверяет артефакты и закрытие gates; открытые gates дают exit 1. `automate.py` запускает все проверки и собирает отчёт с human review queue; CI делает это еженедельно.
 
 ## Участие и поддержка
 

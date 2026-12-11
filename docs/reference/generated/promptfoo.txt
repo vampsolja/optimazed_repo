@@ -1,4 +1,0 @@
-source_id=promptfoo
-topic=evaluation-and-operations
-normalized_text_sha256=b383f7a04118226694d9cbc0cae0999cc0af80aacd66d8ffd1f732c984789f14
-normalized_text_characters=4276

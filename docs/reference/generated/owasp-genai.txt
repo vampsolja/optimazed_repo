@@ -1,4 +1,0 @@
-source_id=owasp-genai
-topic=security
-normalized_text_sha256=6ea4c80a40d0afb2615d4237e4a7e642ce7f552f15312c4b2026eff8d3bdd28a
-normalized_text_characters=3985

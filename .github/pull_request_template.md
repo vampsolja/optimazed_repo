@@ -11,7 +11,6 @@
 ## Проверки
 
 - [ ] `python3 scripts/check_docs.py`
-- [ ] `python3 scripts/reference_review.py --check`
 - [ ] `python3 -m unittest discover -s tests -p 'test_*.py'`
 
 Укажите фактические команды, результаты и пропущенные проверки с причиной.
