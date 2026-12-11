@@ -1020,3 +1020,95 @@
 **Следующая задача:**
 
 - `T27` требует внешнего reviewer, `T28` — решения владельца, `T29`/`T30` — разрешения на release; ближайшая техническая без внешних решений — `T31` (не начинать в этом запуске).
+
+## 2026-12-11 — T31 — done
+
+**Что изменено:**
+
+- `examples/rag-real/embedder.swift` — локальный embedding-провайдер на Apple `NLContextualEmbedding`: определение script, mean pooling, L2-нормализация, JSON-протокол через stdin/stdout, без сети.
+- `examples/rag-real/embedders.py` — протокол провайдера, Apple on-device и OpenAI-совместимый remote (только через `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_API_KEY`; https или loopback).
+- `examples/rag-real/corpus.py` — разбиение Markdown по заголовкам, стабильные ID, rule-based сущности (code spans, акронимы, CamelCase, словосочетания) и частые русские слова/биграммы.
+- `examples/rag-real/store.py` — SQLite-хранилище векторов `float32`, точный cosine search, BM25 с обрезкой окончаний, таблицы `mentions`/`relations`, graph expansion с малым boost.
+- `examples/rag-real/rag.py` — CLI `index`, `query`, `eval`, `stats`; режимы `vector`, `lexical`, `hybrid`, `graph`; JSON; коды выхода.
+- `examples/rag-real/eval_questions.json` — 14 вопросов по реальной документации `docs/ai-engineering`.
+- `examples/rag-real/README.md` — запуск, архитектура, измеренные числа и ограничения.
+- `tests/test_rag_real.py` — 21 тест: chunking, сущности, персистентность, cosine, BM25, hybrid, graph, метрики, CLI, провайдеры и опциональная Swift-интеграция.
+- Ссылки добавлены в `docs/ai-engineering/rag-systems.md` и `docs/README.md`; запись в `CHANGELOG.md`.
+
+**Проверки:**
+
+- `python3 examples/rag-real/rag.py index --corpus docs/ai-engineering --db work/rag-real.sqlite3 --rebuild` -> 253 фрагмента, 350 сущностей, 14 436 связей, 512 измерений, 12,6 с.
+- `python3 examples/rag-real/rag.py eval --db work/rag-real.sqlite3` -> hybrid hit@1 0.79, hit@3 1.00, MRR 0.89; vector 0.21/0.36/0.26; lexical 0.79/1.00/0.88; graph 0.79/1.00/0.87.
+- `python3 scripts/check_docs.py` -> 0, 123 Markdown-файла.
+- `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 121 файл, 0 issues.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 200 тестов.
+- `python3 scripts/secret_scan.py` -> 0.
+- `python3 scripts/automate.py` -> 0.
+
+**Evidence:**
+
+- `examples/rag-real/`, `tests/test_rag_real.py`.
+- `docs/ai-engineering/rag-systems.md`, `docs/README.md`.
+- `docs/plans/remediation.md`, строка `T31`.
+
+**Остаточный риск / ограничения:**
+
+- Локальный провайдер требует macOS 14+, Swift и Apple Silicon; на Linux CI выполняется только часть тестов с fake embedder, Swift-тест пропускается.
+- Точный поиск `O(n)` без ANN; для больших корпусов нужен специализированный индекс.
+- Rule-based сущности без entity resolution и coreference; graph не улучшил концептуальный eval и оставлен с малым boost.
+- On-device embeddings уступили BM25 на русских точных терминах; remote-провайдер не проверен без ключа.
+- Eval мал (14 вопросов, один корпус) и зависит от версии модели macOS; числа нужно перепроверять.
+- Нет reranker, генерации, ACL, PII-фильтрации и контроля свежести корпуса; документы считаются недоверенными данными.
+
+**Rollback:**
+
+- Удалить `examples/rag-real/` и `tests/test_rag_real.py`, убрать ссылки из `docs/ai-engineering/rag-systems.md` и `docs/README.md`, вернуть `T31` в `todo`.
+
+**Следующая задача:**
+
+- `T24`, `T27`, `T28`, `T29` и `T30` требуют решений владельца; `T10` и `T23` заблокированы. Без внешних решений следующий шаг — подготовка release audit для `T29`, но tag/push/release запрещены без разрешения.
+
+## 2026-12-11 — T29 — подготовка (не закрыта)
+
+**Что изменено:**
+
+- Добавлен `docs/plans/release-audit-0.1.0-preview.md`: границы релиза, идентичность версии, локальные gates, статус CI, P0 readiness, блокеры, черновик release notes, rollback и вердикт.
+- `.github/workflows/quality.yml`: packaging smoke теперь проверяет документированный код `3` для `status` на задаче с открытыми gates и код `1` для `check --json`.
+- `CHANGELOG.md`: зафиксировано исправление packaging smoke.
+- `docs/plans/remediation.md`: `T29` переведена в `in_progress`; обновлены следующий шаг, блокеры и критерии preview.
+
+**Проверки:**
+
+- `python3 scripts/check_docs.py` -> 0, 124 Markdown-файла.
+- `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` -> 0, 122 файла, 0 issues.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` -> 0, 200 тестов.
+- Те же тесты на Python 3.12.16 через `uv` -> 0, 200 тестов.
+- `python3 scripts/sdlc.py check --all` -> 0.
+- `python3 scripts/secret_scan.py` -> 0, 209 файлов.
+- `python3 scripts/reference_review.py --check` -> 0: 32 fingerprints, changed 0, new 0, missing 0, pending review 13.
+- `python3 scripts/automate.py` -> 0.
+- Симуляция packaging smoke: `status` -> 3, `check --json` -> 1.
+
+**CI:**
+
+- `Quality` на `0879771` падал на packaging: `sdlc status` возвращал `3`, а шаг с `bash -e` ожидал `0`. После исправления запуск на `cb7d313` зелёный.
+- `CodeQL` на `cb7d313` остаётся красным: code scanning не включён в настройках репозитория; это действие владельца.
+- Предыдущее падение markdownlint исправлено в `T25`.
+
+**Evidence:**
+
+- `docs/plans/release-audit-0.1.0-preview.md`.
+- `.github/workflows/quality.yml`.
+- `gh run view 48720760439 --log-failed`, `gh run view 48720760626 --log-failed`.
+
+**Остаточный риск / ограничения:**
+
+- Release не выполнен: нет разрешения на tag и GitHub release.
+- CodeQL останется красным до включения code scanning.
+- Ответы counsel по `T06` не получены; release notes не заменяют юридическую оценку.
+- `T23` docs site не входит в preview.
+- Локальная проверка packaging ограничена, но CI собрал editable wheel, выполнил `sdlc --version` и подтвердил исправленный smoke на `cb7d313`.
+
+**Rollback:**
+
+- Удалить audit-документ, вернуть прежний packaging smoke и `T29` в `todo`.

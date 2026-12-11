@@ -21,6 +21,11 @@
 - Добавлены материалы по spec-driven разработке и AI product UX; источники `spec-kit` и `microsoft-hax`.
 - Добавлена JSON Schema `task.json` и структурная валидация в `scripts/sdlc.py`; миграция v1 проверяется тестами.
 - CLI получил `init` (алиас `new`), `--json` для `init`, `status`, `learn` и `migrate`, единые коды выхода и документированный контракт.
+- Добавлен RAG-пример на реальном корпусе: on-device embeddings, SQLite-векторы, BM25, entity graph и eval на документации.
+
+### Fixed
+
+- Packaging smoke в CI проверяет документированный код выхода `3` для открытых gates и код `1` для `check`.
 
 ## [0.1.0] - 2026-12-09
 
