@@ -76,3 +76,82 @@ class BuildSiteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HelperTests(unittest.TestCase):
+    def test_strip_markdown_removes_markup(self):
+        text = build_site.strip_markdown("# Title\n\n- item [link](a.md)\n\n```text\ncode\n```\n| a | b |")
+        self.assertIn("Title", text)
+        self.assertIn("item link", text)
+        self.assertNotIn("|", text)
+        self.assertNotIn("code", text)
+
+    def test_is_corpus_and_skip_parts(self):
+        self.assertTrue(build_site.is_corpus(Path("docs/README.md")))
+        self.assertTrue(build_site.is_corpus(Path("README.en.md")))
+        self.assertFalse(build_site.is_corpus(Path("docs/skills/x.md")))
+        self.assertFalse(build_site.is_corpus(Path("site/x.md")))
+        self.assertFalse(build_site.is_corpus(Path("work/x.md")))
+
+    def test_relative_url_variants(self):
+        self.assertEqual(build_site.relative_url("index.html", Path(".")), "index.html")
+        self.assertEqual(build_site.relative_url("index.html", Path("docs")), "../index.html")
+        self.assertEqual(build_site.relative_url("docs/x.html", Path("docs/a")), "../x.html")
+
+    def test_page_url_variants(self):
+        self.assertEqual(build_site.page_url(Path("README.md")), "index.html")
+        self.assertEqual(build_site.page_url(Path("docs/guide.md")), "docs/guide.html")
+        self.assertEqual(
+            build_site.page_url(Path(build_site.ROOT) / "docs" / "guide.md"),
+            "docs/guide.html",
+        )
+
+    def test_search_js_and_nojekyll_written(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("# Site\n\nBody text for search.\n", encoding="utf-8")
+            original_root = build_site.ROOT
+            original_files = build_site.CORPUS_FILES
+            original_dirs = build_site.CORPUS_DIRS
+            try:
+                build_site.ROOT = root
+                build_site.CORPUS_FILES = ("README.md",)
+                build_site.CORPUS_DIRS = ()
+                build_site.build(root / "site", quiet=True)
+            finally:
+                build_site.ROOT = original_root
+                build_site.CORPUS_FILES = original_files
+                build_site.CORPUS_DIRS = original_dirs
+            js = (root / "site" / "search.js").read_text(encoding="utf-8")
+            self.assertIn("SITE_ROOT", js)
+            self.assertIn("search-index.json", js)
+            self.assertTrue((root / "site" / ".nojekyll").is_file())
+            page = (root / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('var SITE_ROOT = ""', page)
+
+class RendererTests(unittest.TestCase):
+    def test_blockquote_frontmatter_and_unclosed_fence(self):
+        md = "---\ntitle: x\n---\n\n> quoted line\n\n- a\n- b\n\n1. one\n2. two\n\n```python\nprint('x')\n"
+        body, _ = build_site.markdown_to_html(md, Path("."))
+        self.assertIn("<blockquote><p>quoted line</p></blockquote>", body)
+        self.assertNotIn("title: x", body)
+        self.assertIn("<ul>", body)
+        self.assertIn("<ol>", body)
+        self.assertIn("<pre><code>print('x')\n</code></pre>", body)
+        self.assertIn("<li>a</li>", body.replace("\n", ""))
+
+    def test_inline_and_links_edges(self):
+        body, _ = build_site.markdown_to_html(
+            "[ext](https://e.com) [anchor](#top) [mail](mailto:a@b.c) [md](a.md) **bold** *em* `code`",
+            Path("docs"),
+        )
+        self.assertIn('href="https://e.com"', body)
+        self.assertIn('href="#top"', body)
+        self.assertIn('href="mailto:a@b.c"', body)
+        self.assertIn('href="a.html"', body)
+        self.assertIn("<strong>bold</strong>", body)
+        self.assertIn("<em>em</em>", body)
+        self.assertIn("<code>code</code>", body)
+
+    def test_html_in_code_is_escaped(self):
+        body, _ = build_site.markdown_to_html("```text\n<script>x</script>\n```", Path("."))
+        self.assertIn("&lt;script&gt;", body)

@@ -105,5 +105,14 @@ class RegressionTests(unittest.TestCase):
                 eval_rag.load_questions(path)
 
 
+    def test_eval_rag_cli_reports_metrics(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = eval_rag.main(["--json"])
+        self.assertEqual(code, 0)
+        payload = json.loads(stdout.getvalue())
+        self.assertIn("metrics", payload)
+
+
 if __name__ == "__main__":
     unittest.main()

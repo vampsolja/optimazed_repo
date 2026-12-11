@@ -146,7 +146,7 @@ def repo_scan_metrics() -> dict[str, typing.Any]:
     return {"files": len(files), "findings": len(findings), "duration_ms": elapsed}
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     directory = Path(tempfile.mkdtemp(prefix=".case-study-", dir=ROOT))
     secret_dir = Path(tempfile.mkdtemp(prefix="sdlc-secret-probe-"))
     try:
@@ -170,8 +170,11 @@ def main() -> int:
         "repository": repo,
     }
 
-    ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
-    ARTIFACT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    artifact = ARTIFACT
+    if argv and argv[0] == "--artifact" and len(argv) > 1:
+        artifact = Path(argv[1])
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     caught = sum(1 for case in markdown_results if case["caught"])
     print(f"check_docs: {caught}/{len(markdown_results)} probe(s) as expected in {markdown_ms} ms")
@@ -180,7 +183,7 @@ def main() -> int:
         print(f"markdownlint: {status} (exit {lint_result['exit_code']})")
     else:
         print(f"markdownlint: unavailable ({lint_result.get('reason')})")
-    print(f"Metrics: {ARTIFACT.relative_to(ROOT)}")
+    print(f"Metrics: {artifact}")
     return 0
 
 

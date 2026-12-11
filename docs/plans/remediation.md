@@ -77,6 +77,7 @@
 | T30 | P2 | Release v1.0.0 | все P1/P2 | done | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Разрешение на release получено 2026-12-11 | tag `v1.0.0` на `145c9ae`, GitHub release, `CHANGELOG.md` `[1.0.0]`, Pages deploy |
 | T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device провайдер; remote — по ключу | `examples/rag-real/`, `tests/test_rag_real.py`, eval 14 вопросов |
 | T32 | P1 | Удалить ссылки на сторонние репозитории и fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | убрать реестр источников, fingerprints, упоминания сторонних репозиториев; сохранить выводы | Решение владельца 2026-12-11: репозитории и fingerprints не упоминаются, смысл сохраняется | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, удалены `docs/reference/` (кроме third-party), скрипты и workflow реестра |
+| T33 | P2 | Поднять порог coverage | T10 | done | agent-assisted | 2026-12-11 | tests для tooling и examples; порог 85% | закрыт good-first-issue #2 | `scripts/coverage_report.py --min 85`, факт 89.7%, CI `quality.yml` |
 
 ## Принятые решения
 

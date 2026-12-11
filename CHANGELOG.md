@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Порог coverage поднят до 85% (факт 89.7%): тесты для `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py` и RAG-примеров.
+
 ### Removed
 
 - Удалён реестр внешних источников, fingerprints, синхронизирующие скрипты и workflow; упоминания сторонних репозиториев убраны из документации, выводы сохранены.

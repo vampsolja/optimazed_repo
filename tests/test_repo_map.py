@@ -88,3 +88,45 @@ class RepoMapTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class CliTests(unittest.TestCase):
+    def test_language_of_and_is_test(self):
+        self.assertEqual(repo_map.language_of(Path("a.py")), "Python")
+        self.assertEqual(repo_map.language_of(Path("a.tsx")), "TypeScript")
+        self.assertEqual(repo_map.language_of(Path("a.unknown")), ".unknown")
+        root = Path("/repo")
+        self.assertTrue(repo_map.is_test(Path("/repo/tests/test_a.py"), root))
+        self.assertFalse(repo_map.is_test(Path("/repo/src/a.py"), root))
+
+    def test_main_json_and_non_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = repo_map.main(["--root", directory, "--json"])
+            self.assertEqual(code, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertIn("root", payload)
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = repo_map.main(["--root", str(Path(directory) / "missing")])
+        self.assertEqual(code, 2)
+
+    def test_print_map_and_max_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "src" / "tool.py").write_text("def tool(): pass\n", encoding="utf-8")
+            (root / "README.md").write_text("# Repo\n", encoding="utf-8")
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(repo_map.main(["--root", directory]), 0)
+            text = stdout.getvalue()
+            self.assertIn("Python: 1", text)
+            self.assertIn("Docs: 1", text)
+            self.assertIn("Root:", text)
+
+            payload = repo_map.build_map(root, max_files=1)
+            self.assertEqual(payload["files"], 1)
+            self.assertTrue(payload["truncated"])

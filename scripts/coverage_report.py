@@ -49,7 +49,7 @@ def executable_lines(path: Path) -> set[int]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--min", type=float, default=50.0, help="fail below this coverage percentage")
+    parser.add_argument("--min", type=float, default=85.0, help="fail below this coverage percentage")
     parser.add_argument("--json", action="store_true", help="print JSON instead of a table")
     args = parser.parse_args(argv)
 
@@ -59,8 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     by_name = {path: path for path in targets}
 
     tracer = trace.Trace(count=1, trace=0, ignoremods=("unittest", "trace", "coverage_report"))
-    suite = unittest.TestLoader().discover("tests", pattern="test_*.py", top_level_dir=str(ROOT / "tests"))
-    errors, failures = tracer.runfunc(lambda: _run_suite(suite))
+    errors, failures = tracer.runfunc(lambda: _discover_and_run())
 
     counts = tracer.results().counts
     for key in counts:
@@ -102,7 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _run_suite(suite: unittest.TestSuite) -> tuple[int, int]:
+def _discover_and_run() -> tuple[int, int]:
+    suite = unittest.TestLoader().discover("tests", pattern="test_*.py", top_level_dir=str(ROOT / "tests"))
     runner = unittest.TextTestRunner(verbosity=0, stream=io.StringIO())
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         result = runner.run(suite)

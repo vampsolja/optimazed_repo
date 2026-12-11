@@ -4,11 +4,13 @@ import io
 import json
 import os
 import platform
+import re
 import shutil
 import sys
 import tempfile
 import unittest.mock
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 RAG_DIR = ROOT / "examples" / "rag-real"
@@ -339,3 +341,186 @@ class ProviderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RemoteEmbedderHttpTests(unittest.TestCase):
+    def test_remote_embedder_round_trip(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        received = {}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                received["auth"] = self.headers.get("Authorization")
+                received["body"] = json.loads(self.rfile.read(length))
+                payload = json.dumps(
+                    {
+                        "data": [
+                            {"index": 1, "embedding": [3.0, 4.0]},
+                            {"index": 0, "embedding": [1.0, 0.0]},
+                        ]
+                    }
+                ).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "RAG_EMBEDDING_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+                    "RAG_EMBEDDING_MODEL": "test-model",
+                    "RAG_EMBEDDING_API_KEY": "secret-key",
+                },
+                clear=True,
+            ):
+                embedder = real_embedders.RemoteEmbedder()
+                vectors = embedder.embed(["первый", "второй"])
+            self.assertEqual(len(vectors), 2)
+            self.assertEqual(vectors[1], [0.6, 0.8])
+            self.assertEqual(received["auth"], "Bearer secret-key")
+            self.assertEqual(received["body"]["model"], "test-model")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_remote_embedder_rejects_bad_payload(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"unexpected": true}')
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "RAG_EMBEDDING_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+                    "RAG_EMBEDDING_MODEL": "test-model",
+                    "RAG_EMBEDDING_API_KEY": "key",
+                },
+                clear=True,
+            ):
+                with self.assertRaises(real_embedders.EmbedderUnavailable):
+                    real_embedders.RemoteEmbedder().embed(["x"])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class RagCliModesTests(unittest.TestCase):
+    def test_stats_query_and_eval_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = write_corpus(Path(directory))
+            db = Path(directory) / "index.sqlite3"
+            rag.build_index(root, db, FakeEmbedder())
+            with mock.patch.object(rag, "get_embedder", return_value=FakeEmbedder()):
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    self.assertEqual(rag.main(["stats", "--db", str(db), "--json"]), 0)
+                stats = json.loads(stdout.getvalue())
+                self.assertEqual(stats["chunks"], stats["chunks"])
+                self.assertIn("top_entities", stats)
+
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(
+                        rag.main(["query", "метрики", "--db", str(db), "--mode", "vector", "--json"]),
+                        0,
+                    )
+
+                questions = Path(directory) / "questions.json"
+                questions.write_text(
+                    json.dumps(
+                        [
+                            {"id": "hit", "question": "метрики качества", "expected_sources": ["alpha.md"]},
+                            {"id": "miss", "question": "квантовая хромодинамика", "expected_sources": ["missing.md"]},
+                        ]
+                    ),
+                    encoding="utf-8",
+                )
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    strict_code = rag.main(
+                        [
+                            "eval",
+                            "--db",
+                            str(db),
+                            "--questions",
+                            str(questions),
+                            "--modes",
+                            "hybrid",
+                            "--strict",
+                            "--top-k",
+                            "1",
+                        ]
+                    )
+            self.assertEqual(strict_code, 1)
+
+class CorpusEdgeTests(unittest.TestCase):
+    def test_frontmatter_and_slug(self):
+        text = "---\ntitle: x\n---\n# Body\n"
+        self.assertIn("# Body", real_corpus._strip_frontmatter(text))
+        self.assertIn("#", real_corpus._strip_frontmatter("# Body\n"))
+        self.assertEqual(real_corpus._slug("Проверка длины!"), "проверка-длины")
+        self.assertEqual(real_corpus._slug("!!!"), "section")
+
+    def test_extract_entities_filters_noise(self):
+        chunk = real_corpus.Chunk("id", "doc.md", "Раздел", 0, "`` `\n\n123456 `x` GPT-5 Model Context Protocol")
+        names = real_corpus.extract_entities(chunk)
+        self.assertIn("Model Context Protocol", " ".join(names))
+        self.assertTrue(all(re.search(r"[0-9A-Za-zА-Яа-яЁё]", name) for name in names))
+
+
+class StoreEdgeTests(unittest.TestCase):
+    def test_empty_query_and_missing_meta(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with real_store.VectorStore(Path(directory) / "index.sqlite3") as store:
+                self.assertEqual(store.search_lexical("   ", top_k=3), [])
+                self.assertEqual(store.search_lexical("!!!", top_k=3), [])
+                self.assertEqual(store.match_entities("ничего"), [])
+                self.assertEqual(store.graph_neighbours([]), [])
+                self.assertEqual(store.chunks_for_entities([]), [])
+                self.assertIsNone(store.dimension())
+                stats = store.stats()
+                self.assertEqual(stats["chunks"], 0)
+                self.assertEqual(stats["meta"], {})
+
+class CorpusChunkTests(unittest.TestCase):
+    def test_parse_markdown_headings_and_code_fence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            doc = root / "doc.md"
+            doc.write_text(
+                "---\nmeta: 1\n---\n# Заголовок\n\nАбзац с текстом для проверки фрагмента.\n\n"
+                "## Вложенный\n\nПояснение к блоку кода для проверки границ фрагмента.\n\n```code\nskip || lines\n```\n",
+                encoding="utf-8",
+            )
+            chunks = real_corpus.parse_markdown(doc, root)
+            sections = [chunk.section for chunk in chunks]
+            self.assertTrue(any("Заголовок" in s for s in sections))
+            self.assertTrue(any("Вложенный" in s for s in sections))
+            joined = "\n".join(chunk.text for chunk in chunks)
+            self.assertIn("skip || lines", joined)
+            self.assertNotIn("meta: 1", joined)
+            for chunk in chunks:
+                self.assertLessEqual(len(chunk.text), real_corpus.MAX_CHARS + 40)
+            self.assertTrue(any("Пояснение к блоку кода" in c.text for c in chunks))

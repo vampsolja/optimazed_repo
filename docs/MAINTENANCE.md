@@ -9,6 +9,7 @@
 | [Практики репозиториев](ecosystem/repository-patterns.md) | Структура и механизмы сторонних проектов | 24.11.2026 | Ежеквартально или при существенном изменении проекта |
 | [Агенты и стоимость](agent-engineering/harnesses-and-costs.md) | Условия поставщиков, allowance, лимиты | 30.11.2026 | Перед покупкой, настройкой или сменой провайдера |
 | [AI SDLC Control Plane](sdlc/README.md) | CLI, gates, autonomy policy, шаблоны и пример | 02.12.2026 | При изменении `scripts/sdlc.py` или шаблонов |
+| [Порог coverage](../scripts/coverage_report.py) | Значение `--min` и состав замеров | 11.12.2026 (порог 85%) | При добавлении нового tooling или примера |
 | [Английское резюме](../README.en.md) | Версия, команды, статус и ссылки на русские руководства | 11.12.2026 | При изменении README, версии или статуса релиза |
 | [Project MCP tools](mcp/README.md) | Graphify/Headroom package versions, локальная конфигурация и egress settings | 07.12.2026 | Перед upgrade или изменением MCP config |
 | [InfoSec и legal readiness](ai-engineering/infosec-and-legal.md) | Применимые требования и формулировки | 30.11.2026 (intake) | Перед релизом, при смене юрисдикции или продукта |

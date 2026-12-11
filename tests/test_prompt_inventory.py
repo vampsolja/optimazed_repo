@@ -1,4 +1,6 @@
+import contextlib
 import importlib.util
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,14 +9,14 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "prompt_inventory.py"
 SPEC = importlib.util.spec_from_file_location("prompt_inventory", SCRIPT)
 assert SPEC is not None
 assert SPEC.loader is not None
-INVENTORY = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(INVENTORY)
+prompt_inventory = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(prompt_inventory)
 
 
 class PromptInventoryTests(unittest.TestCase):
     def test_skill_frontmatter_is_separated_from_lazy_body(self):
         text = "---\nname: demo\ndescription: Do one task\n---\nBody text\n"
-        metadata_chars, body_chars = INVENTORY.skill_sizes(text)
+        metadata_chars, body_chars = prompt_inventory.skill_sizes(text)
         self.assertEqual(metadata_chars, len("demo") + len("Do one task"))
         self.assertEqual(body_chars, len("Body text\n"))
 
@@ -33,7 +35,7 @@ class PromptInventoryTests(unittest.TestCase):
             (agents / "review.md").write_text("Agent prompt", encoding="utf-8")
             (root / ".opencode" / "opencode.jsonc").write_text("{}", encoding="utf-8")
 
-            result = INVENTORY.inventory(root)
+            result = prompt_inventory.inventory(root)
 
         self.assertEqual(result["instruction_chars"], len("Rules"))
         self.assertEqual(result["skill_metadata_chars"], len("demo") + len("Do one task"))
@@ -55,7 +57,7 @@ class PromptInventoryTests(unittest.TestCase):
             config_target.write_text("{}", encoding="utf-8")
             config.symlink_to(config_target)
 
-            result = INVENTORY.inventory(root)
+            result = prompt_inventory.inventory(root)
 
         self.assertEqual(result["skills"], 0)
         self.assertEqual(result["config_chars"], 0)
@@ -63,3 +65,20 @@ class PromptInventoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RepositoryInventoryTests(unittest.TestCase):
+    def test_inventory_counts_real_repository(self):
+        result = prompt_inventory.inventory()
+        self.assertGreater(result["skills"], 5)
+        self.assertGreater(result["agents"], 0)
+        self.assertGreater(result["config_chars"], 0)
+        self.assertGreater(result["instruction_chars"], 0)
+
+    def test_main_prints_summary(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            prompt_inventory.main()
+        text = stdout.getvalue()
+        self.assertIn("Repository prompt/config source inventory", text)
+        self.assertIn("Skills:", text)
+        self.assertIn("Agent definitions:", text)

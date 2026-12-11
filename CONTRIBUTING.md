@@ -51,7 +51,7 @@ npx --yes pyright@1.1.410 scripts examples tests
 python3 scripts/coverage_report.py --min 50
 ```
 
-`pyrightconfig.json` фиксирует Python 3.12 и пути импорта для `scripts` и `examples`. `coverage_report.py` измеряет line coverage через stdlib `trace` и падает ниже порога 50%.
+`pyrightconfig.json` фиксирует Python 3.12 и пути импорта для `scripts` и `examples`. `coverage_report.py` измеряет line coverage через stdlib `trace` и падает ниже порога 85%.
 
 В pull request укажите фактические команды и результаты. Если проверка не запускалась, объясните причину и остаточный риск.
 

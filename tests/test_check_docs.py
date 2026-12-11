@@ -1,11 +1,17 @@
+import contextlib
+import io
+import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import check_docs
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class SlugTests(unittest.TestCase):
@@ -88,3 +94,51 @@ class SlugTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RepositoryLevelTests(unittest.TestCase):
+    def test_markdown_files_cover_repo_and_skip_non_markdown(self):
+        files = check_docs.markdown_files()
+        self.assertTrue(any(str(path).endswith("README.md") for path in files))
+        self.assertTrue(all(path.suffix == ".md" for path in files))
+
+    def test_link_targets_and_heading_slugs(self):
+        text = "[a](x.md#Anchor) [b](#top) [c](mailto:x@y.z) [d](https://e.com)"
+        targets = check_docs.link_targets(text)
+        self.assertIn("x.md#Anchor", targets)
+        self.assertIn("#top", targets)
+        self.assertIn("mailto:x@y.z", targets)
+        slugs = check_docs.heading_slugs("# Заголовок!\n## Второй\n")
+        self.assertIn("заголовок", slugs)
+        self.assertIn("второй", slugs)
+
+    def test_check_markdown_catches_missing_file_and_escape(self):
+        with tempfile.TemporaryDirectory() as _tmp:
+            page = ROOT / ".tmp-page"
+            page.mkdir()
+            (page / "doc.md").write_text(
+                "[x](missing-file.md)\n[y](../../outside.md)\n[z](#absent)\n",
+                encoding="utf-8",
+            )
+            try:
+                errors = check_docs.check_markdown(page / "doc.md")
+            finally:
+                shutil.rmtree(page)
+        self.assertTrue(any("broken internal link: missing-file.md" in e for e in errors))
+        self.assertTrue(any("link escapes repository" in e for e in errors))
+        self.assertTrue(any("broken internal anchor" in e for e in errors))
+
+    def test_repository_checks_pass(self):
+        self.assertEqual(check_docs.check_skills(), [])
+        self.assertEqual(check_docs.check_agents(), [])
+
+    def test_main_passes_and_counts_markdown(self):
+        with mock.patch.object(check_docs, "markdown_files", return_value=[]):
+            self.assertEqual(check_docs.main(), 0)
+
+    def test_main_reports_markdown_errors(self):
+        with tempfile.TemporaryDirectory(dir=check_docs.ROOT) as tmp:
+            page = Path(tmp) / "bad.md"
+            page.write_text("[x](missing-file.md)\n", encoding="utf-8")
+            with mock.patch.object(check_docs, "markdown_files", return_value=[page]):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(check_docs.main(), 1)

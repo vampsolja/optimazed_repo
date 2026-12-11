@@ -36,7 +36,7 @@ jobs:
       - name: Type-check with pyright
         run: npx --yes pyright@1.1.410 scripts examples tests
       - name: Measure test coverage
-        run: python3 scripts/coverage_report.py --min 50
+        run: python3 scripts/coverage_report.py --min 85
       - name: Scan for committed secrets
         run: python3 scripts/secret_scan.py
 

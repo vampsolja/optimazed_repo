@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import sys
@@ -11,6 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import secret_scan
+
+REPO = Path(__file__).resolve().parents[1]
 
 
 def fake_github_token() -> str:
@@ -93,3 +96,64 @@ class MainTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class CliAndFileTests(unittest.TestCase):
+    def test_tracked_files_lists_repo_files(self):
+        files = secret_scan.tracked_files(REPO)
+        self.assertTrue(any(str(path).endswith("pyproject.toml") for path in files))
+
+    def test_walk_files_skips_hidden_and_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "keep.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "node_modules").mkdir()
+            (root / "node_modules" / "cache.py").write_text("x = 3\n", encoding="utf-8")
+            (root / "skip.bin").write_bytes(b"\x00\x01")
+            (root / "big.log").write_text("x\n", encoding="utf-8")
+            files = secret_scan.walk_files(root)
+            names = [path.name for path in files]
+            self.assertIn("keep.py", names)
+            self.assertNotIn("cache.py", names)
+
+    def test_scan_paths_handles_outside_root_and_oversize(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inside = root / "inside.txt"
+            inside.write_text("AKIA" + "A" * 16 + "\n", encoding="utf-8")
+            findings = secret_scan.scan_paths([inside], root)
+            self.assertEqual(len(findings), 1)
+
+            big = root / "big.txt"
+            big.write_bytes(b"AKIA" + b"B" * 16 + b"\n" * secret_scan.MAX_BYTES)
+            self.assertEqual(secret_scan.scan_paths([big], root), [])
+
+            outside = Path(directory) / "other" / "leak.txt"
+            outside.parent.mkdir()
+            outside.write_text("AKIA" + "C" * 16 + "\n", encoding="utf-8")
+            results = secret_scan.scan_paths([outside], root)
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0]["path"], "other/leak.txt")
+
+    def test_main_json_and_explicit_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            leak = Path(directory) / "leak.txt"
+            leak.write_text("AKIA" + "A" * 16 + "\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = secret_scan.main(["--json", str(leak)])
+            self.assertEqual(code, 1)
+            payload = json.loads(stdout.getvalue())
+            self.assertEqual(len(payload["findings"]), 1)
+            self.assertNotIn("AKIA", stdout.getvalue())
+
+        clean_dir = tempfile.TemporaryDirectory()
+        try:
+            clean = Path(clean_dir.name) / "clean.txt"
+            clean.write_text("safe\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = secret_scan.main([str(clean)])
+            self.assertEqual(code, 0)
+            self.assertIn("1 file(s) checked", stdout.getvalue())
+        finally:
+            clean_dir.cleanup()

@@ -1314,3 +1314,28 @@
 **Rollback:**
 
 - Tag/release: `git push origin :refs/tags/v1.0.0`, `gh release delete v1.0.0`; Pages можно отключить через settings; T10/T23/T27/T28 артефакты удалить точечно.
+
+## 2026-12-11 — T33 — done
+
+**Что изменено:**
+
+- Закрыт good-first-issue #2: порог coverage поднят с 50% до 85%, факт 89.8%.
+- Новые тесты: `check_docs.py` (маршрут main, проверка skills/agents, escaping ссылок), `secret_scan.py` (CLI, tracked/walk файлы, oversize и вне-root пути), `prompt_inventory.py` (реестр и вывод main), `repo_map.py` (CLI, print_map, max_files), `case_study_quality.py` (probes и запись артефакта в temp), `build_site.py` (renderer, blockquote/fence/frontmatter, helpers, `.nojekyll`, SITE_ROOT), RAG-примеры (`eval_rag.py` CLI, corpus chunking/fences, store edges, RemoteEmbedder через локальный HTTP-сервер).
+- `scripts/case_study_quality.py`: `--artifact <path>` для записи отчёта вне `docs/case-studies/` в тестах.
+- `scripts/coverage_report.py`: discovery и импорты тестов выполняются внутри traced-функции — раньше `def`-строки считались непокрытыми; `--min` по умолчанию 85.
+- `quality.yml`: шаг coverage с `--min 85`; `CONTRIBUTING.md` обновлён.
+
+**Проверки:**
+
+- `python3 scripts/coverage_report.py --min 85` -> 0, 89.8%.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` -> 219 тестов OK.
+- `ruff` и `pyright` -> 0 ошибок; `check_docs.py` 126 файлов; markdownlint 0 issues; secret scan 0 находок; `automate.py` PASS; build_site 99 страниц.
+
+**Ограничения:**
+
+- Line coverage через stdlib `trace` — приближение к coverage.py (нет branch coverage, нет exclusion pragmas).
+- Порог 85% проверяет общий уровень; per-file минимум не установлен.
+
+**Rollback:**
+
+- Вернуть `--min 50`, убрать шаг coverage из `quality.yml` и добавитьленные тесты.
