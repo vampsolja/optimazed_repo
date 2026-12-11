@@ -75,7 +75,7 @@
 | T27 | P2 | Governance/bus factor | T04 | done | agent-assisted | 2026-12-11 | GOVERNANCE, maintainers, labels, good-first-issues, review | Владелец поручил self-review вместо внешнего reviewer | `docs/plans/self-review-1.0.0.md`, labels `quality-gates`/`docs-site`, issues #2 и #3, обновлён `GOVERNANCE.md` |
 | T28 | P2 | Product decision | T05 | done | agent-assisted | 2026-12-11 | positioning doc: methodology vs CLI vs SaaS | Позиционирование: методология + CLI (решение владельца 2026-12-11) | `docs/POSITIONING.md` |
 | T29 | P0 | Release v0.1.0-preview | T01–T06 | done | agent-assisted | 2026-12-11 | full P0 audit, CHANGELOG, release notes, tag; all checks pass | Разрешение на tag/release получено 2026-12-11 | `docs/plans/release-audit-0.1.0-preview.md`, tag `v0.1.0-preview`, GitHub release, CHANGELOG `[0.1.0-preview]` |
-| T30 | P2 | Release v1.0.0 | все P1/P2 | in_progress | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Разрешение на release получено 2026-12-11 | tag `v1.0.0`, GitHub release, `CHANGELOG.md` `[1.0.0]` |
+| T30 | P2 | Release v1.0.0 | все P1/P2 | done | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Разрешение на release получено 2026-12-11 | tag `v1.0.0` на `145c9ae`, GitHub release, `CHANGELOG.md` `[1.0.0]`, Pages deploy |
 | T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device провайдер; remote — по ключу | `examples/rag-real/`, `tests/test_rag_real.py`, eval 14 вопросов |
 
 ## Принятые решения
@@ -170,5 +170,5 @@ Rollback:
 - `T29` закрыта: разрешение владельца получено, проведён полный прогон, созданы tag `v0.1.0-preview` и GitHub release.
 - Аудит и release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
 - `T10`, `T23`, `T24`, `T27` и `T28` закрыты 2026-12-11; решения зафиксированы в журнале.
-- `T30` в процессе: `v1.0.0` релизится после зелёных проверок и CI по решению владельца.
+- `T30` закрыта: все P0/P1/P2 задачи выполнены, `v1.0.0` зарелизена (tag, GitHub release, docs site).
 - Tag, GitHub release и публикация запрещены без отдельного разрешения.

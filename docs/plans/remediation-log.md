@@ -1269,3 +1269,48 @@
 **Следующая задача:**
 
 - `T27` (внешний reviewer), `T28` (позиционирование), `T30` (`v1.0.0`) — решения владельца.
+
+## 2026-12-11 — T10/T28/T27/T23/T30 — done (решения владельца)
+
+**Решения владельца:** поставить инструменты в venv репозитория; позиционирование — CLI; self-review вместо внешнего reviewer; зарелизить `v1.0.0` после проверок.
+
+### T10 — Python quality
+
+- `.venv` с Python 3.12.16 (`uv venv`); PyPI по-прежнему недоступен, поэтому ruff 0.17.7 установлен из pinned-релиза GitHub в `.venv/bin`, pyright 1.1.410 — через npm, coverage — stdlib `trace` в `scripts/coverage_report.py`.
+- Конфиг ruff и `[project.optional-dependencies] dev = ["ruff==0.17.7"]` в `pyproject.toml`; `pyrightconfig.json` (basic, Python 3.12, extraPaths для scripts/examples).
+- Исправлено 91 ruff-нарушение и 66 pyright-ошибок (SIM117 в тестах — per-file ignore; TypeError для isinstance-checks; TypeGuard для `is_nonempty_str`; `typing.Any` для отчётов examples).
+- Coverage: 60.9% суммарно; шаги ruff/pyright/coverage добавлены в `quality.yml`; CI зелёный.
+- Локальные прогоны только через `.venv/bin/python`; системный Python 3.9 больше не поддерживается кодом (`datetime.UTC`).
+
+### T28 — позиционирование
+
+- `docs/POSITIONING.md`: продукт = методология + локальный CLI; не SaaS, не CI-платформа, не замена compliance.
+
+### T27 — governance и self-review
+
+- Обновлён `GOVERNANCE.md`: для `v1.0.0` внешний reviewer заменён задокументированным self-review (решение владельца).
+- `docs/plans/self-review-1.0.0.md`: 9 находок и исправлений, 6 остаточных рисков, вердикт к релизу.
+- Labels `quality-gates` и `docs-site`; good-first-issue issues #2 и #3.
+
+### T23 — docs site
+
+- `scripts/build_site.py`: stdlib-генератор (Markdown → HTML, nav, prev/next, client-side search, `.nojekyll`); 100 страниц, 3.2 МБ. MkDocs недоступен (PyPI), решение задокументировано.
+- `tests/test_build_site.py` (3 теста); `.gitignore` + `site/`.
+- `.github/workflows/docs-site.yml` (SHA-пины upload-pages-artifact v5.0.0, deploy-pages v5.0.1); Pages включён (`build_type=workflow`); сайт отвечает 200; homepage репозитория = адрес Pages.
+
+### T30 — release v1.0.0
+
+- Версия `sdlc.__version__ = 1.0.0`; README и README.en переведены на статус релиза; `CHANGELOG.md` `[1.0.0] - 2026-12-11`; ROADMAP обновлён.
+- Полный прогон: 203 теста, ruff/pyright чисто, coverage 60.9%, check_docs 127 файлов, markdownlint 0 issues, secret scan 0 находок, automate PASS, SDLC check PASS, build_site 100 страниц.
+- CI на `145c9ae`: Quality success, CodeQL success, Docs site success.
+- Tag `v1.0.0` на `145c9ae`, GitHub release опубликован, `v0.1.0-preview` остаётся в истории.
+
+**Ограничения:**
+
+- PyPI недоступен: pip-зависимости нельзя поставить локально; в CI они ставятся штатно.
+- Ответы counsel по `T06` не получены; внешнего reviewer нет.
+- Docs site: stdlib-конвертер покрывает подмножество Markdown; поиск простой (substring + title-boost).
+
+**Rollback:**
+
+- Tag/release: `git push origin :refs/tags/v1.0.0`, `gh release delete v1.0.0`; Pages можно отключить через settings; T10/T23/T27/T28 артефакты удалить точечно.
