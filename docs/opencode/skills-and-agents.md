@@ -17,11 +17,13 @@
 ├── opencode.jsonc
 ├── agents/
 │   ├── fact-checker.md
+│   ├── freshness-reviewer.md
 │   ├── knowledge-reviewer.md
 │   ├── code-reviewer.md
 │   └── sdlc-release-reviewer.md
 └── skills/
     ├── fact-verification/SKILL.md
+    ├── claim-freshness/SKILL.md
     ├── knowledge-curation/SKILL.md
     ├── agent-efficiency/SKILL.md
     ├── mcp-evaluation/SKILL.md
@@ -63,6 +65,7 @@ Skill ID задаётся путём каталога, например `.openco
 ## Файлы этого репозитория
 
 - `fact-verification` — перепроверка данных по документации и воспроизводимым тестам.
+- `claim-freshness` — проверка достоверности и 14-дневного окна свежести волатильных утверждений.
 - `knowledge-curation` — размещение фактов без дублирования.
 - `agent-efficiency` — измерение полной стоимости задачи.
 - `mcp-evaluation` — оценка необходимости, безопасности и overhead MCP.
@@ -77,6 +80,7 @@ Skill ID задаётся путём каталога, например `.openco
 - `graphify-context` — локальная навигация по code graph с проверкой inferred edges по исходникам.
 - `headroom-context` — on-demand сжатие крупных tool outputs; не системных prompt или code-to-edit.
 - `fact-checker` — subagent для проверки данных, без прав редактирования и shell.
+- `freshness-reviewer` — read-only subagent для аудита достоверности и свежести утверждений; stale блокирует release.
 - `knowledge-reviewer` — subagent для проверки достоверности, актуальности и дублей.
 - `code-reviewer` — subagent для read-only review кода с запрещёнными edit и shell permissions.
 - `sdlc-release-reviewer` — read-only subagent для проверки gates и release evidence.

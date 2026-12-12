@@ -79,6 +79,7 @@
 | T32 | P1 | Удалить ссылки на сторонние репозитории и fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | убрать реестр источников, fingerprints, упоминания сторонних репозиториев; сохранить выводы | Решение владельца 2026-12-11: репозитории и fingerprints не упоминаются, смысл сохраняется | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, удалены `docs/reference/` (кроме third-party), скрипты и workflow реестра |
 | T33 | P2 | Поднять порог coverage | T10 | done | agent-assisted | 2026-12-11 | tests для tooling и examples; порог 85% | закрыт good-first-issue #2 | `scripts/coverage_report.py --min 85`, факт 89.8%, CI `quality.yml` |
 | T34 | P2 | Английский summary в SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 строк, ссылки на артефакты, CLI-контракт; lint и check_docs pass | закрыт good-first-issue #3 | `docs/sdlc/README.md` (раздел English summary), issue #3 |
+| T35 | P1 | Проверка достоверности и свежести | T07, T10 | done | agent-assisted | 2026-12-12 | skill и read-only agent; окно 14 дней; stale блокирует release; lint и check_docs pass | решение владельца 2026-12-12 | `.opencode/skills/claim-freshness/`, `.opencode/agents/freshness-reviewer.md`, `docs/QUALITY.md` |
 
 ## Принятые решения
 
@@ -176,4 +177,5 @@ Rollback:
 - `T32` закрыта: реестр источников, fingerprints и упоминания сторонних репозиториев удалены; выводы встроены в руководства, политика QUALITY сохранена.
 - `T33` закрыта: порог coverage поднят до 85% (факт 89.8%), CI проверяет его на каждом прогоне.
 - `T34` закрыта: английский summary добавлен в `docs/sdlc/README.md`.
+- `T35` закрыта: добавлены skill `claim-freshness` и subagent `freshness-reviewer` с окном свежести 14 дней.
 - Tag, GitHub release и публикация запрещены без отдельного разрешения.

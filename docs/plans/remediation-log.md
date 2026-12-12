@@ -1361,3 +1361,25 @@
 **Rollback:**
 
 - Удалить раздел `English summary` и строку `T34` из реестра; issue #3 переоткрыть.
+
+## 2026-12-12 — T35 — done
+
+**Что изменено:**
+
+- Добавлен skill `.opencode/skills/claim-freshness/SKILL.md`: атомарные утверждения, деление на стабильные и волатильные, окно 14 календарных дней, статусы `current`/`stale`/`unverified`/`invalid`, контракт вывода.
+- Добавлен read-only subagent `.opencode/agents/freshness-reviewer.md`: edit и shell запрещены, проверка по skill, stale блокирует release.
+- `docs/QUALITY.md`: раздел «Свежесть утверждений»; `AGENTS.md`: правило про дату проверки и stale; `docs/opencode/skills-and-agents.md`: структура и описания.
+
+**Проверки:**
+
+- `python3 scripts/check_docs.py` -> 0.
+- `markdownlint-cli2` -> 0 issues.
+
+**Ограничения:**
+
+- Skill не может доказать достоверность без доступа к первоисточнику; при недоступности возвращается `stale` или `unverified`.
+- Без даты проверки существующие документы считаются `unverified`; массовая простановка дат не выполнялась.
+
+**Rollback:**
+
+- Удалить skill, agent, раздел QUALITY и правило AGENTS; строку `T35` убрать из реестра.
