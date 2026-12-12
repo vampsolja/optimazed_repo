@@ -7,6 +7,7 @@
 ### Added
 
 - Порог coverage поднят до 85% (факт 89.8%): тесты для `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py` и RAG-примеров.
+- Английский summary в `docs/sdlc/README.md`: назначение, CLI-контракт, коды выхода и ссылки на артефакты.
 - Инструменты качества: ruff 0.17.7, pyright 1.1.410, stdlib-coverage `scripts/coverage_report.py` с настраиваемым порогом; шаги в CI.
 - Статический docs site: `scripts/build_site.py` (99 страниц, nav, client-side search), workflow `docs-site.yml` с деплоем в GitHub Pages.
 - Позиционирование продукта: `docs/POSITIONING.md` (методология + CLI, не SaaS).

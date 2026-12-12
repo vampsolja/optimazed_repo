@@ -78,6 +78,7 @@
 | T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device провайдер; remote — по ключу | `examples/rag-real/`, `tests/test_rag_real.py`, eval 14 вопросов |
 | T32 | P1 | Удалить ссылки на сторонние репозитории и fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | убрать реестр источников, fingerprints, упоминания сторонних репозиториев; сохранить выводы | Решение владельца 2026-12-11: репозитории и fingerprints не упоминаются, смысл сохраняется | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, удалены `docs/reference/` (кроме third-party), скрипты и workflow реестра |
 | T33 | P2 | Поднять порог coverage | T10 | done | agent-assisted | 2026-12-11 | tests для tooling и examples; порог 85% | закрыт good-first-issue #2 | `scripts/coverage_report.py --min 85`, факт 89.8%, CI `quality.yml` |
+| T34 | P2 | Английский summary в SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 строк, ссылки на артефакты, CLI-контракт; lint и check_docs pass | закрыт good-first-issue #3 | `docs/sdlc/README.md` (раздел English summary), issue #3 |
 
 ## Принятые решения
 
@@ -173,4 +174,6 @@ Rollback:
 - `T10`, `T23`, `T24`, `T27` и `T28` закрыты 2026-12-11; решения зафиксированы в журнале.
 - `T30` закрыта: все P0/P1/P2 задачи выполнены, `v1.0.0` зарелизена (tag, GitHub release, docs site).
 - `T32` закрыта: реестр источников, fingerprints и упоминания сторонних репозиториев удалены; выводы встроены в руководства, политика QUALITY сохранена.
+- `T33` закрыта: порог coverage поднят до 85% (факт 89.8%), CI проверяет его на каждом прогоне.
+- `T34` закрыта: английский summary добавлен в `docs/sdlc/README.md`.
 - Tag, GitHub release и публикация запрещены без отдельного разрешения.

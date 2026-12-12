@@ -2,6 +2,16 @@
 
 Операционный контур для управления полным циклом разработки с помощью ИИ. Это не курс и не каталог ссылок: продукт задаёт артефакты, роли, gates и проверки, которые делают обход verification, security, privacy, legal и human oversight видимым и требуют evidence.
 
+## English summary
+
+AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
+
+- Start with `python3 scripts/sdlc.py init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
+- `check` validates artifacts and gates, `status` shows one task, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
+- Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
+- Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](task.schema.json).
+- Validation is structural: it does not authenticate approvers, prove evidence or sandbox execution, and it does not replace legal, security or domain review.
+
 ## Зачем это нужно
 
 ИИ ускоряет генерацию, но систематически ошибается в планировании, проверке, безопасности и оценке собственного результата. Продукт снижает риски этих слабостей не обещаниями, а обязательными артефактами и evidence. Карта контролей находится в [слабостях ИИ](weaknesses.md), полный процесс — в [жизненном цикле](lifecycle.md).

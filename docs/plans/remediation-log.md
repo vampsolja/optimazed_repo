@@ -1339,3 +1339,25 @@
 **Rollback:**
 
 - Вернуть `--min 50`, убрать шаг coverage из `quality.yml` и добавитьленные тесты.
+
+## 2026-12-12 — T34 — done
+
+**Что изменено:**
+
+- В `docs/sdlc/README.md` добавлен раздел `English summary` (13 строк): назначение продукта, команды `init`/`new`, `check`, `status`, `learn`, `migrate`, коды выхода, ссылки на lifecycle, weaknesses, roles, templates и `task.schema.json`, граница структурной проверки.
+- Закрыт good-first-issue #3; полный перевод руководства не делался — scope совпадает с решением `T24` (English summary).
+
+**Проверки:**
+
+- `python3 scripts/check_docs.py` -> 0, 126 Markdown-файлов.
+- `markdownlint-cli2` -> 0 issues.
+- Содержание сверено с `python3 scripts/sdlc.py --help` (команды `init (new)`, `check`, `status`, `learn`, `migrate`; коды `0`, `1`, `2`, `3`).
+- `python3 scripts/build_site.py --out site --json` -> 99 страниц.
+
+**Ограничения:**
+
+- Раздел только резюме: детали, gates и примеры остаются на русском.
+
+**Rollback:**
+
+- Удалить раздел `English summary` и строку `T34` из реестра; issue #3 переоткрыть.
