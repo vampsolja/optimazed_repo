@@ -47,6 +47,183 @@ def close_all_gates(task_dir: Path) -> None:
 
 
 class SdlcTests(unittest.TestCase):
+    def test_creation_failure_preserves_unrelated_files_added_to_new_workspace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "task"
+            original_open = Path.open
+
+            def fail(path, *args, **kwargs):
+                if path == output / "task-contract.md":
+                    (output / "notes.txt").write_text("User notes\n", encoding="utf-8")
+                    raise OSError("simulated artifact failure")
+                return original_open(path, *args, **kwargs)
+
+            with unittest.mock.patch.object(Path, "open", fail), self.assertRaises(OSError):
+                sdlc.create_task(output, "task", "Task", "owner")
+            self.assertEqual((output / "notes.txt").read_text(), "User notes\n")
+            self.assertFalse((output / "task.json").exists())
+
+    def test_creation_failure_removes_only_a_new_empty_workspace(self):
+        for existed in (False, True):
+            with self.subTest(existed=existed), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "task"
+                if existed:
+                    output.mkdir()
+                    (output / ".DS_Store").write_bytes(b"User metadata")
+                original_open = Path.open
+
+                def fail(path, *args, output=output, original_open=original_open, **kwargs):
+                    if path == output / "task-contract.md":
+                        raise OSError("simulated artifact failure")
+                    return original_open(path, *args, **kwargs)
+
+                with unittest.mock.patch.object(Path, "open", fail), self.assertRaises(OSError):
+                    sdlc.create_task(output, "task", "Task", "owner")
+                if existed:
+                    self.assertEqual((output / ".DS_Store").read_bytes(), b"User metadata")
+                    self.assertEqual(list(output.iterdir()), [output / ".DS_Store"])
+                else:
+                    self.assertFalse(output.exists())
+
+    def test_rollback_preserves_edited_replaced_and_symlinked_artifacts(self):
+        for change in ("edited", "replaced", "symlinked"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                output = root / "task"
+                sentinel = root / "keep.txt"
+                sentinel.write_bytes(b"User data")
+                original_open = Path.open
+                expected = b""
+
+                def fail(
+                    path, *args, output=output, change=change, sentinel=sentinel,
+                    original_open=original_open, **kwargs,
+                ):
+                    nonlocal expected
+                    if path == output / "task-contract.md":
+                        manifest = output / "task.json"
+                        expected = manifest.read_bytes()
+                        if change == "edited":
+                            expected = b"User edits"
+                            manifest.write_bytes(expected)
+                        elif change == "replaced":
+                            manifest.rename(output / "saved-original.json")
+                            manifest.write_bytes(expected)
+                        else:
+                            manifest.unlink()
+                            manifest.symlink_to(sentinel)
+                            expected = b"User data"
+                        raise OSError("simulated artifact failure")
+                    return original_open(path, *args, **kwargs)
+
+                with unittest.mock.patch.object(Path, "open", fail), self.assertRaises(OSError):
+                    sdlc.create_task(output, "task", "Task", "owner")
+                self.assertEqual((output / "task.json").read_bytes(), expected)
+                self.assertEqual(sentinel.read_bytes(), b"User data")
+                if change == "symlinked":
+                    self.assertTrue((output / "task.json").is_symlink())
+
+    def test_exclusive_creation_preserves_colliding_files_and_symlinks(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                output = root / "task"
+                sentinel = root / "keep.txt"
+                sentinel.write_bytes(b"User content")
+                original_open = Path.open
+
+                def collide(
+                    path, *args, output=output, symlink=symlink, sentinel=sentinel,
+                    original_open=original_open, **kwargs,
+                ):
+                    if path == output / "task-contract.md":
+                        if symlink:
+                            path.symlink_to(sentinel)
+                        else:
+                            with original_open(path, "wb") as handle:
+                                handle.write(b"User content")
+                    return original_open(path, *args, **kwargs)
+
+                with (
+                    unittest.mock.patch.object(Path, "open", collide),
+                    self.assertRaises(FileExistsError),
+                ):
+                    sdlc.create_task(output, "task", "Task", "owner")
+                self.assertEqual((output / "task-contract.md").read_bytes(), b"User content")
+                self.assertEqual(sentinel.read_bytes(), b"User content")
+                self.assertFalse((output / "task.json").exists())
+
+    def test_rollback_preserves_a_replaced_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "task"
+            original_open = Path.open
+
+            def fail(path, *args, **kwargs):
+                if path == output / "task-contract.md":
+                    output.rename(root / "relocated")
+                    output.mkdir()
+                    (output / "task.json").write_bytes(b"Foreign workspace")
+                    raise OSError("simulated artifact failure")
+                return original_open(path, *args, **kwargs)
+
+            with unittest.mock.patch.object(Path, "open", fail), self.assertRaises(OSError):
+                sdlc.create_task(output, "task", "Task", "owner")
+            self.assertEqual((output / "task.json").read_bytes(), b"Foreign workspace")
+            self.assertTrue((root / "relocated/task.json").is_file())
+
+    def test_partial_failed_write_is_preserved_for_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "task"
+            original_open = Path.open
+
+            @contextlib.contextmanager
+            def fail(path, *args, **kwargs):
+                with original_open(path, *args, **kwargs) as handle:
+                    if path == output / "task.json" and args == ("xb",):
+                        wrapper = unittest.mock.Mock(wraps=handle)
+
+                        def write(payload):
+                            handle.write(payload[:4])
+                            raise OSError("simulated partial write")
+
+                        wrapper.write.side_effect = write
+                        yield wrapper
+                    else:
+                        yield handle
+
+            with unittest.mock.patch.object(Path, "open", fail), self.assertRaises(OSError):
+                sdlc.create_task(output, "task", "Task", "owner")
+            self.assertEqual((output / "task.json").read_bytes(), b'{\n  ')
+
+    def test_rollback_does_not_remove_directory_replaced_during_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "task"
+            original_open = Path.open
+            original_unlink = Path.unlink
+
+            def fail(path, *args, **kwargs):
+                if path == output / "task-contract.md":
+                    raise OSError("simulated artifact failure")
+                return original_open(path, *args, **kwargs)
+
+            def replace_directory(path, *args, **kwargs):
+                result = original_unlink(path, *args, **kwargs)
+                if path == output / "task.json":
+                    output.rename(root / "relocated")
+                    output.mkdir()
+                return result
+
+            with (
+                unittest.mock.patch.object(Path, "open", fail),
+                unittest.mock.patch.object(Path, "unlink", replace_directory),
+                self.assertRaises(OSError),
+            ):
+                sdlc.create_task(output, "task", "Task", "owner")
+            self.assertTrue(output.is_dir())
+            self.assertTrue((root / "relocated").is_dir())
+
     def test_create_task_writes_manifest_and_artifacts(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))
@@ -509,6 +686,8 @@ class SdlcTests(unittest.TestCase):
             (output / "existing.txt").write_text("x", encoding="utf-8")
             with self.assertRaises(FileExistsError):
                 sdlc.create_task(output, "demo", "Demo", "owner")
+            self.assertEqual((output / "existing.txt").read_text(encoding="utf-8"), "x")
+            self.assertEqual(list(output.iterdir()), [output / "existing.txt"])
 
     def test_create_refuses_symlink_output(self):
         with tempfile.TemporaryDirectory() as directory:

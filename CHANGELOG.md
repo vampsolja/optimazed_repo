@@ -20,6 +20,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Changed
 
+- SDLC creation now uses exclusive writes and ownership-checked, nonrecursive rollback; case-study scratch contexts also clean up when the second allocation fails.
 - Site builds no longer recursively delete output directories. Source, external, symlinked, unowned, or edited outputs are refused; staged builds use a hash-verified ownership manifest and file-scoped updates.
 - Resolved omitted site policies, reviewed reference pages, and allowlisted downloads; fixed nested search asset paths. Site builds now fail on broken local links, assets, or anchors; `scripts/check_site.py` also runs the audit independently.
 - Fixed sidebar home links on nested documentation and example pages; Russian pages retain their language when returning home, with an English fallback for partial builds.

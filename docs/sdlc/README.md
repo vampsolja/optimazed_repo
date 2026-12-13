@@ -52,6 +52,8 @@ python3 scripts/sdlc.py check work/demo-task
 
 Exit codes: `0` — success; `1` — validation or execution error; `2` — usage error (for example, a path was not passed); `3` — open gates for `status`. With `--json`, only a JSON document is printed to stdout, and diagnostics stay on stderr. The `path` and `files` fields contain the path as it was passed or constructed and are suitable for automation.
 
+Task creation uses exclusive file creation and refuses collisions, including symlinks. On failure it removes only completed files whose identity and bytes still match this invocation, and removes a newly created workspace only if it is empty. Pre-existing directories, `.DS_Store`, unrelated additions, edited or replaced files, and uncertain partial writes are preserved. Review any retained partial workspace before retrying; this is not protection against hostile concurrent filesystem mutation.
+
 ## What is included
 
 - [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.

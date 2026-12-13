@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -10,6 +11,58 @@ import case_study_quality
 
 
 class CaseStudyTests(unittest.TestCase):
+    def test_probe_failure_cleans_only_owned_scratch_directories(self):
+        temporary_directory = tempfile.TemporaryDirectory
+        allocated = []
+        with temporary_directory() as directory:
+            root = Path(directory)
+            sentinel = root / "keep.txt"
+            sentinel.write_bytes(b"User data")
+
+            def allocate(*args, **kwargs):
+                scratch = temporary_directory(*args, **kwargs)
+                allocated.append(Path(scratch.name))
+                return scratch
+
+            with (
+                mock.patch.object(case_study_quality, "ROOT", root),
+                mock.patch.object(case_study_quality.tempfile, "TemporaryDirectory", side_effect=allocate),
+                mock.patch.object(case_study_quality, "repo_scan_metrics", return_value={}),
+                mock.patch.object(case_study_quality, "markdown_probes", side_effect=OSError("probe failure")),
+                self.assertRaisesRegex(OSError, "probe failure"),
+            ):
+                case_study_quality.main()
+            self.assertEqual(len(allocated), 2)
+            self.assertTrue(all(not path.exists() for path in allocated))
+            self.assertEqual(sentinel.read_bytes(), b"User data")
+            self.assertEqual(list(root.iterdir()), [sentinel])
+
+    def test_second_allocation_failure_cleans_first_scratch_directory(self):
+        temporary_directory = tempfile.TemporaryDirectory
+        allocated = []
+        with temporary_directory() as directory:
+            root = Path(directory)
+            sentinel = root / "keep.txt"
+            sentinel.write_bytes(b"User data")
+
+            def allocate(*args, **kwargs):
+                if kwargs.get("prefix") == "sdlc-secret-probe-":
+                    raise OSError("allocation failure")
+                scratch = temporary_directory(*args, **kwargs)
+                allocated.append(Path(scratch.name))
+                return scratch
+
+            with (
+                mock.patch.object(case_study_quality, "ROOT", root),
+                mock.patch.object(case_study_quality.tempfile, "TemporaryDirectory", side_effect=allocate),
+                self.assertRaisesRegex(OSError, "allocation failure"),
+            ):
+                case_study_quality.main()
+            self.assertEqual(len(allocated), 1)
+            self.assertFalse(allocated[0].exists())
+            self.assertEqual(sentinel.read_bytes(), b"User data")
+            self.assertEqual(list(root.iterdir()), [sentinel])
+
     def test_markdown_probes_match_expectations(self):
         with tempfile.TemporaryDirectory(dir=case_study_quality.ROOT) as directory:
             results = case_study_quality.markdown_probes(Path(directory))

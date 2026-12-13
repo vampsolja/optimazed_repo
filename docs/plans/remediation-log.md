@@ -1,5 +1,33 @@
 # Remediation log
 
+## 2026-12-13 — T42 — done
+
+**What changed:**
+
+- Found that SDLC creation's recursive rollback could discard unrelated additions to a newly created workspace.
+- Replaced it with exclusive artifact creation and cleanup limited to completed files with matching directory identity, file identity, and bytes; only a newly created empty workspace is removed.
+- Audited case-study cleanup: both targets were freshly allocated scratch directories, not caller-selected existing directories. Replaced manual cleanup with scoped temporary-directory contexts to handle second-allocation failure as well.
+- Added nine preservation/lifecycle regression tests and updated CLI help and bilingual SDLC documentation.
+
+**Checks and evidence:**
+
+- Targeted SDLC/case-study tests cover edits, replacements, symlink collisions, workspace replacement during creation and cleanup, partial writes, sibling sentinels, and allocation/probe failures.
+- Full suite: 260 tests passed; coverage: 90.3% against the 85% threshold; ruff and pyright passed.
+
+**Residual risk / limitations:**
+
+- Failed or uncertain partial writes are retained for review; a retained partial workspace may block retry.
+- The cleanup checks are not a sandbox against hostile concurrent filesystem mutation.
+- The audit concerns cleanup targets, not a general redesign of report output or other SDLC commands.
+
+**Rollback:**
+
+- Revert T42 only after reviewing the restored recursive cleanup and overwrite risks.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T41 — done
 
 **What changed:**

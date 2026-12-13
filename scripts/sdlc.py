@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
-import shutil
 import sys
 import tempfile
 from datetime import date
@@ -268,31 +268,70 @@ def create_task(
 
     rendered = {artifact: render_template(artifact, values) for artifact in ARTIFACTS}
     written: list[Path] = []
+    owned: dict[Path, tuple[int, int, bytes]] = {}
+    directory_identity: tuple[int, int] | None = None
     created_here = False
     try:
         try:
             output.mkdir(parents=True, exist_ok=False)
             created_here = True
         except FileExistsError:
+            if output.is_symlink():
+                raise ValueError(f"{display(output)} must not be a symlink") from None
             existing = [path for path in output.iterdir() if path.name != ".DS_Store"]
             if existing:
                 raise FileExistsError(f"{display(output)} is not empty") from None
-        manifest_path = output / "task.json"
-        manifest_path.write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        written.append(manifest_path)
-        for artifact, text in rendered.items():
-            path = output / artifact
-            path.write_text(text, encoding="utf-8")
+        directory_stat = output.stat()
+        directory_identity = (directory_stat.st_dev, directory_stat.st_ino)
+        contents = {
+            "task.json": json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+            **rendered,
+        }
+        for name, text in contents.items():
+            current = output.stat()
+            if output.is_symlink() or (current.st_dev, current.st_ino) != directory_identity:
+                raise ValueError("task output directory changed during creation")
+            path = output / name
+            payload = text.encode("utf-8")
+            with path.open("xb") as handle:
+                identity = os.fstat(handle.fileno())
+                if handle.write(payload) != len(payload):
+                    raise OSError("incomplete artifact write")
+            owned[path] = (identity.st_dev, identity.st_ino, payload)
             written.append(path)
     except BaseException:
-        if created_here:
-            shutil.rmtree(output, ignore_errors=True)
-        else:
-            for path in written:
-                path.unlink(missing_ok=True)
+        # Never recursively remove a workspace: another tool may have added user data.
+        try:
+            current = output.stat()
+            same_directory = (
+                not output.is_symlink()
+                and directory_identity == (current.st_dev, current.st_ino)
+            )
+        except OSError:
+            same_directory = False
+        if same_directory:
+            for path, (device, inode, payload) in owned.items():
+                try:
+                    current = path.lstat()
+                    if (
+                        not path.is_symlink()
+                        and path.is_file()
+                        and (current.st_dev, current.st_ino) == (device, inode)
+                        and current.st_size == len(payload)
+                        and path.read_bytes() == payload
+                    ):
+                        path.unlink()
+                except OSError:
+                    pass  # Preserve uncertain files and the original creation error.
+            if created_here:
+                try:
+                    current = output.stat()
+                    if not output.is_symlink() and (
+                        current.st_dev, current.st_ino
+                    ) == directory_identity:
+                        output.rmdir()  # Only an empty directory still owned by this call.
+                except OSError:
+                    pass
         raise
     return written
 
@@ -1000,7 +1039,10 @@ def build_parser() -> argparse.ArgumentParser:
         "init",
         aliases=["new"],
         help="create a task workspace from templates",
-        description="Create a task workspace from templates. `new` is a compatibility alias.",
+        description=(
+            "Create a task workspace from templates using exclusive file creation. "
+            "Rollback preserves unknown or changed files. `new` is a compatibility alias."
+        ),
     )
     new_parser.add_argument("id")
     new_parser.add_argument("--title", required=True)

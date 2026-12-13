@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -147,16 +146,16 @@ def repo_scan_metrics() -> dict[str, typing.Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    directory = Path(tempfile.mkdtemp(prefix=".case-study-", dir=ROOT))
-    secret_dir = Path(tempfile.mkdtemp(prefix="sdlc-secret-probe-"))
-    try:
+    with (
+        tempfile.TemporaryDirectory(prefix=".case-study-", dir=ROOT) as directory_name,
+        tempfile.TemporaryDirectory(prefix="sdlc-secret-probe-") as secret_name,
+    ):
+        directory = Path(directory_name)
+        secret_dir = Path(secret_name)
         repo = repo_scan_metrics()
         markdown_results, markdown_ms = timed(lambda: markdown_probes(directory))
         secret_results, secret_ms = timed(lambda: secret_probes(secret_dir))
         lint_result = markdownlint_probe(directory)
-    finally:
-        shutil.rmtree(directory, ignore_errors=True)
-        shutil.rmtree(secret_dir, ignore_errors=True)
 
     report = {
         "generated_at": time.strftime("%Y-%m-%d"),
