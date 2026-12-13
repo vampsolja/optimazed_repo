@@ -79,7 +79,14 @@ def _audit_sitemap(root: Path, pages: set[str], errors: list[str]) -> None:
     if path.is_symlink():
         errors.append("sitemap.xml: symlink is not allowed")
         return
+    try:
+        location = _sitemap_location(root)
+    except (OSError, ValueError) as error:
+        errors.append(f"robots.txt: invalid Sitemap declaration ({error})")
+        return
     if not path.exists():
+        if location is not None:
+            errors.append("robots.txt: declares sitemap.xml, but the file is missing")
         return
     try:
         tree = ElementTree.fromstring(path.read_text(encoding="utf-8"))
@@ -88,11 +95,6 @@ def _audit_sitemap(root: Path, pages: set[str], errors: list[str]) -> None:
         return
     if tree.tag != f"{{{SITEMAP_NS}}}urlset":
         errors.append(f"sitemap.xml: unexpected root element {tree.tag!r}")
-        return
-    try:
-        location = _sitemap_location(root)
-    except (OSError, ValueError) as error:
-        errors.append(f"robots.txt: invalid Sitemap declaration ({error})")
         return
     seen: set[str] = set()
     listed: set[str] = set()

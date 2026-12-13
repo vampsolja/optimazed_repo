@@ -1,5 +1,11 @@
 # Remediation log
 
+## 2026-12-13 — T53 — done
+
+- The offline audit reads the `robots.txt` sitemap declaration before checking whether `sitemap.xml` exists. It reports a missing file as an error when the declaration is present.
+- `python3 -m unittest tests.test_check_site.CheckSiteTests.test_requires_sitemap_file_only_when_robots_declares_it` verifies that the same HTML output passes without a declaration and fails with one when the sitemap is missing.
+- Rollback: revert T53 to restore the previous early return for an absent sitemap.
+
 ## 2026-12-13 — T52 — done
 
 - The offline audit compares sitemap URLs with the published HTML files. It uses the origin and path prefix from the `robots.txt` declaration, decodes URL paths, and reports unexpected URLs, repeated targets, and omitted pages.

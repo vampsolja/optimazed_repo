@@ -152,6 +152,22 @@ class CheckSiteTests(unittest.TestCase):
             self.assertTrue(any("duplicate loc" in error for error in errors))
             self.assertTrue(any("missing loc" in error for error in errors))
 
+    def test_requires_sitemap_file_only_when_robots_declares_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").touch()
+            robots = root / "robots.txt"
+            robots.write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
+            self.assertEqual(check_site.audit_site(root).errors, [])
+
+            robots.write_text(
+                "User-agent: *\nAllow: /\nSitemap: https://example.test/project/sitemap.xml\n",
+                encoding="utf-8",
+            )
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(check_site.main(["--site", directory]), 1)
+            self.assertIn("robots.txt: declares sitemap.xml, but the file is missing", output.getvalue())
+
     def test_reports_malformed_sitemap_xml(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
