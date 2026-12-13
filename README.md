@@ -1,6 +1,6 @@
 # AI SDLC Control Plane
 
-A practical knowledge base for the ML lifecycle and a local CLI for AI SDLC: task workspaces, artifacts, gates, and evidence. The focus is verifiable guidance and visible gaps, not a promise of complete coverage.
+`sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
 **Status: release `1.0.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
@@ -34,73 +34,32 @@ Decisions about an AI system are usually spread across chats, and "done" means d
 
 ## Quick start
 
-The install is editable: the CLI reads templates from `docs/sdlc/templates` in the current checkout.
+Install from this checkout with Python 3.12 or later:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -e .
+python3 -m pip install .
 sdlc --version
 ```
 
-```text
-sdlc 1.0.0
-```
-
-Validate the reference task (no network required):
+With that environment active, change to the project where you want to track the task. The package includes its templates and schema, so the project does not need a copy of this repository.
 
 ```bash
-sdlc check examples/sdlc-demo
+sdlc init input-validation --title "Validate input length" --owner team
+sdlc status work/input-validation
 ```
 
-```text
-Task: sdlc-demo — Input length validation
-Owner: demo-owner; risk: low; stage: release
-  intake         pass
-  design         pass
-  plan           pass
-  implementation waived
-  verification   waived
-  review         waived
-  release        waived
-All gates are pass or waived.
-SDLC check passed (1 task(s)).
-```
+A fresh task has open gates. Fill `work/input-validation/task-contract.md`, record evidence in the task artifacts, and update the gates in `task.json`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
 
-Create your own task:
-
-```bash
-sdlc new demo-task --title "Input validation" --owner "team-or-person"
-sdlc status work/demo-task
-```
-
-A new task starts with open gates and intentionally fails `check` until its artifacts are filled in. Without installation, the same commands are available as `python3 scripts/sdlc.py ...`.
+From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `python3 scripts/sdlc.py ...`.
 
 ## What is inside
 
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
 - [Documentation map](docs/README.md) — where to find guidance and how to read the material.
-- [AI/ML lifecycle map](docs/ai-engineering/README.md) — areas of AI system development and gaps in the guides.
-- [Quality and source principles](docs/QUALITY.md) — how recommendations, numbers, and configurations are verified.
-- [Project automation](docs/automation.md) — what runs automatically and what stays with a human reviewer.
 - [Case study: quality gates](docs/case-studies/quality-gates.md) — what local checks actually catch, with metrics and limitations.
-- [Offline RAG example](examples/rag-offline/README.md) — hybrid retrieval, rerank, access filtering, and eval with source links.
-- [Offline agent/eval example](examples/agent-eval/README.md) — fake tools, tracing, refusal, and an eval harness with metrics.
-- [A2A: agent interoperability](docs/agent-engineering/agent-to-agent-protocol.md) — discovery, tasks, trust, and multi-tenancy.
-- [Computer use](docs/agent-engineering/computer-use-agents.md) — interface control, sandboxing, and security checks.
-- [Small models and on-device](docs/ai-engineering/small-models-on-device.md) — quantization, runtimes, privacy, and on-device eval.
-- [Long context and memory](docs/agent-engineering/long-context-and-memory.md) — windows, memory, compression, and security.
-- [AI system observability](docs/ai-engineering/observability.md) — traces, metrics, telemetry privacy, and SLOs.
-- [Guardrails and red team](docs/ai-engineering/guardrails-and-red-team.md) — threat models, defense layers, and bypass testing.
-- [AI product UX](docs/ai-engineering/ai-product-ux.md) — trust, control, refusals, and interaction metrics.
-- [Spec-driven development](docs/agent-engineering/spec-driven-development.md) — the specification as a contract for a coding agent.
-- [Cost harness](examples/cost-harness/README.md) — tokens, time, and retries from recorded runs, without prices or currencies.
-- [Agent self-learning](docs/agent-engineering/self-learning.md) — turning corrections and failures into verifiable rules.
-- [OpenCode skills and agents](docs/opencode/skills-and-agents.md) — roles and procedures built for working with the knowledge base.
-- [Choosing MCP](docs/mcp/README.md) — project policy for integrations and security.
-- [Keeping content current](docs/MAINTENANCE.md) — which pages to re-check and when.
 - [Roadmap](docs/ROADMAP.md) — stages and preview publication criteria.
-- [Remediation register](docs/plans/remediation.md) — tasks, dependencies, blockers, and evidence.
 
 ## Status and guarantees
 

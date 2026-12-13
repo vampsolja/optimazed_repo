@@ -15,10 +15,15 @@ from typing import TypeGuard
 
 __version__ = "1.0.0"
 
-ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE_DIR = ROOT / "docs" / "sdlc" / "templates"
-DEFAULT_WORK_DIR = ROOT / "work"
-DEFAULT_EXAMPLE_DIR = ROOT / "examples"
+MODULE_DIR = Path(__file__).resolve().parent
+ROOT = MODULE_DIR.parent
+BUNDLED_RESOURCES = MODULE_DIR / "optimazed_sdlc_resources"
+INSTALLED = BUNDLED_RESOURCES.is_dir()
+RESOURCE_DIR = BUNDLED_RESOURCES if INSTALLED else ROOT / "docs" / "sdlc"
+TEMPLATE_DIR = RESOURCE_DIR / "templates"
+DEFAULT_WORK_DIR = Path("work") if INSTALLED else ROOT / "work"
+DEFAULT_CHECK_ROOTS = [DEFAULT_WORK_DIR] if INSTALLED else [ROOT / "examples", DEFAULT_WORK_DIR]
+CHECK_COMMAND = "sdlc check" if INSTALLED else "python3 scripts/sdlc.py check"
 TASK_SCHEMA = TEMPLATE_DIR.parent / "task.schema.json"
 
 TASK_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -140,7 +145,7 @@ OPTIONAL_HEADINGS = {
 
 def display(path: Path) -> str:
     try:
-        return str(path.resolve().relative_to(ROOT))
+        return str(path.resolve().relative_to(Path.cwd() if INSTALLED else ROOT))
     except ValueError:
         return f"<external>/{path.name}"
 
@@ -779,7 +784,7 @@ def cmd_new(args: argparse.Namespace) -> int:
                     "files": [str(path) for path in written],
                     "next": [
                         f"fill task-contract.md, then update gates in {output / 'task.json'}",
-                        f"python3 scripts/sdlc.py check {output}",
+                        f"{CHECK_COMMAND} {output}",
                     ],
                 },
                 ensure_ascii=False,
@@ -789,13 +794,13 @@ def cmd_new(args: argparse.Namespace) -> int:
         return 0
     print(f"Created {display(output)} ({len(written)} files)")
     print(f"Next: fill task-contract.md, then update gates in {display(output / 'task.json')}.")
-    print(f"Check: python3 scripts/sdlc.py check {display(output)}")
+    print(f"Check: {CHECK_COMMAND} {display(output)}")
     return 0
 
 
 def cmd_check(args: argparse.Namespace) -> int:
     if args.all:
-        roots = [Path(path).expanduser() for path in args.root] if args.root else [DEFAULT_EXAMPLE_DIR, DEFAULT_WORK_DIR]
+        roots = [Path(path).expanduser() for path in args.root] if args.root else DEFAULT_CHECK_ROOTS
         if args.root:
             missing = [root for root in roots if not root.is_dir()]
             if missing:
@@ -910,7 +915,7 @@ def cmd_learn(args: argparse.Namespace) -> int:
         return 0
     print(f"Created {display(record)}")
     print("Fill trigger, evidence, lesson, target, scope/expiry, verification, and decision.")
-    print("Then run: python3 scripts/sdlc.py check " + display(task_dir))
+    print(f"Then run: {CHECK_COMMAND} {display(task_dir)}")
     return 0
 
 
@@ -1060,7 +1065,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     check_parser = subparsers.add_parser("check", help="validate task workspaces and closed gates")
     check_parser.add_argument("path", nargs="?")
-    check_parser.add_argument("--all", action="store_true", help="check examples and work, or --root")
+    check_parser.add_argument(
+        "--all", action="store_true",
+        help="scan work (and examples in a source checkout), or the directories given by --root",
+    )
     check_parser.add_argument("--root", action="append", help="root directory to scan; repeatable")
     check_parser.add_argument("--json", action="store_true")
     check_parser.set_defaults(func=cmd_check)

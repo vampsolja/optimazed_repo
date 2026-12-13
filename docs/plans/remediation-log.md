@@ -1,5 +1,10 @@
 # Remediation log
 
+## 2026-12-13 — T57 — done
+
+- The wheel packages the canonical task schema and templates. An installed `sdlc` creates and checks tasks under the current project's `work/` by default. Direct checkout execution keeps its repository defaults.
+- CI builds and installs the wheel and checks `init`, `status`, `check --all`, and `learn` from a separate workspace. The README in each language leads with installation and a real task workflow; the documentation map provides access to the guides and examples.
+
 ## 2026-12-13 — T56 — done
 
 - The Docs site workflow resolves the Pages base URL in the build step and passes it as one quoted argument, without an intermediate step output.

@@ -51,15 +51,25 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install CLI in editable mode
-        run: python3 -m pip install --disable-pip-version-check -e .
-      - name: Check installed CLI
+      - name: Build and install CLI wheel
         run: |
+          python3 -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          python3 -m pip install --no-deps "$RUNNER_TEMP"/wheels/*.whl
+      - name: Check installed CLI outside the checkout
+        run: |
+          cd "$(mktemp -d)"
           sdlc --version
-          sdlc init ci-smoke --title "Packaging smoke" --owner ci --output work/ci-smoke
-          set +e
-          sdlc status work/ci-smoke
-          status_code=$?
-          set -e
+          sdlc init ci-smoke --title "Packaging smoke" --owner ci > init.txt
+          grep -Fx "Check: sdlc check work/ci-smoke" init.txt
+          test -f work/ci-smoke/task-contract.md
+          status_code=0
+          sdlc status work/ci-smoke || status_code=$?
           test "$status_code" -eq 3
-          sdlc check work/ci-smoke --json > /dev/null || test "$?" -eq 1
+          check_code=0
+          sdlc check --all --json > result.json || check_code=$?
+          test "$check_code" -eq 1
+          python3 -c 'import json; [task] = json.load(open("result.json")); assert not task["errors"], task; assert task["open_gates"], task'
+          sdlc learn work/ci-smoke
+          test -f work/ci-smoke/learning-record.md
+          cp -R "$GITHUB_WORKSPACE/examples/sdlc-demo" .
+          sdlc check sdlc-demo

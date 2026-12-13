@@ -1,6 +1,6 @@
 # AI SDLC Control Plane
 
-Практическая база знаний по ML lifecycle и локальный CLI для AI SDLC: task workspaces, артефакты, gates и evidence. Фокус — проверяемые рекомендации и видимые пробелы, а не обещание полного покрытия.
+`sdlc` — локальный CLI для планирования, ревью и выпуска AI-функций. Он создаёт рабочий каталог задачи, помогает фиксировать доказательства для каждого этапа и проверяет, можно ли двигаться дальше. База знаний объясняет, как подготовить нужные материалы.
 
 **Статус: релиз `1.0.0`.** Контракт CLI и формат `task.json` schema v2 зафиксированы; ломающие изменения — только с major-версией. SLA и гарантий поддержки нет. Подробнее — в разделе [«Статус и гарантии»](#статус-и-гарантии). Полная английская версия: [README.md](README.md).
 
@@ -34,73 +34,32 @@
 
 ## Быстрый старт
 
-Установка редактируемая: CLI читает шаблоны из `docs/sdlc/templates` текущего checkout.
+Установите CLI из этого репозитория с Python 3.12 или новее:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -e .
+python3 -m pip install .
 sdlc --version
 ```
 
-```text
-sdlc 1.0.0
-```
-
-Проверка эталонной задачи (сеть не нужна):
+Оставьте окружение активным и перейдите в проект, где будете вести задачи. Шаблоны и схема входят в пакет, поэтому копия этого репозитория в проекте не нужна.
 
 ```bash
-sdlc check examples/sdlc-demo
+sdlc init input-validation --title "Проверка длины входных данных" --owner team
+sdlc status work/input-validation
 ```
 
-```text
-Task: sdlc-demo — Проверка длины входного значения
-Owner: demo-owner; risk: low; stage: release
-  intake         pass
-  design         pass
-  plan           pass
-  implementation waived
-  verification   waived
-  review         waived
-  release        waived
-All gates are pass or waived.
-SDLC check passed (1 task(s)).
-```
+У новой задачи этапы ещё открыты. Заполните `work/input-validation/task-contract.md`, запишите результаты проверок в артефакты задачи и обновите статусы в `task.json`. Команда `sdlc status` покажет ближайший этап, `sdlc check work/input-validation` проверит задачу перед ревью, а `sdlc check --all --json` — каталог `work/` проекта в CI.
 
-Своя задача:
-
-```bash
-sdlc new demo-task --title "Проверка входного значения" --owner "team-or-person"
-sdlc status work/demo-task
-```
-
-Новая задача стартует с открытыми gates и намеренно не проходит `check`, пока артефакты не заполнены. Без установки те же команды доступны как `python3 scripts/sdlc.py ...`.
+В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `python3 scripts/sdlc.py ...`.
 
 ## Что внутри
 
 - [AI SDLC Control Plane](docs/ru/sdlc/README.md) — полный цикл с gates, шаблонами артефактов, CLI и примером.
 - [Карта документации](docs/ru/README.md) — где искать рекомендации и как читать материалы.
-- [Карта AI/ML lifecycle](docs/ru/ai-engineering/README.md) — области разработки ИИ-систем и пробелы в руководствах.
-- [Принципы качества и источников](docs/ru/QUALITY.md) — как проверяются рекомендации, цифры и конфигурации.
-- [Автоматизация проекта](docs/ru/automation.md) — что запускается само, а что остаётся на review человеку.
 - [Case study: quality gates](docs/ru/case-studies/quality-gates.md) — что реально ловят локальные проверки, с метриками и ограничениями.
-- [Офлайн RAG-пример](examples/ru/rag-offline/README.md) — hybrid retrieval, rerank, access filtering и eval со ссылками на источники.
-- [Офлайн agent/eval-пример](examples/ru/agent-eval/README.md) — fake tools, трассировка, отказ и eval harness с метриками.
-- [A2A: взаимодействие агентов](docs/ru/agent-engineering/agent-to-agent-protocol.md) — обнаружение, задачи, доверие и мультиарендность.
-- [Computer use](docs/ru/agent-engineering/computer-use-agents.md) — управление интерфейсом, песочница и проверки безопасности.
-- [Небольшие модели и on-device](docs/ru/ai-engineering/small-models-on-device.md) — квантование, рантаймы, приватность и eval на устройстве.
-- [Long context и память](docs/ru/agent-engineering/long-context-and-memory.md) — окно, память, сжатие и безопасность.
-- [Наблюдаемость AI-систем](docs/ru/ai-engineering/observability.md) — traces, метрики, приватность телеметрии и SLO.
-- [Guardrails и red team](docs/ru/ai-engineering/guardrails-and-red-team.md) — модель угроз, слои защиты и проверка обхода.
-- [AI product UX](docs/ru/ai-engineering/ai-product-ux.md) — доверие, контроль, отказы и метрики взаимодействия.
-- [Spec-driven разработка](docs/ru/agent-engineering/spec-driven-development.md) — спецификация как контракт для coding-агента.
-- [Cost harness](examples/ru/cost-harness/README.md) — tokens, время и retries по записанным прогонам, без цен и валют.
-- [Самообучение агентов](docs/ru/agent-engineering/self-learning.md) — как превращать corrections и failures в проверяемые правила.
-- [Skills и агенты OpenCode](docs/ru/opencode/skills-and-agents.md) — роли и процедуры, созданные для работы с базой знаний.
-- [Выбор MCP](docs/ru/mcp/README.md) — проектная политика интеграций и безопасности.
-- [Поддержка актуальности](docs/ru/MAINTENANCE.md) — какие страницы перепроверять и когда.
 - [План развития](docs/ru/ROADMAP.md) — этапы и критерии публикации preview.
-- [Реестр ремедиации](docs/ru/plans/remediation.md) — задачи, зависимости, блокеры и evidence.
 
 ## Статус и гарантии
 

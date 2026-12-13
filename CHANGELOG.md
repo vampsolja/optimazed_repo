@@ -25,6 +25,8 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Fixed
 
+- Non-editable CLI installs now bundle the task schema and templates, create tasks in the caller's `work/` directory by default, and can operate outside the source checkout.
+
 - The site builder rejects malformed base URLs before writing crawler files, and the Docs site workflow resolves the URL in the build step.
 
 - The SVG and ICO favicons now share one mark definition, including colors, rounded corners, and stroke geometry.

@@ -29,7 +29,12 @@ sdlc = "sdlc:main"
 
 [tool.setuptools]
 py-modules = ["sdlc"]
-package-dir = { "" = "scripts" }
+packages = ["optimazed_sdlc_resources"]
+package-dir = { "" = "scripts", optimazed_sdlc_resources = "docs/sdlc" }
+include-package-data = false
+
+[tool.setuptools.package-data]
+optimazed_sdlc_resources = ["task.schema.json", "templates/*.md"]
 
 [tool.setuptools.dynamic]
 version = { attr = "sdlc.__version__" }

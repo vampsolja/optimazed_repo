@@ -101,6 +101,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 | T54 | P2 | Generate both favicon formats from one mark | T53 | done | agent-assisted | 2026-12-13 | SVG and ICO use shared geometry and colors; a build regression changes the mark and inspects both generated files | Separate favicon definitions could drift | `scripts/build_site.py`, `tests/test_build_site.py` |
 | T55 | P2 | Pass the Pages base URL as a shell argument | T54 | done | agent-assisted | 2026-12-13 | Build step receives the resolved URL through its environment and passes it as one quoted argument | Workflow embedded the resolved URL in shell source | `.github/workflows/docs-site.yml` |
 | T56 | P2 | Validate the Pages base URL before generating crawler files | T55 | done | agent-assisted | 2026-12-13 | The build rejects credentials, invalid ports, control characters, and other malformed URL inputs; the workflow resolves the URL within the build step | Invalid base URLs could reach generated crawler files or the step output | `scripts/build_site.py`, `.github/workflows/docs-site.yml` |
+| T57 | P1 | Make the CLI usable outside the source checkout | T56 | done | agent-assisted | 2026-12-13 | The wheel includes the schema and templates; installed CLI works in a consumer project's `work/` directory; CI checks the wheel in a separate workspace | Editable install was required to find resources | `pyproject.toml`, `scripts/sdlc.py`, `.github/workflows/quality.yml` |
 
 ## Decisions taken
 
