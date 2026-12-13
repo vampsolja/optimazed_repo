@@ -760,6 +760,8 @@ def print_report(task_dir: Path, errors: list[str], warnings: list[str], manifes
     upcoming = next_gate(report)
     if upcoming:
         print(f"Next gate: {upcoming}")
+        artifacts = ", ".join(display(task_dir / name) for name in GATE_EVIDENCE_HINTS[upcoming])
+        print(f"See: {artifacts}")
     else:
         print("All gates are pass or waived.")
     for warning in warnings:

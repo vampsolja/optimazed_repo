@@ -813,6 +813,26 @@ class SdlcTests(unittest.TestCase):
             self.assertEqual(set(status_payload), set(check_payload))
             self.assertEqual(status_payload["path"], check_payload["path"])
 
+    def test_text_reports_point_to_the_next_gate_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            close_all_gates(task_dir)
+
+            def reopen_gates(data):
+                for gate in ("verification", "review", "release"):
+                    data["gates"][gate]["status"] = "pending"
+
+            update_manifest(task_dir, reopen_gates)
+            for command, expected_code in (("status", 3), ("check", 1)):
+                with self.subTest(command=command):
+                    stdout = io.StringIO()
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(sdlc.main([command, str(task_dir)]), expected_code)
+                    self.assertIn(
+                        f"Next gate: verification\nSee: {sdlc.display(task_dir / 'eval-plan.md')}\n",
+                        stdout.getvalue(),
+                    )
+
     def test_status_exit_codes_are_stable(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))
