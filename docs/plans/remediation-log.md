@@ -1,5 +1,36 @@
 # Remediation log
 
+## 2026-12-13 — T41 — done
+
+**What changed:**
+
+- Removed recursive deletion of existing site output.
+- Added repository/source path guards, symlink rejection, and hash-verified `.site-build.json` ownership checks.
+- Rendered and validated in a new staging directory; rechecked output before file-scoped publication and verified stale-file cleanup.
+- Added nine regression tests for protected paths, unrelated data, edited output, malformed manifests, symlinks, render failures, rebuilds, and changes during rendering.
+- Documented legacy-output refusal and added the safety helper to site workflow triggers.
+
+**Checks and evidence:**
+
+- Full suite: 251 tests passed; coverage: 90.3% against the 85% threshold; ruff and pyright passed.
+- Live CLI checks refused root/ancestor/source/hidden paths and preserved an unrelated directory's sentinel.
+- All 312 pre-existing tracked-file hashes stayed unchanged during live safety checks.
+- A fresh output built twice with the same directory inode; site audit: 250 pages, 33,404 local references, 8 anchors, zero errors.
+
+**Residual risk / limitations:**
+
+- Legacy nonempty outputs without a valid manifest require a fresh output path; no automatic adoption or force-delete option is provided.
+- Publication is file-scoped, not a transactional directory swap. Interrupted publication is refused on the next run; use a fresh path after review.
+- Concurrent hostile filesystem mutation is outside this safety model.
+
+**Rollback:**
+
+- Revert the T41 changes as a unit only after reviewing the restored destructive behavior.
+
+**Next task:**
+
+- Select another bounded safety improvement in a separate run.
+
 ## 2026-12-13 — T40 — done
 
 **What changed:**

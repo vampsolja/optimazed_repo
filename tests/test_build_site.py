@@ -8,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import build_site
+import site_output
 
 
 def make_root(root: Path) -> None:
@@ -24,6 +25,137 @@ def make_root(root: Path) -> None:
 
 
 class BuildSiteTests(unittest.TestCase):
+    def test_refuses_source_ancestor_external_and_unowned_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root = base / "repository"
+            root.mkdir()
+            make_root(root)
+            for name in ("scripts", "tests", ".git", "work", "unrelated"):
+                (root / name).mkdir()
+                (root / name / "keep.txt").write_text("Keep me\n", encoding="utf-8")
+            external = base / "external"
+            external.mkdir()
+            (external / "keep.txt").write_text("Keep me too\n", encoding="utf-8")
+            before = {str(p.relative_to(base)): p.read_bytes() for p in base.rglob("*") if p.is_file()}
+            entries = sorted(str(p.relative_to(base)) for p in base.rglob("*"))
+            candidates = [
+                root, base, external, root / "docs", root / "docs/fresh",
+                *(root / name for name in ("scripts", "tests", ".git", "work", "unrelated")),
+            ]
+            with mock.patch.object(build_site, "ROOT", root):
+                for candidate in candidates:
+                    with self.subTest(out=candidate), self.assertRaises(ValueError):
+                        build_site.build(candidate, quiet=True)
+            self.assertEqual(
+                {str(p.relative_to(base)): p.read_bytes() for p in base.rglob("*") if p.is_file()},
+                before,
+            )
+            self.assertEqual(sorted(str(p.relative_to(base)) for p in base.rglob("*")), entries)
+
+    def test_reuses_empty_or_owned_output_without_deleting_the_directory(self):
+        for empty_directory in (True, False):
+            with self.subTest(empty_directory=empty_directory), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                make_root(root)
+                out = root / "site"
+                if empty_directory:
+                    out.mkdir()
+                with mock.patch.object(build_site, "ROOT", root):
+                    build_site.build(out, quiet=True)
+                    inode = out.stat().st_ino
+                    self.assertIsNotNone(site_output.inspect_output(out))
+                    (root / "README.md").write_text("# Updated home\n", encoding="utf-8")
+                    (root / "docs/guide.md").unlink()
+                    build_site.build(out, quiet=True)
+                self.assertEqual(out.stat().st_ino, inode)
+                self.assertFalse((out / "docs").exists())
+                self.assertIn("Updated home", (out / "index.html").read_text(encoding="utf-8"))
+                self.assertIsNotNone(site_output.inspect_output(out))
+                self.assertEqual(list(root.glob(".site-build-*")), [])
+
+    def test_preserves_modified_output_and_unknown_files_or_directories(self):
+        for change in ("modified", "extra-file", "extra-directory"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                make_root(root)
+                out = root / "site"
+                with mock.patch.object(build_site, "ROOT", root):
+                    build_site.build(out, quiet=True)
+                    if change == "modified":
+                        (out / "index.html").write_text("User changes\n", encoding="utf-8")
+                    elif change == "extra-file":
+                        (out / "notes.txt").write_text("User notes\n", encoding="utf-8")
+                    else:
+                        (out / "photos").mkdir()
+                    before = {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+                    entries = sorted(str(p.relative_to(out)) for p in out.rglob("*"))
+                    with self.assertRaises(ValueError):
+                        build_site.build(out, quiet=True)
+                self.assertEqual(
+                    {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()},
+                    before,
+                )
+                self.assertEqual(sorted(str(p.relative_to(out)) for p in out.rglob("*")), entries)
+
+    def test_failed_render_preserves_previous_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_root(root)
+            out = root / "site"
+            with mock.patch.object(build_site, "ROOT", root):
+                build_site.build(out, quiet=True)
+                before = {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+                (root / "README.md").write_text("# Home\n[Broken](missing.md)\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "missing target"):
+                    build_site.build(out, quiet=True)
+            self.assertEqual(
+                {str(p.relative_to(out)): p.read_bytes() for p in out.rglob("*") if p.is_file()},
+                before,
+            )
+            self.assertEqual(list(root.glob(".site-build-*")), [])
+
+    def test_preserves_files_added_during_rendering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_root(root)
+            out = root / "site"
+            with mock.patch.object(build_site, "ROOT", root):
+                build_site.build(out, quiet=True)
+                previous = (out / "index.html").read_bytes()
+                render = build_site._render_site
+
+                def add_user_file(stage, corpus):
+                    result = render(stage, corpus)
+                    (out / "notes.txt").write_text("New user notes\n", encoding="utf-8")
+                    return result
+
+                with (
+                    mock.patch.object(build_site, "_render_site", side_effect=add_user_file),
+                    self.assertRaises(ValueError),
+                ):
+                    build_site.build(out, quiet=True)
+            self.assertEqual((out / "index.html").read_bytes(), previous)
+            self.assertEqual((out / "notes.txt").read_text(encoding="utf-8"), "New user notes\n")
+
+    def test_cli_and_builder_refuse_symlinked_output_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_root(root)
+            out = root / "site"
+            with mock.patch.object(build_site, "ROOT", root):
+                build_site.build(out, quiet=True)
+                (root / "alias").symlink_to(out, target_is_directory=True)
+                (root / "dangling").symlink_to(root / "absent", target_is_directory=True)
+                (root / "parent").symlink_to(root / "docs", target_is_directory=True)
+                for candidate in (root / "alias", root / "dangling", root / "parent/output"):
+                    with self.subTest(out=candidate), self.assertRaises(ValueError):
+                        build_site.build(candidate, quiet=True)
+                self.assertEqual(build_site.main(["--out", str(root / "alias")]), 1)
+            self.assertTrue((root / "alias").is_symlink())
+            self.assertTrue((root / "dangling").is_symlink())
+            self.assertFalse((root / "docs/output").exists())
+
     def test_publishes_only_reviewed_references_and_downloads(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -236,7 +368,8 @@ class BuildSiteTests(unittest.TestCase):
 
     def test_main_reports_error_for_missing_corpus(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            code = build_site.main(["--out", str(Path(directory) / "site")])
+            with mock.patch.object(build_site, "ROOT", Path(directory)):
+                code = build_site.main(["--out", str(Path(directory) / "site")])
         self.assertEqual(code, 1)
 
 

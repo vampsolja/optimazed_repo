@@ -33,6 +33,14 @@ Reviewed sources from hidden directories are published under `reference/`, with 
 
 The build automatically checks rendered local links, downloadable targets, script/image/stylesheet references, and HTML anchors. Any failure blocks a successful build. To repeat the offline check independently, run `python3 scripts/check_site.py --site site`; it does not verify external URLs or execute client-side search.
 
+## Safe build output
+
+`python3 scripts/build_site.py --out site` accepts repository-local output paths only. Repository roots and ancestors, source/workspace paths, hidden paths, and symlinked paths are refused. An absent or empty output directory is allowed; a nonempty one requires a valid `.site-build.json` ownership manifest with matching generated-file hashes and no unknown entries.
+
+The builder renders and checks links in a temporary staging directory before publishing. It rechecks ownership before publication, replaces generated files individually, and removes only verified stale files and their empty directories. It never recursively deletes an existing output directory. Failed rendering or link validation leaves previous output untouched.
+
+Legacy builds without a manifest, edited output, and directories containing user files are not automatically adopted or cleared. Preserve them and choose a fresh output, for example `python3 scripts/build_site.py --out site/preview`. Interrupted publication is refused on the next run rather than automatically repaired. Avoid concurrent builds or edits; these checks are not a sandbox against hostile filesystem mutation.
+
 ## Creating missing drafts
 
 Run `python3 scripts/create_ru_copies.py` to scaffold missing Russian pages from tracked canonical Markdown. It preserves existing files and symlinks, excludes Russian paths, and rewrites relative links outside code fences. Run it from any working directory.

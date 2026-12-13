@@ -15,11 +15,13 @@ import posixpath
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from check_site import audit_site
 from check_translations import english_counterpart, russian_counterpart
+from site_output import inspect_output, publish_output, validate_output_path, write_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "site"
@@ -387,13 +389,26 @@ def strip_markdown(text: str) -> str:
 
 
 def build(out: Path, quiet: bool = False) -> dict:
+    out = validate_output_path(
+        out, ROOT, (*CORPUS_DIRS, "scripts", "tests", "work", "reports")
+    )
+    previous = inspect_output(out)
     corpus = collect_corpus()
     if not corpus:
         raise ValueError("no markdown corpus found")
-    if out.resolve() == ROOT.resolve():
-        raise ValueError("output directory must not be the repository root")
-    if out.exists():
-        shutil.rmtree(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".site-build-", dir=out.parent) as directory:
+        stage = Path(directory) / "content"
+        result = _render_site(stage, corpus)
+        write_manifest(stage)
+        validate_output_path(out, ROOT, (*CORPUS_DIRS, "scripts", "tests", "work", "reports"))
+        publish_output(stage, out, previous)
+    if not quiet:
+        print(f"Built {result['pages']} pages into {out.relative_to(ROOT.resolve())}")
+    return {"pages": result["pages"], "out": str(out.relative_to(ROOT.resolve()))}
+
+
+def _render_site(out: Path, corpus: list[Path]) -> dict:
     out.mkdir(parents=True)
     for name in SITE_ASSETS:
         asset = Path(name)
@@ -515,9 +530,7 @@ def build(out: Path, quiet: bool = False) -> dict:
     audit = audit_site(out)
     if audit.errors:
         raise ValueError(f"site link check failed ({len(audit.errors)} errors):\n" + "\n".join(audit.errors[:20]))
-    if not quiet:
-        print(f"Built {len(pages)} pages into {out.relative_to(ROOT)}")
-    return {"pages": len(pages), "out": str(out.relative_to(ROOT))}
+    return {"pages": len(pages)}
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -552,12 +565,15 @@ TEMPLATE = """<!DOCTYPE html>
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default=str(DEFAULT_OUT))
+    parser.add_argument(
+        "--out", default=str(DEFAULT_OUT),
+        help="repository-local output; nonempty directories require an unchanged build manifest",
+    )
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        result = build(Path(args.out).expanduser().resolve(), quiet=args.quiet)
+        result = build(Path(args.out).expanduser(), quiet=args.quiet)
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

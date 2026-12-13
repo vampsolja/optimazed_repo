@@ -15,6 +15,7 @@ on:
       - "scripts/build_site.py"
       - "scripts/check_site.py"
       - "scripts/check_translations.py"
+      - "scripts/site_output.py"
       - "scripts/coverage_report.py"
       - "scripts/case_study_quality.py"
       - ".github/workflows/docs-site.yml"
