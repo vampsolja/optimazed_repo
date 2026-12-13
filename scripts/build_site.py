@@ -337,29 +337,50 @@ footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
 SEARCH_JS = """(function () {
   var box = document.getElementById('search-box');
   var out = document.getElementById('search-results');
+  if (!box || !out) return;
   var index = null;
+  var root = new URL(SITE_ROOT || './', document.baseURI);
+  function resultURL(value) {
+    if (typeof value !== 'string') return null;
+    try {
+      var target = new URL(value, root);
+      if (target.protocol !== root.protocol || target.origin !== root.origin ||
+          !target.pathname.startsWith(root.pathname) || !target.pathname.endsWith('.html') ||
+          /%2f|%5c/i.test(target.pathname) ||
+          target.username || target.password) return null;
+      return target.href;
+    } catch (error) {
+      return null;
+    }
+  }
   function load() {
-    if (index || !box) return;
-    fetch(SITE_ROOT + 'search-index.json').then(function (r) { return r.json(); }).then(function (data) { index = data; if (box.value) run(); });
+    if (index) return;
+    fetch(new URL('search-index.json', root).href).then(function (r) { return r.json(); }).then(function (data) {
+      index = Array.isArray(data) ? data : [];
+      if (box.value) run();
+    });
   }
   function run() {
     var query = box.value.trim().toLowerCase();
+    out.replaceChildren();
+    if (query.length < 2) return;
     if (!index) { load(); return; }
-    if (query.length < 2) { out.innerHTML = ''; return; }
     var terms = query.split(/\\s+/).filter(Boolean);
     var scored = [];
     for (var i = 0; i < index.length; i++) {
       var page = index[i];
+      if (!page || typeof page.title !== 'string' || typeof page.text !== 'string') continue;
+      var href = resultURL(page.url);
+      if (!href) continue;
       var score = 0;
       for (var t = 0; t < terms.length; t++) {
         var term = terms[t];
         if (page.title.toLowerCase().indexOf(term) !== -1) score += 5;
         if (page.text.indexOf(term) !== -1) score += 1;
       }
-      if (score > 0) scored.push([score, page]);
+      if (score > 0) scored.push([score, page, href]);
     }
     scored.sort(function (a, b) { return b[0] - a[0]; });
-    var html = '';
     scored.slice(0, 10).forEach(function (item) {
       var page = item[1];
       var snippet = '';
@@ -367,15 +388,25 @@ SEARCH_JS = """(function () {
         var at = page.text.indexOf(terms[t]);
         if (at !== -1) snippet = page.text.slice(Math.max(0, at - 40), at + 90);
       }
-      html += '<a class="hit" href="' + SITE_ROOT + page.url + '">' + page.title +
-        '<span class="snippet">' + snippet + '</span></a>';
+      var link = document.createElement('a');
+      link.className = 'hit';
+      link.href = item[2];
+      link.textContent = page.title;
+      var detail = document.createElement('span');
+      detail.className = 'snippet';
+      detail.textContent = snippet;
+      link.appendChild(detail);
+      out.appendChild(link);
     });
-    out.innerHTML = html || '<span class="snippet">' + (window.SEARCH_EMPTY || 'Nothing found.') + '</span>';
+    if (!out.firstChild) {
+      var empty = document.createElement('span');
+      empty.className = 'snippet';
+      empty.textContent = window.SEARCH_EMPTY || 'Nothing found.';
+      out.appendChild(empty);
+    }
   }
-  if (box) {
-    box.addEventListener('input', run);
-    box.addEventListener('focus', load);
-  }
+  box.addEventListener('input', run);
+  box.addEventListener('focus', load);
 })();
 """
 

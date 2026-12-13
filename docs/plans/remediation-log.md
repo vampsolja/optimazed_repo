@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T43 — done
+
+**What changed:**
+
+- Confirmed browser-side HTML injection from a synthetic search title: one injected image and one harmless event-handler execution before the fix.
+- Replaced search HTML string assembly with DOM elements and `textContent` for titles, snippets, and no-result messages.
+- Restricted links to HTML pages within the site's protocol, origin, and root path, without embedded credentials; ignored malformed index entries.
+- Added five executable regression scenarios using Node.js built-ins and a DOM stub that rejects HTML-sink writes.
+
+**Checks and evidence:**
+
+- Browser after fix: zero injected elements, zero handler executions, literal malicious title/snippet/no-result text, and unsafe URLs omitted.
+- Real-index search from a nested Russian page returned 10 local results; a result click navigated successfully with no console errors on the destination page.
+- Full suite: 265 tests passed with no skips; Python tooling coverage: 90.3%; ruff and pyright passed.
+
+**Residual risk / limitations:**
+
+- Node-based regressions use a minimal DOM stub, not a browser engine; the browser checks were separate and manual.
+- Python coverage does not measure JavaScript coverage; search regressions require Node.js and report skips if it is unavailable.
+- This fix does not add search-network failure handling or validate the substantive content of destination pages.
+
+**Rollback:**
+
+- Revert T43 only after reviewing the restored HTML-injection risk.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T42 — done
 
 **What changed:**

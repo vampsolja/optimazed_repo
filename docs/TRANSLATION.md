@@ -33,6 +33,12 @@ Reviewed sources from hidden directories are published under `reference/`, with 
 
 The build automatically checks rendered local links, downloadable targets, script/image/stylesheet references, and HTML anchors. Any failure blocks a successful build. To repeat the offline check independently, run `python3 scripts/check_site.py --site site`; it does not verify external URLs or execute client-side search.
 
+## Search content safety
+
+Search results use DOM elements and `textContent` for titles, snippets, and no-result messages, not HTML string interpolation. Result links must resolve to HTML pages with the site's protocol and origin, inside its root path, without embedded credentials. Malformed index entries are ignored.
+
+Run `python3 -m unittest tests.test_search_js -v` for executable search regressions. They use the installed Node.js runtime and built-in modules, with no third-party DOM dependency; they report skips if Node.js is unavailable. Python tooling coverage does not measure JavaScript coverage.
+
 ## Safe build output
 
 `python3 scripts/build_site.py --out site` accepts repository-local output paths only. Repository roots and ancestors, source/workspace paths, hidden paths, and symlinked paths are refused. An absent or empty output directory is allowed; a nonempty one requires a valid `.site-build.json` ownership manifest with matching generated-file hashes and no unknown entries.
