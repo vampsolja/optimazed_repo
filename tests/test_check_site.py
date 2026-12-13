@@ -1,0 +1,74 @@
+import io
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import check_site
+
+
+class CheckSiteTests(unittest.TestCase):
+    def test_checks_local_links_assets_and_encoded_anchors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            (root / "docs/index.html").write_text('<h1 id="раздел">Guide</h1>', encoding="utf-8")
+            (root / "search.js").write_text("// Search", encoding="utf-8")
+            (root / "index.html").write_text(
+                '<a href="docs/?query=1#%D1%80%D0%B0%D0%B7%D0%B4%D0%B5%D0%BB">Guide</a>'
+                '<a href="/docs/index.html#раздел">Root</a><a href="#home">Home</a>'
+                '<a name="home"></a><script src="search.js"></script>'
+                '<a href="https://example.invalid/ignored">External</a>'
+                '<a href="mailto:test@example.invalid">Email</a>',
+                encoding="utf-8",
+            )
+            audit = check_site.audit_site(root)
+            self.assertEqual(audit.pages, 2)
+            self.assertEqual(audit.references, 4)
+            self.assertEqual(audit.anchors, 3)
+            self.assertEqual(audit.errors, [])
+
+    def test_reports_missing_assets_anchors_and_escaping_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text(
+                '<a href="gone.html">Gone</a><a href="#gone">Anchor</a>'
+                '<script src="gone.js"></script><img src="gone.png">'
+                '<link href="gone.css"><a href="../outside.html">Outside</a>'
+                '<a href="http://[invalid">Invalid</a>',
+                encoding="utf-8",
+            )
+            errors = check_site.audit_site(root).errors
+            self.assertEqual(len(errors), 7)
+            self.assertEqual(sum("missing target" in error for error in errors), 4)
+            self.assertTrue(any("missing anchor" in error for error in errors))
+            self.assertTrue(any("escapes site root" in error for error in errors))
+            self.assertTrue(any("malformed URL" in error for error in errors))
+
+    def test_rejects_symlinked_html_and_external_directory_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            site = root / "site"
+            site.mkdir()
+            (root / "outside.html").write_text("<h1>Outside</h1>", encoding="utf-8")
+            (site / "alias.html").symlink_to(root / "outside.html")
+            (site / "docs").mkdir()
+            (site / "docs/index.html").symlink_to(root / "outside.html")
+            (site / "index.html").write_text('<a href="docs/">Docs</a>', encoding="utf-8")
+            errors = check_site.audit_site(site).errors
+            self.assertEqual(sum("symlinked HTML" in error for error in errors), 2)
+            self.assertTrue(any("escapes site root" in error for error in errors))
+
+    def test_main_reports_success_and_empty_site_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(check_site.main(["--site", directory]), 1)
+            self.assertIn("no HTML pages found", output.getvalue())
+            (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(check_site.main(["--site", directory]), 0)
+            self.assertIn("1 pages, 0 local references, 0 anchors, 0 errors", output.getvalue())

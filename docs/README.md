@@ -58,7 +58,7 @@
 | [Predictive ML](ai-engineering/predictive-ml.md) | Target, feature leakage, split, metrics, batch/online deployment and drift | Practical guide for non-generative ML |
 | [Maintaining currency](MAINTENANCE.md) | Registry of volatile pages, dates and recheck triggers | Working registry |
 
-The repository contains project-scoped OpenCode configuration and compact skills in [`.opencode/`](../.opencode/). It does not change the user's global settings.
+The repository contains project-scoped OpenCode configuration and compact skills described in the [OpenCode overview](opencode/README.md). It does not change the user's global settings.
 
 ## How to develop the material
 

@@ -58,7 +58,7 @@
 | [Predictive ML](ai-engineering/predictive-ml.md) | Target, feature leakage, split, метрики, batch/online deployment и drift | Практическое руководство для non-generative ML |
 | [Поддержка актуальности](MAINTENANCE.md) | Реестр изменчивых страниц, даты и триггеры перепроверки | Рабочий реестр |
 
-Репозиторий содержит project-scoped конфигурацию OpenCode и компактные skills в [`.opencode/`](../../.opencode). Она не меняет глобальные настройки пользователя.
+Репозиторий содержит project-scoped конфигурацию OpenCode и компактные skills, описанные в [обзоре OpenCode](opencode/README.md). Она не меняет глобальные настройки пользователя.
 
 ## Как развивать материалы
 

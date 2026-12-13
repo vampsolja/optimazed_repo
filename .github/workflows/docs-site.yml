@@ -4,12 +4,19 @@ on:
   push:
     branches: [main]
     paths:
-      - "README.md"
-      - "README.en.md"
-      - "CHANGELOG.md"
+      - "*.md"
       - "docs/**"
-      - "examples/**/README.md"
+      - "examples/**/*.md"
+      - ".opencode/skills/**/SKILL.md"
+      - ".opencode/agents/*.md"
+      - ".github/*.md"
+      - ".github/ISSUE_TEMPLATE/*.yml"
+      - "LICENSE"
       - "scripts/build_site.py"
+      - "scripts/check_site.py"
+      - "scripts/check_translations.py"
+      - "scripts/coverage_report.py"
+      - "scripts/case_study_quality.py"
       - ".github/workflows/docs-site.yml"
   workflow_dispatch:
 

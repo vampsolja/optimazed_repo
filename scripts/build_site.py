@@ -16,15 +16,49 @@ import re
 import shutil
 import sys
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
+from check_site import audit_site
 from check_translations import english_counterpart, russian_counterpart
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "site"
-CORPUS_FILES = ("README.md", "CHANGELOG.md", "README.ru.md", "CHANGELOG.ru.md")
+CORPUS_FILES = (
+    "README.md", "CHANGELOG.md", "README.ru.md", "CHANGELOG.ru.md",
+    "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "SUPPORT.md", "GOVERNANCE.md",
+    "CONTRIBUTING.ru.md", "CODE_OF_CONDUCT.ru.md", "SECURITY.ru.md", "SUPPORT.ru.md", "GOVERNANCE.ru.md",
+)
 CORPUS_DIRS = ("docs", "examples")
 SKIP_PARTS = {"__pycache__", "work", ".venv", "site", "node_modules", "reports", ".git", ".github", ".opencode", "skills", "agents"}
+# Only these reviewed Markdown references may cross the excluded-directory boundary.
+REFERENCE_SKILLS = (
+    "agent-efficiency", "agent-learning", "claim-freshness", "code-change",
+    "fact-verification", "graphify-context", "headroom-context", "knowledge-curation",
+    "legal-intake", "mcp-evaluation", "sdlc-intake", "sdlc-release", "sdlc-verify",
+    "secure-review", "subagent-review",
+)
+REFERENCE_AGENTS = (
+    "code-reviewer", "fact-checker", "freshness-reviewer", "knowledge-reviewer",
+    "sdlc-release-reviewer",
+)
+REFERENCE_FILES = {
+    Path(".github/pull_request_template.md"),
+    *(Path(".opencode/skills") / name / "SKILL.md" for name in REFERENCE_SKILLS),
+    *(Path(".opencode/agents") / f"{name}.md" for name in REFERENCE_AGENTS),
+}
+REFERENCE_FILES |= {
+    counterpart for path in REFERENCE_FILES
+    if (counterpart := russian_counterpart(path)) is not None
+}
+SITE_ASSETS = (
+    "LICENSE",
+    "scripts/coverage_report.py",
+    "scripts/case_study_quality.py",
+    "docs/sdlc/task.schema.json",
+    "docs/case-studies/quality-gates.json",
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
+)
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 TABLE_SPLIT = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
@@ -38,21 +72,35 @@ def escape(text: str) -> str:
 
 
 def is_corpus(path: Path) -> bool:
+    if path in REFERENCE_FILES:
+        return True
     if any(part.startswith(".") or part in SKIP_PARTS for part in path.parts):
         return False
-    if path.name in CORPUS_FILES:
+    if path.as_posix() in CORPUS_FILES:
         return True
     parts = path.parts
     return bool(parts) and parts[0] in CORPUS_DIRS and path.suffix == ".md"
+
+
+def safe_source(path: Path) -> bool:
+    """Reject symlinks, including symlinked parents, and paths outside the repository."""
+    if path.is_absolute() or ".." in path.parts:
+        return False
+    source = ROOT / path
+    return (
+        source.is_file()
+        and source.resolve().is_relative_to(ROOT.resolve())
+        and not any((ROOT / parent).is_symlink() for parent in (path, *path.parents))
+    )
 
 
 def collect_corpus() -> list[Path]:
     files = [
         path.relative_to(ROOT)
         for path in sorted(ROOT.rglob("*.md"))
-        if not path.is_symlink() and is_corpus(path.relative_to(ROOT))
+        if is_corpus(path.relative_to(ROOT)) and safe_source(path.relative_to(ROOT))
     ]
-    ordered = [Path(name) for name in CORPUS_FILES if (ROOT / name).is_file()]
+    ordered = [Path(name) for name in CORPUS_FILES if safe_source(Path(name))]
     ordered.extend(path for path in files if path.as_posix() not in CORPUS_FILES)
     return ordered
 
@@ -62,29 +110,39 @@ def relative_url(url: str, page_dir: Path) -> str:
     return posixpath.relpath(url, base) if base != "." else url
 
 
+def published_path(path: Path) -> Path:
+    """Keep reviewed hidden-source references outside excluded artifact directories."""
+    if path.parts[:1] == (".opencode",):
+        return Path("reference", "opencode", *path.parts[1:])
+    if path.parts[:1] == (".github",):
+        return Path("reference", "github", *path.parts[1:])
+    return path
+
+
 def page_url(path: Path) -> str:
     if path.is_absolute():
-        relative = path.resolve().relative_to(ROOT.resolve()).as_posix()
-    else:
-        relative = path.as_posix()
+        path = path.resolve().relative_to(ROOT.resolve())
+    relative = published_path(path).as_posix()
     if relative == "README.md":
         return "index.html"
     return relative[:-3] + ".html"
 
 
 def rewrite_link(target: str, page_dir: Path) -> str:
-    if "://" in target or target.startswith("#"):
+    url = urlsplit(target)
+    if url.scheme or url.netloc or not url.path:
         return target
-    clean, _, anchor = target.partition("#")
-    if not clean:
-        return target
-    path = Path(unquote(clean))
-    if path.suffix != ".md":
-        return target
+    path = Path(unquote(url.path))
     resolved = (ROOT / page_dir / path).resolve()
     if not resolved.is_relative_to(ROOT.resolve()):
         return target
-    return relative_url(page_url(resolved), page_dir) + ("#" + anchor if anchor else "")
+    source = resolved.relative_to(ROOT.resolve())
+    destination = page_url(source) if path.suffix == ".md" else published_path(source).as_posix()
+    return (
+        relative_url(destination, published_path(page_dir))
+        + ("?" + url.query if url.query else "")
+        + ("#" + url.fragment if url.fragment else "")
+    )
 
 
 def inline(text: str, page_dir: Path) -> str:
@@ -337,6 +395,12 @@ def build(out: Path, quiet: bool = False) -> dict:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    for name in SITE_ASSETS:
+        asset = Path(name)
+        if safe_source(asset):
+            target = out / published_path(asset)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / asset, target)
 
     pages = []
     entries = []
@@ -354,8 +418,10 @@ def build(out: Path, quiet: bool = False) -> dict:
 
     titles = {page["path"]: page["title"] for page in pages}
     for page in pages:
-        page_dir = page["path"].parent
+        page_dir = Path(page["url"]).parent
         site_root = posixpath.relpath(".", page_dir.as_posix() or ".") if page_dir.as_posix() not in ("", ".") else ""
+        if site_root:
+            site_root += "/"
         is_russian = english_counterpart(page["path"]) is not None
         lang = "ru" if is_russian else "en"
         nav_corpus = [
@@ -446,6 +512,9 @@ def build(out: Path, quiet: bool = False) -> dict:
         json.dumps(entries, ensure_ascii=False), encoding="utf-8"
     )
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    audit = audit_site(out)
+    if audit.errors:
+        raise ValueError(f"site link check failed ({len(audit.errors)} errors):\n" + "\n".join(audit.errors[:20]))
     if not quiet:
         print(f"Built {len(pages)} pages into {out.relative_to(ROOT)}")
     return {"pages": len(pages), "out": str(out.relative_to(ROOT))}
@@ -475,7 +544,7 @@ TEMPLATE = """<!DOCTYPE html>
 </main>
 </div>
 <script>var SITE_ROOT = "{site_root}"; var SEARCH_EMPTY = "{search_empty}";</script>
-<script src="search.js"></script>
+<script src="{site_root}search.js"></script>
 </body>
 </html>
 """

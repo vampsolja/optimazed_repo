@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Check rendered local links, assets, and HTML anchors without network access."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+
+class PageLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ids: set[str] = set()
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        identifier = attributes.get("id")
+        if identifier is not None:
+            self.ids.add(identifier)
+        if tag == "a" and attributes.get("name"):
+            self.ids.add(attributes["name"] or "")
+        key = {"a": "href", "link": "href", "script": "src", "img": "src"}.get(tag)
+        if key is not None and attributes.get(key) is not None:
+            self.links.append(attributes[key] or "")
+
+
+@dataclass
+class SiteAudit:
+    pages: int
+    references: int
+    anchors: int
+    errors: list[str]
+
+
+def audit_site(directory: Path) -> SiteAudit:
+    root = directory.resolve()
+    pages: dict[Path, PageLinks] = {}
+    errors: list[str] = []
+    for path in sorted(root.rglob("*.html")):
+        if path.is_symlink() or not path.resolve().is_relative_to(root):
+            errors.append(f"{path.relative_to(root)}: symlinked HTML is not allowed")
+            continue
+        page = PageLinks()
+        page.feed(path.read_text(encoding="utf-8"))
+        page.close()
+        pages[path] = page
+    if not pages:
+        errors.append("no HTML pages found")
+    references = 0
+    anchors = 0
+    for path, page in pages.items():
+        for href in page.links:
+            label = f"{path.relative_to(root)}: {href!r}"
+            try:
+                url = urlsplit(href)
+            except ValueError:
+                errors.append(f"{label}: malformed URL")
+                continue
+            if url.scheme or url.netloc:
+                continue
+            references += 1
+            decoded = unquote(url.path)
+            if decoded.startswith("/"):
+                target = root / decoded.lstrip("/")
+            else:
+                target = path.parent / decoded if decoded else path
+            target = target.resolve()
+            if not target.is_relative_to(root):
+                errors.append(f"{label}: target escapes site root")
+                continue
+            if target.is_dir():
+                target = (target / "index.html").resolve()
+            if not target.is_relative_to(root):
+                errors.append(f"{label}: target escapes site root")
+            elif not target.is_file():
+                errors.append(f"{label}: missing target")
+            elif url.fragment and target in pages:
+                anchors += 1
+                if unquote(url.fragment) not in pages[target].ids:
+                    errors.append(f"{label}: missing anchor")
+    return SiteAudit(len(pages), references, anchors, errors)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site", type=Path, default=Path("site"), help="built site directory")
+    args = parser.parse_args(argv)
+    audit = audit_site(args.site)
+    for error in audit.errors:
+        print(f"error: {error}")
+    print(
+        f"Site check: {audit.pages} pages, {audit.references} local references, "
+        f"{audit.anchors} anchors, {len(audit.errors)} errors."
+    )
+    return 1 if audit.errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

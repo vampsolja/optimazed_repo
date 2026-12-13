@@ -25,6 +25,14 @@ The documentation site includes both English and Russian home pages and changelo
 
 The sidebar title links to the current language's home page using a path relative to the current page. If the Russian home page is not built, it falls back to the English home page.
 
+## Site publication checks
+
+The site publishes root policy pages and explicitly allowlisted skill, agent, and pull-request references as HTML. Downloadable licenses, scripts, schemas, case-study data, and issue forms are limited to `SITE_ASSETS` in `scripts/build_site.py`. Configuration, workflow, environment, unapproved reference files, and symlinked sources are not published by these allowlists.
+
+Reviewed sources from hidden directories are published under `reference/`, with links rewritten to that public namespace. Raw hidden directories are not copied into the site.
+
+The build automatically checks rendered local links, downloadable targets, script/image/stylesheet references, and HTML anchors. Any failure blocks a successful build. To repeat the offline check independently, run `python3 scripts/check_site.py --site site`; it does not verify external URLs or execute client-side search.
+
 ## Creating missing drafts
 
 Run `python3 scripts/create_ru_copies.py` to scaffold missing Russian pages from tracked canonical Markdown. It preserves existing files and symlinks, excludes Russian paths, and rewrites relative links outside code fences. Run it from any working directory.

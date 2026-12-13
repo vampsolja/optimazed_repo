@@ -20,6 +20,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Changed
 
+- Resolved omitted site policies, reviewed reference pages, and allowlisted downloads; fixed nested search asset paths. Site builds now fail on broken local links, assets, or anchors; `scripts/check_site.py` also runs the audit independently.
 - Fixed sidebar home links on nested documentation and example pages; Russian pages retain their language when returning home, with an English fallback for partial builds.
 - Fixed bilingual site navigation: restored Russian-to-English documentation paths, included Russian root pages, and omitted language switches without a published counterpart.
 - Translation scaffolding now preserves existing files and symlinks, skips Russian source paths, and works independently of the caller's working directory.

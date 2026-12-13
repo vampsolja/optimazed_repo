@@ -24,6 +24,97 @@ def make_root(root: Path) -> None:
 
 
 class BuildSiteTests(unittest.TestCase):
+    def test_publishes_only_reviewed_references_and_downloads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = {
+                "README.md": (
+                    "# Home\n[Policy](CONTRIBUTING.md) [License](LICENSE) "
+                    "[Skill](.opencode/skills/fact-verification/SKILL.md) "
+                    "[Form](.github/ISSUE_TEMPLATE/bug_report.yml)\n"
+                ),
+                "CONTRIBUTING.md": "# Contributing\n",
+                "CONTRIBUTING.ru.md": "# Russian contributing\n",
+                ".opencode/skills/fact-verification/SKILL.md": "# Reviewed reference\n[Policy](../../../CONTRIBUTING.md)\n",
+                ".github/pull_request_template.md": "# Pull request\n[Home](../README.md)\n",
+                "docs/ru/opencode/skills/fact-verification/SKILL.md": "# Russian reference\n",
+                "LICENSE": "Public license\n",
+                ".github/ISSUE_TEMPLATE/bug_report.yml": "name: Bug report\n",
+                "docs/sdlc/task.schema.json": '{"type": "object"}\n',
+                ".opencode/opencode.jsonc": "PRIVATE CONFIG",
+                ".opencode/skills/private/SKILL.md": "# Private skill\n",
+                "docs/ru/opencode/skills/private/SKILL.md": "# Private reference\n",
+                ".github/workflows/private.yml": "PRIVATE WORKFLOW",
+                "scripts/private.py": "PRIVATE SCRIPT",
+                "private/CONTRIBUTING.md": "# Private policy\n",
+                "private/README.md": "# Private readme\n",
+                ".env": "PRIVATE ENV",
+                "work/private.md": "# Private workspace\n",
+            }
+            for name, text in sources.items():
+                source = root / name
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text(text, encoding="utf-8")
+            with mock.patch.object(build_site, "ROOT", root):
+                out = root / "site"
+                build_site.build(out, quiet=True)
+            for name in (
+                "CONTRIBUTING.html", "CONTRIBUTING.ru.html",
+                "reference/opencode/skills/fact-verification/SKILL.html",
+                "docs/ru/opencode/skills/fact-verification/SKILL.html",
+                "reference/github/pull_request_template.html",
+            ):
+                self.assertTrue((out / name).is_file(), name)
+            for name in ("LICENSE", ".github/ISSUE_TEMPLATE/bug_report.yml", "docs/sdlc/task.schema.json"):
+                self.assertEqual(
+                    (out / build_site.published_path(Path(name))).read_bytes(),
+                    (root / name).read_bytes(),
+                )
+            self.assertFalse((out / ".opencode").exists())
+            self.assertFalse((out / ".github").exists())
+            self.assertTrue((out / "reference/github/ISSUE_TEMPLATE/bug_report.yml").is_file())
+            for name in (
+                ".opencode/opencode.jsonc", ".opencode/skills/private/SKILL.html",
+                "docs/ru/opencode/skills/private/SKILL.html", ".github/workflows/private.yml",
+                "scripts/private.py", ".env", "work/private.html",
+                "private/CONTRIBUTING.html", "private/README.html",
+                "reference/opencode/opencode.jsonc",
+                "reference/opencode/skills/private/SKILL.html",
+                "reference/github/workflows/private.yml",
+            ):
+                self.assertFalse((out / name).exists(), name)
+
+    def test_does_not_publish_allowlisted_symlinks_or_symlinked_parents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("# Home\n", encoding="utf-8")
+            private = root / "work"
+            private.mkdir()
+            (private / "payload.md").write_text("PRIVATE\n", encoding="utf-8")
+            (root / "CONTRIBUTING.md").symlink_to(private / "payload.md")
+            (root / "LICENSE").symlink_to(private / "payload.md")
+            (root / "docs").symlink_to(private, target_is_directory=True)
+            (private / "task.schema.json").write_text("PRIVATE JSON", encoding="utf-8")
+            with mock.patch.object(build_site, "ROOT", root):
+                self.assertFalse(build_site.safe_source(Path("docs/task.schema.json")))
+                self.assertFalse(build_site.safe_source(Path("../payload.md")))
+                self.assertFalse(build_site.safe_source(private / "payload.md"))
+                corpus = build_site.collect_corpus()
+                self.assertNotIn(Path("CONTRIBUTING.md"), corpus)
+                out = root / "site"
+                build_site.build(out, quiet=True)
+            self.assertFalse((out / "LICENSE").exists())
+            self.assertFalse((out / "CONTRIBUTING.html").exists())
+            self.assertFalse((out / "docs").exists())
+
+    def test_build_rejects_broken_rendered_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("# Home\n[Broken](missing.md)\n", encoding="utf-8")
+            with mock.patch.object(build_site, "ROOT", root):
+                with self.assertRaisesRegex(ValueError, "missing target"):
+                    build_site.build(root / "site", quiet=True)
+
     def test_sidebar_home_links_resolve_for_each_language_and_depth(self):
         for russian_home in (True, False):
             with self.subTest(russian_home=russian_home), tempfile.TemporaryDirectory() as directory:
@@ -131,6 +222,8 @@ class BuildSiteTests(unittest.TestCase):
 
             guide = (out / "docs" / "guide.html").read_text(encoding="utf-8")
             self.assertIn("../index.html#project", guide)
+            self.assertIn('<script src="../search.js">', guide)
+            self.assertIn('var SITE_ROOT = "../"', guide)
 
             payload = json.loads((out / "search-index.json").read_text(encoding="utf-8"))
             self.assertEqual(len(payload), 2)
@@ -177,6 +270,16 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(
             build_site.page_url(Path(build_site.ROOT) / "docs" / "guide.md"),
             "docs/guide.html",
+        )
+        self.assertEqual(
+            build_site.page_url(Path(".opencode/agents/fact-checker.md")),
+            "reference/opencode/agents/fact-checker.html",
+        )
+        self.assertEqual(
+            build_site.rewrite_link(
+                ".github/ISSUE_TEMPLATE/bug_report.yml?raw=1#form", Path(".")
+            ),
+            "reference/github/ISSUE_TEMPLATE/bug_report.yml?raw=1#form",
         )
 
     def test_search_js_and_nojekyll_written(self):

@@ -1,5 +1,35 @@
 # Remediation log
 
+## 2026-12-13 — T40 — done
+
+**What changed:**
+
+- Resolved the 80 missing content/asset links using explicit root-policy, reviewed reference, and download allowlists; corrected directory links to the OpenCode overview.
+- Kept configurations, workflows, environment files, private references, and unlisted downloads excluded; rejected symlinked sources and parents.
+- Fixed nested search-script paths and the search-index URL prefix.
+- Added `scripts/check_site.py` for offline rendered-link, asset, and anchor checks; every site build now runs this gate.
+- Mapped reviewed hidden-source references to public `reference/` paths and expanded site workflow triggers to cover published sources, downloads, and checker changes.
+- Added seven regression tests covering publication boundaries, symlinks, invalid targets, encoded anchors, and the audit CLI.
+
+**Checks and evidence:**
+
+- Full site: 250 pages, 33,404 local references, 8 anchors, zero errors.
+- Output inventory: exactly 7 allowlisted downloads plus generated site resources; no unapproved non-HTML files or symlinks.
+- Full suite: 242 tests passed; coverage: 90.1% against the 85% threshold; ruff and pyright passed.
+
+**Residual risk / limitations:**
+
+- The offline audit does not contact external destinations or execute browser-side search.
+- New references and downloads require explicit allowlist review; the build blocks unresolved links instead of broadening publication automatically.
+
+**Rollback:**
+
+- Revert the T40 changes as a unit.
+
+**Next task:**
+
+- Select a separate bounded improvement; do not start it in this run.
+
 ## 2026-12-13 — T39 — done
 
 **What changed:**
