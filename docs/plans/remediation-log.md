@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T44 — done
+
+**What changed:**
+
+- Added localized loading and failure messages plus an explicit retry button; the results container is announced as a polite status region.
+- Search now checks `response.ok` before parsing, rejects non-array indexes, shares one in-flight request, and never retries just because the user keeps typing.
+- Failure diagnostics stay out of the page; a late failure does not repopulate a cleared query. Invalid index shapes now show the failure state instead of a silent empty result set.
+- Extended the Node harness with rejected fetch, HTTP 404/503, malformed JSON, malformed index, and shared pending request scenarios that also assert zero unhandled rejections.
+
+**Checks and evidence:**
+
+- Node regressions: 10 scenarios pass, including retry recovery after every failure mode and double-click request deduplication.
+- Real browser against the built site: rejected fetch, HTTP 500, and invalid JSON each produced the localized failure message and retry button; JSON was not parsed after an HTTP error; diagnostics never appeared; retry recovered 10 results; zero unhandled rejections and zero console errors.
+- Full suite: 270 tests passed with no skips; Python tooling coverage: 90.3%; ruff and pyright passed.
+
+**Residual risk / limitations:**
+
+- Recovery requires a user action or refocus; there is no background backoff or offline detection.
+- The index is cached in memory only; a successful load is not persisted across page loads.
+- Tests still use a minimal DOM stub for the JavaScript logic; browser checks were separate and manual.
+
+**Rollback:**
+
+- Revert T44 to restore the previous fail-silent loading behavior; T43's rendering protections are independent.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T43 — done
 
 **What changed:**

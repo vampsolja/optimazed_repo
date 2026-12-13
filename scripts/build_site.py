@@ -317,6 +317,8 @@ main { padding: 28px 40px; max-width: 980px; }
 #search-results .hit { padding: 6px 8px; border-radius: 6px; }
 #search-results .hit:hover { background: var(--border); }
 #search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
 .content h1 { font-size: 26px; margin: 8px 0 16px; }
 .content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
 .content h3 { font-size: 17px; margin: 20px 0 8px; }
@@ -339,6 +341,8 @@ SEARCH_JS = """(function () {
   var out = document.getElementById('search-results');
   if (!box || !out) return;
   var index = null;
+  var loading = false;
+  var failed = false;
   var root = new URL(SITE_ROOT || './', document.baseURI);
   function resultURL(value) {
     if (typeof value !== 'string') return null;
@@ -353,18 +357,51 @@ SEARCH_JS = """(function () {
       return null;
     }
   }
+  function showStatus(message, retry) {
+    out.replaceChildren();
+    var status = document.createElement('span');
+    status.className = 'status';
+    status.textContent = message;
+    out.appendChild(status);
+    if (retry) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = window.SEARCH_RETRY || 'Retry search';
+      button.addEventListener('click', load);
+      out.appendChild(button);
+    }
+  }
   function load() {
-    if (index) return;
-    fetch(new URL('search-index.json', root).href).then(function (r) { return r.json(); }).then(function (data) {
-      index = Array.isArray(data) ? data : [];
-      if (box.value) run();
+    if (index !== null || loading) return;
+    loading = true;
+    failed = false;
+    run();
+    Promise.resolve().then(function () {
+      return fetch(new URL('search-index.json', root).href);
+    }).then(function (response) {
+      if (!response.ok) throw new Error('Search index request failed');
+      return response.json();
+    }).then(function (data) {
+      if (!Array.isArray(data)) throw new Error('Invalid search index');
+      index = data;
+      loading = false;
+      run();
+    }).catch(function () {
+      loading = false;
+      failed = true;
+      run();
     });
   }
   function run() {
     var query = box.value.trim().toLowerCase();
     out.replaceChildren();
     if (query.length < 2) return;
-    if (!index) { load(); return; }
+    if (index === null) {
+      if (failed) showStatus(window.SEARCH_ERROR || 'Search is unavailable. Try again.', true);
+      else if (loading) showStatus(window.SEARCH_LOADING || 'Loading search...', false);
+      else load();
+      return;
+    }
     var terms = query.split(/\\s+/).filter(Boolean);
     var scored = [];
     for (var i = 0; i < index.length; i++) {
@@ -400,7 +437,7 @@ SEARCH_JS = """(function () {
     });
     if (!out.firstChild) {
       var empty = document.createElement('span');
-      empty.className = 'snippet';
+      empty.className = 'status';
       empty.textContent = window.SEARCH_EMPTY || 'Nothing found.';
       out.appendChild(empty);
     }
@@ -510,7 +547,7 @@ def _render_site(out: Path, corpus: list[Path]) -> dict:
         home_url = relative_url(page_url(home), page_dir)
         nav = ['<nav class="sidebar">', f'<h1><a href="{home_url}">AI SDLC Control Plane</a></h1>']
         nav.append(f'<input id="search-box" type="search" placeholder="{escape(labels["search"])}" autocomplete="off">')
-        nav.append('<div id="search-results"></div>')
+        nav.append('<div id="search-results" role="status" aria-live="polite"></div>')
         for section in sorted(groups):
             nav.append(f'<div class="group">{escape(section)}</div>')
             nav.append("<ul>")
@@ -542,6 +579,9 @@ def _render_site(out: Path, corpus: list[Path]) -> dict:
             site_root=site_root,
             lang_switch=lang_switch,
             search_empty=escape("Ничего не найдено." if is_russian else "Nothing found."),
+            search_loading=escape("Загрузка поиска..." if is_russian else "Loading search..."),
+            search_error=escape("Поиск недоступен. Повторите попытку." if is_russian else "Search is unavailable. Try again."),
+            search_retry=escape("Повторить поиск" if is_russian else "Retry search"),
             prev_label=labels["prev"],
             next_label=labels["next"],
             footer=labels["footer"],
@@ -588,6 +628,7 @@ TEMPLATE = """<!DOCTYPE html>
 </main>
 </div>
 <script>var SITE_ROOT = "{site_root}"; var SEARCH_EMPTY = "{search_empty}";</script>
+<script>var SEARCH_LOADING = "{search_loading}"; var SEARCH_ERROR = "{search_error}"; var SEARCH_RETRY = "{search_retry}";</script>
 <script src="{site_root}search.js"></script>
 </body>
 </html>

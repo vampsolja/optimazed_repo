@@ -20,7 +20,8 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Changed
 
-- Search results now render titles, snippets, and empty messages as text rather than HTML; unsafe or out-of-site result URLs and malformed index entries are rejected. Added executable malicious-content regressions.
+- Search results now render titles, snippets, loading, failure, and empty messages as text rather than HTML; unsafe or out-of-site result URLs and malformed index entries are rejected. Added executable malicious-content regressions.
+- Search now reports loading and localized failure states with a retry button; rejected requests, HTTP error statuses, invalid JSON, and malformed index shapes fail once without unhandled rejections, and in-flight loads are shared.
 - SDLC creation now uses exclusive writes and ownership-checked, nonrecursive rollback; case-study scratch contexts also clean up when the second allocation fails.
 - Site builds no longer recursively delete output directories. Source, external, symlinked, unowned, or edited outputs are refused; staged builds use a hash-verified ownership manifest and file-scoped updates.
 - Resolved omitted site policies, reviewed reference pages, and allowlisted downloads; fixed nested search asset paths. Site builds now fail on broken local links, assets, or anchors; `scripts/check_site.py` also runs the audit independently.

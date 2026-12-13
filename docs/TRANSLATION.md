@@ -35,7 +35,9 @@ The build automatically checks rendered local links, downloadable targets, scrip
 
 ## Search content safety
 
-Search results use DOM elements and `textContent` for titles, snippets, and no-result messages, not HTML string interpolation. Result links must resolve to HTML pages with the site's protocol and origin, inside its root path, without embedded credentials. Malformed index entries are ignored.
+Search results use DOM elements and `textContent` for titles, snippets, loading, failure, and no-result messages, not HTML string interpolation. Result links must resolve to HTML pages with the site's protocol and origin, inside its root path, without embedded credentials. Malformed index entries are ignored.
+
+The index loads at most once per page, and only one request is in flight at a time. A rejected request, an HTTP error status, invalid JSON, or a non-array index shows a localized failure message with a retry button; typing alone does not retry, so a failing server is not polled. Diagnostics stay out of the page, and a late failure does not repopulate a cleared query.
 
 Run `python3 -m unittest tests.test_search_js -v` for executable search regressions. They use the installed Node.js runtime and built-in modules, with no third-party DOM dependency; they report skips if Node.js is unavailable. Python tooling coverage does not measure JavaScript coverage.
 

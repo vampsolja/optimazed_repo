@@ -39,3 +39,18 @@ class SearchScriptTests(unittest.TestCase):
 
     def test_missing_result_container_is_safe(self):
         self.run_scenario("missing_output")
+
+    def test_rejected_fetch_recovers_on_retry(self):
+        self.run_scenario("rejected_fetch")
+
+    def test_http_errors_fail_before_json_and_allow_retry(self):
+        self.run_scenario("http_error")
+
+    def test_invalid_json_recovers_on_retry(self):
+        self.run_scenario("malformed_json")
+
+    def test_invalid_index_shape_is_retryable(self):
+        self.run_scenario("malformed_index")
+
+    def test_pending_requests_are_shared_and_use_latest_query(self):
+        self.run_scenario("shared_pending_request")
