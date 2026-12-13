@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T49 — done
+
+**What changed:**
+
+- The build now writes `robots.txt` (`User-agent: *`, `Allow: /`) and a small SVG favicon at the site root.
+- Every generated page links the favicon with `<link rel="icon" type="image/svg+xml">` and a path relative to that page's depth, so nested pages resolve `../favicon.svg` and root pages resolve `favicon.svg`.
+- The favicon is generated from a module constant instead of being copied from repository sources, so it cannot diverge from the template or be omitted from an allowlist.
+
+**Checks and evidence:**
+
+- New regression: the build emits both files, nested and root pages point at the icon correctly, and the favicon matches the constant. Suite: 302 tests passed with no skips.
+- Rebuilt 250 pages into `site/t49-verify`; the offline audit reports 250 pages, 33,654 references (250 more than before, one icon per page), 8 anchors, 0 errors.
+- HTTP checks against the built output: `/robots.txt` → 200 `text/plain`, `/favicon.svg` → 200 `image/svg+xml`; the serving log shows the favicon and robots requests returning 200 during browser load.
+- Lighthouse on the home page remains 1.0 for accessibility, best practices, and SEO with no failures.
+- ruff, pyright, docs, translations, markdownlint, and secret scans pass; coverage remains 92.8%.
+
+**Residual risk / limitations:**
+
+- `robots.txt` allows all crawlers and does not declare a sitemap, because the build does not generate one; a future sitemap task must update both files together.
+- The favicon is SVG-only. Older clients that request `/favicon.ico` directly will still miss it, although modern browsers use the declared SVG icon.
+
+**Rollback:**
+
+- Revert T49 to remove the two generated files and the icon link; pages return to logging `/robots.txt` and `/favicon.ico` 404s.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T48 — done
 
 **What changed:**

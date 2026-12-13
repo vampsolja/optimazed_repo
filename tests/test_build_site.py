@@ -363,6 +363,42 @@ class BuildSiteTests(unittest.TestCase):
             self.assertTrue(any("guide" in entry["url"] for entry in payload))
             self.assertTrue(any(entry["title"] == "Project" for entry in payload))
 
+    def test_writes_robots_txt_and_favicon_for_every_page(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_root(root)
+            original_root = build_site.ROOT
+            original_files = build_site.CORPUS_FILES
+            original_dirs = build_site.CORPUS_DIRS
+            try:
+                build_site.ROOT = root
+                build_site.CORPUS_FILES = ("README.md",)
+                build_site.CORPUS_DIRS = ("docs",)
+                out = root / "site"
+                build_site.build(out, quiet=True)
+            finally:
+                build_site.ROOT = original_root
+                build_site.CORPUS_FILES = original_files
+                build_site.CORPUS_DIRS = original_dirs
+            self.assertEqual(
+                (out / "robots.txt").read_text(encoding="utf-8"),
+                "User-agent: *\nAllow: /\n",
+            )
+            self.assertEqual(
+                (out / "favicon.svg").read_text(encoding="utf-8"), build_site.FAVICON
+            )
+            self.assertIn("<svg xmlns=", build_site.FAVICON)
+            index_page = (out / "index.html").read_text(encoding="utf-8")
+            guide = (out / "docs" / "guide.html").read_text(encoding="utf-8")
+            self.assertIn(
+                '<link rel="icon" type="image/svg+xml" href="favicon.svg">',
+                index_page,
+            )
+            self.assertIn(
+                '<link rel="icon" type="image/svg+xml" href="../favicon.svg">',
+                guide,
+            )
+
     def test_refuses_repository_root_output(self) -> None:
         with self.assertRaises(ValueError):
             build_site.build(build_site.ROOT, quiet=True)

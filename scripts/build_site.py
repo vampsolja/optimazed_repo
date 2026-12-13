@@ -62,6 +62,15 @@ SITE_ASSETS = (
     ".github/ISSUE_TEMPLATE/feature_request.yml",
 )
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+ROBOTS = "User-agent: *\nAllow: /\n"
+FAVICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"'
+    ' aria-label="AI SDLC Control Plane">\n'
+    '<rect width="64" height="64" rx="14" fill="#0f1117"/>\n'
+    '<path d="M18 34l9 9 19-21" fill="none" stroke="#6ea8fe" stroke-width="7"'
+    ' stroke-linecap="round" stroke-linejoin="round"/>\n'
+    "</svg>\n"
+)
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 TABLE_SPLIT = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*]|\d+[.)])\s+(.*)$")
@@ -671,6 +680,8 @@ def _render_site(out: Path, corpus: list[Path]) -> dict:
         json.dumps(entries, ensure_ascii=False), encoding="utf-8"
     )
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    (out / "robots.txt").write_text(ROBOTS, encoding="utf-8")
+    (out / "favicon.svg").write_text(FAVICON, encoding="utf-8")
     audit = audit_site(out)
     if audit.errors:
         raise ValueError(f"site link check failed ({len(audit.errors)} errors):\n" + "\n".join(audit.errors[:20]))
@@ -682,6 +693,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="{site_root}favicon.svg">
 <meta name="description" content="{description}">
 <title>{title} — AI SDLC Control Plane</title>
 <style>{style}</style>

@@ -6,6 +6,7 @@
 
 ### Added
 
+- Статический сайт создаёт `robots.txt` и встроенную SVG-иконку, а каждая страница объявляет иконку с путём правильной глубины; запросы к обоим файлам теперь возвращают 200 вместо 404.
 - Порог coverage поднят до 85% (факт 89.8%): тесты для `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py` и RAG-примеров.
 - Английский summary в `docs/sdlc/README.md`: назначение, CLI-контракт, коды выхода и ссылки на артефакты.
 - Skill `claim-freshness` и read-only subagent `freshness-reviewer`: проверка достоверности и 14-дневного окна свежести волатильных утверждений; stale блокирует release gate.

@@ -6,6 +6,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
+- Static site emits `robots.txt` and an inline SVG favicon, and every page declares the icon with a depth-correct path; requests for both now return 200 instead of 404.
 - Coverage threshold raised to 85% (actual 89.8%): tests for `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py`, and the RAG examples.
 - English summary in `docs/sdlc/README.md`: purpose, CLI contract, exit codes, and links to artifacts.
 - `claim-freshness` skill and read-only `freshness-reviewer` subagent: reliability checks and a 14-day freshness window for volatile claims; stale content blocks the release gate.

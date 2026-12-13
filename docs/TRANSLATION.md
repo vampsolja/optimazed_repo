@@ -27,7 +27,7 @@ The sidebar title links to the current language's home page using a path relativ
 
 ## Site publication checks
 
-The site publishes root policy pages and explicitly allowlisted skill, agent, and pull-request references as HTML. Downloadable licenses, scripts, schemas, case-study data, and issue forms are limited to `SITE_ASSETS` in `scripts/build_site.py`. Configuration, workflow, environment, unapproved reference files, and symlinked sources are not published by these allowlists.
+The site publishes root policy pages and explicitly allowlisted skill, agent, and pull-request references as HTML. Downloadable licenses, scripts, schemas, case-study data, and issue forms are limited to `SITE_ASSETS` in `scripts/build_site.py`. Configuration, workflow, environment, unapproved reference files, and symlinked sources are not published by these allowlists. Every page links to a generated SVG favicon at the site root, and the build emits `robots.txt`; neither is copied from repository sources.
 
 Reviewed sources from hidden directories are published under `reference/`, with links rewritten to that public namespace. Raw hidden directories are not copied into the site.
 
