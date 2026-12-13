@@ -1,5 +1,33 @@
 # Remediation log
 
+## 2026-12-13 — T48 — done
+
+**What changed:**
+
+- Added a bounded plain-text `meta description` to every generated page. It comes from the first prose paragraph, skips front matter, headings, lists, tables, quotes, and fenced code, and falls back to a localized template sentence when the page only contains placeholders.
+- Escaped descriptions as HTML attribute values, so quotes and angle brackets cannot break out of the `content` attribute.
+- Underlined links inside page content, so links are not distinguished from surrounding text by color alone.
+
+**Checks and evidence:**
+
+- Five new tests: paragraph selection, front-matter/code/list skipping, length bound and title fallback, rendered escaping, and the underline rule. Suite: 301 tests passed with no skips.
+- Rebuilt 250 pages into `site/t48-verify`; the offline audit reports 250 pages, 33,404 references, 8 anchors, 0 errors.
+- Lighthouse on the home page, English and Russian `docs/QUALITY.html`, and a template page: accessibility, best practices, and SEO all 1.0 with no failures. Before the change the home page scored 0.96 accessibility and 0.75 SEO.
+- ruff, pyright, docs, translations, markdownlint, and secret scans pass; coverage remains 92.8%.
+
+**Residual risk / limitations:**
+
+- Descriptions are generated heuristically; a page whose first paragraph is short or list-like may get a generic template fallback instead of a hand-written summary.
+- Search engines may truncate descriptions differently; the 155-character bound is a display heuristic, not a hard SEO rule.
+
+**Rollback:**
+
+- Revert T48 to remove the description helper, template slot, and underline rule; pages fall back to title-only search metadata and color-only link distinction.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T47 — done
 
 **What changed:**

@@ -374,6 +374,55 @@ class BuildSiteTests(unittest.TestCase):
         self.assertEqual(code, 1)
 
 
+class MetaDescriptionTests(unittest.TestCase):
+    def test_description_uses_first_prose_paragraph(self):
+        raw = "# Title\n\nShort **intro** with [link](a.md).\n\nSecond paragraph.\n"
+        self.assertEqual(build_site.page_description(raw, "Title"), "Short intro with link.")
+
+    def test_description_skips_frontmatter_headings_lists_and_code(self):
+        raw = (
+            "---\ntitle: Front matter value\n---\n\n"
+            "## Heading only\n\n- list item\n\n```sh\nsecret_code()\n```\n\n"
+            "Real prose here.\n"
+        )
+        self.assertEqual(build_site.page_description(raw, "Title"), "Real prose here.")
+
+    def test_description_is_bounded_and_falls_back_to_title(self):
+        long_text = "# Title\n\n" + " ".join(["word"] * 120)
+        summary = build_site.page_description(long_text, "Title")
+        self.assertLessEqual(len(summary), 156)
+        self.assertTrue(summary.endswith("…"))
+        self.assertEqual(build_site.page_description("# Title\n", "Fallback"), "Fallback")
+
+    def test_rendered_pages_include_escaped_description(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text(
+                '# Project\n\nIntro with <script>alert("x")</script> and "quotes".\n',
+                encoding="utf-8",
+            )
+            original_root = build_site.ROOT
+            original_files = build_site.CORPUS_FILES
+            original_dirs = build_site.CORPUS_DIRS
+            try:
+                build_site.ROOT = root
+                build_site.CORPUS_FILES = ("README.md",)
+                build_site.CORPUS_DIRS = ()
+                build_site.build(root / "site", quiet=True)
+            finally:
+                build_site.ROOT = original_root
+                build_site.CORPUS_FILES = original_files
+                build_site.CORPUS_DIRS = original_dirs
+            page = (root / "site" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<meta name="description" content="Intro with', page)
+            self.assertNotIn("<script>alert", page)
+            self.assertNotIn('content="Intro with <script>', page)
+            self.assertIn("&quot;quotes&quot;", page)
+
+    def test_content_links_are_not_distinguished_by_color_only(self):
+        self.assertIn(".content a { text-decoration: underline;", build_site.STYLE)
+
+
 if __name__ == "__main__":
     unittest.main()
 

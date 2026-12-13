@@ -311,6 +311,7 @@ STYLE = """:root {
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
 a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
 a:hover { text-decoration: underline; }
 .layout { display: flex; min-height: 100vh; }
 nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
@@ -473,6 +474,49 @@ def strip_markdown(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def summarize(text: str, limit: int = 155) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    head = text[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:")
+    return (head or text[:limit].rstrip(" ,.;:")) + "…"
+
+
+def page_description(raw: str, title: str, fallback: str | None = None) -> str:
+    """Return a short plain-text summary of the first prose paragraph."""
+    lines = raw.splitlines()
+    if lines and lines[0].strip() == "---":
+        for number, line in enumerate(lines[1:], 1):
+            if line.strip() == "---":
+                lines = lines[number + 1 :]
+                break
+    prose = []
+    in_fence = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if not stripped:
+            if prose:
+                break
+            continue
+        if stripped.startswith(("#", "|", ">", "<", "- ", "* ", "1. ", "2. ")):
+            continue
+        plain = strip_markdown(stripped).replace("{{", "").replace("}}", "").strip()
+        if not plain or (plain.endswith(":") and len(plain) < 40):
+            continue
+        prose.append(stripped)
+        if len(" ".join(prose)) >= 240:
+            break
+    summary = summarize(strip_markdown(" ".join(prose)))
+    if "{{" in summary or len(summary) < 12:
+        return fallback or title
+    return summary
+
+
 def build(out: Path, quiet: bool = False) -> dict:
     out = validate_output_path(
         out, ROOT, (*CORPUS_DIRS, "scripts", "tests", "work", "reports")
@@ -589,6 +633,18 @@ def _render_site(out: Path, corpus: list[Path]) -> dict:
 
         html_page = TEMPLATE.format(
             title=escape(page["title"]),
+            description=html.escape(
+                page_description(
+                    page["source"],
+                    page["title"],
+                    fallback=(
+                        f"Шаблон документа «{page['title']}» из базы знаний AI SDLC."
+                        if is_russian
+                        else f"{page['title']} — document template from the AI SDLC knowledge base."
+                    ),
+                ),
+                quote=True,
+            ),
             lang=lang,
             style=STYLE,
             nav="\n".join(nav),
@@ -626,6 +682,7 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{description}">
 <title>{title} — AI SDLC Control Plane</title>
 <style>{style}</style>
 </head>
