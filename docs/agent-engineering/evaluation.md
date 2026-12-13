@@ -1,75 +1,75 @@
-# Оценка coding agents на своих задачах
+# Evaluating coding agents on your own tasks
 
-Публичный benchmark полезен для ориентира, но решение о рабочем агенте следует принимать на репрезентативных задачах проекта.
+A public benchmark is useful as a reference point, but the decision about a working agent should be made on representative project tasks.
 
-## Набор задач
+## Task set
 
-Начните с небольшого набора задач, отражающих фактическую работу:
+Start with a small set of tasks that reflect actual work:
 
-- небольшая ошибка с понятным тестом;
-- локальная фича с критериями приёмки;
-- изменение через несколько модулей;
-- разбор кода или документации;
-- задача с инструментами/внешним API;
-- задача, где безопаснее задать уточнение, чем действовать наугад.
+- a small bug with a clear test;
+- a local feature with acceptance criteria;
+- a change across several modules;
+- code or documentation analysis;
+- a task with tools/an external API;
+- a task where it is safer to ask a clarifying question than to act blindly.
 
-Для каждой задачи храните описание, исходное состояние проекта и независимый критерий успеха. Не используйте секреты или приватный код во внешних сервисах без разрешения. Держите часть задач вне примеров и инструкций агента, чтобы уменьшить утечку ответов.
+For each task, store a description, the initial project state and an independent success criterion. Do not use secrets or private code in external services without permission. Keep some tasks outside the agent's examples and instructions to reduce answer leakage.
 
-## Протокол сравнения
+## Comparison protocol
 
-1. Зафиксируйте набор задач, версии модели/провайдера/harness, конфигурацию, permissions, сетевой режим и образ/окружение запуска.
-2. Заранее определите детерминированный pass/fail и отдельные качественные критерии.
-3. Запустите baseline с несколькими повторами для стохастических моделей.
-4. Изменяйте одну переменную: модель, skill, MCP, контекст, инструмент или лимит.
-5. Повторите задачи при тех же условиях.
-6. Посчитайте успешность, полную стоимость и время на завершённую задачу; учитывайте число попыток и человеческую проверку.
-7. Сохраняйте run ID, тестовые логи и артефакты. Не переиспользуйте кэш между разными задачами, patch, окружением или наборами тестов.
-8. Сохраняйте не только среднее, но и разброс, инфраструктурные сбои, неудачи, ограничения и изменившиеся условия.
+1. Fix the task set, model/provider/harness versions, configuration, permissions, network mode and the image/environment for the run.
+2. Define a deterministic pass/fail and separate quality criteria in advance.
+3. Run a baseline with several repetitions for stochastic models.
+4. Change one variable: model, skill, MCP, context, tool or limit.
+5. Repeat the tasks under the same conditions.
+6. Compute the success rate, full cost and time per completed task; account for the number of attempts and human review.
+7. Store the run ID, test logs and artifacts. Do not reuse a cache across different tasks, patches, environments or test sets.
+8. Store not only the average but also the spread, infrastructure failures, failures, limitations and changed conditions.
 
-Не смешивайте результаты разных версий модели, prompt, harness или прав доступа в одну таблицу без пометки. Низкая стоимость не означает эффективность, если выросли ошибки или ручные исправления.
+Do not mix results from different model versions, prompts, harnesses or access rights in one table without a label. Low cost does not mean efficiency if errors or manual fixes have increased.
 
-LLM-as-a-judge используйте только как дополнительную оценку для открытых критериев. Отдельно сообщайте результат тестов и экспертной проверки; судья не заменяет воспроизводимый pass/fail.
+Use LLM-as-a-judge only as an additional evaluation for open-ended criteria. Report test results and expert review separately; a judge does not replace a reproducible pass/fail.
 
-## Минимальные метрики
+## Minimum metrics
 
-| Измерение | Что фиксировать |
+| Measurement | What to record |
 |---|---|
-| Качество | pass rate, результаты тестов, соблюдение требований, критичные ошибки |
-| Стоимость | input/output, cache read/write, reasoning и повторы, если доступны; цена задачи end-to-end |
-| Время | wall-clock, время ожидания инструмента и проверки |
-| Работа агента | шаги, tool calls, повторные попытки, отказы/уточнения |
-| Работа человека | время ревью, исправления после агента, отклонённые изменения |
-| Риск | доступ к сети/файлам/секретам, внешние вызовы, действия с состоянием |
+| Quality | pass rate, test results, requirement compliance, critical errors |
+| Cost | input/output, cache read/write, reasoning and retries, where available; end-to-end task price |
+| Time | wall-clock, tool wait time and verification time |
+| Agent work | steps, tool calls, retries, refusals/clarifications |
+| Human work | review time, fixes after the agent, rejected changes |
+| Risk | access to network/files/secrets, external calls, stateful actions |
 
-Если метрика недоступна у провайдера, отмечайте `н/д`; не подменяйте её оценкой без маркировки.
+If a metric is unavailable from the provider, mark it `n/a`; do not substitute an estimate without labeling it.
 
-## Ограничения публичных benchmark
+## Limitations of public benchmarks
 
-- Результаты относятся к конкретным задачам, версии, harness и процедуре запуска.
-- Каждый benchmark покрывает ограниченное распределение задач и не является универсальной оценкой навыка программирования.
-- Фильтрация и очистка набора не гарантируют отсутствие пересечения с обучающими данными всех моделей.
-- Разные лимиты попыток, контекст, доступ в сеть и правила оценки делают проценты несопоставимыми.
-- Рейтинг сам по себе не показывает полную стоимость и время до принятого результата.
+- Results apply to specific tasks, version, harness and run procedure.
+- Each benchmark covers a limited task distribution and is not a universal measure of programming skill.
+- Set filtering and cleaning do not guarantee that the tasks are disjoint from the training data of all models.
+- Different attempt limits, context, network access and scoring rules make percentages incomparable.
+- A ranking by itself does not show the full cost and time to an accepted result.
 
-## Шаблон записи одного прогона
+## Template for recording a single run
 
 ```text
-Дата:
+Date:
 Run ID:
-Задача / версия набора:
-Модель и провайдер:
-Harness и версия:
-Skills / MCP / конфигурация:
-Права и сеть:
-Образ / окружение / runner:
-Попытка:
-Результат: pass | fail | partial
-Тесты:
-Токены / стоимость:
-Время:
+Task / set version:
+Model and provider:
+Harness and version:
+Skills / MCP / configuration:
+Permissions and network:
+Image / environment / runner:
+Attempt:
+Result: pass | fail | partial
+Tests:
+Tokens / cost:
+Time:
 Tool calls / retries:
-Время ревью и исправления:
-Ошибки и примечания:
+Review and fix time:
+Errors and notes:
 ```
 
-Условия и наборы benchmark меняются. Перед сравнением фиксируйте название и версию набора, дату запуска и конфигурацию. Не выводите универсальный рейтинг из одного набора задач.
+Benchmark conditions and sets change. Before comparing, record the set name and version, the run date and the configuration. Do not derive a universal ranking from a single task set.

@@ -3,14 +3,14 @@ related: limits.md
 ---
 # Runbook
 
-## Деградация индекса
+## Index degradation
 
-Если задержка поиска превышает 800 мс в течение пяти минут, дежурный переключает трафик на резервный индекс. После переключения нужно проверить свежесть данных и записать инцидент.
+If search latency exceeds 800 ms for five minutes, the on-call engineer switches traffic to the standby index. After the switch, verify data freshness and record an incident.
 
-## Ротация ключей
+## Key rotation
 
-Ключи доступа к индексу ротируются каждые 90 дней. При подозрении на утечку ключ отзывается сразу, а доступ перевыпускается через заявку.
+Index access keys are rotated every 90 days. If a leak is suspected, the key is revoked immediately and access is reissued through a request.
 
-## Проверка после инцидента
+## Post-incident review
 
-Дежурный сверяет журнал запросов с журналом изменений индекса. Если причина не найдена за час, инцидент передаётся владельцу сервиса и оформляется как неизвестный.
+The on-call engineer compares the request log with the index change log. If the cause is not found within an hour, the incident is handed to the service owner and recorded as unknown.

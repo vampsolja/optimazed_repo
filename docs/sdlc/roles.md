@@ -1,53 +1,53 @@
-# Роли, skills и автономность
+# Roles, skills and autonomy
 
-Роль отвечает за решение и evidence, а не за «написать побольше». Один человек или агент может совмещать роли в небольшой задаче, но высокорисковые решения требуют независимой проверки.
+A role is responsible for the decision and the evidence, not for "writing more". One person or agent can hold several roles on a small task, but high-risk decisions require independent verification.
 
-## Роли
+## Roles
 
-| Роль | Решение | Артефакты | Ограничения |
+| Role | Decision | Artifacts | Limitations |
 |---|---|---|---|
-| Product owner | Зачем нужна система и что вне scope | task contract | Не утверждает security/legal без специалиста |
-| Architect | Какое решение и какие trade-offs | design, system card | Не расширяет permissions молча |
-| Implementer | Как внести минимальный diff | code, decision log | Не меняет несвязанные файлы |
-| Verifier | Доказано ли соответствие критериям | eval plan, verification notes | Не редактирует проверяемый код |
-| Security reviewer | Какие угрозы и остаточный риск | risk register, findings | Не заменяет профильный аудит |
-| Release owner | Готово ли к rollout и откату | release checklist | Не выпускает с открытым критичным риском |
-| Incident owner | Как остановить, локализовать и восстановить | [incident report](templates/incident-report.md), postmortem | Не скрывает инцидент |
-| Knowledge curator | Актуально ли guidance и нет ли дублей | docs, maintenance, [learning record](templates/learning-record.md) | Не переписывает историю без даты |
+| Product owner | Why the system is needed and what is out of scope | task contract | Does not approve security/legal matters without a specialist |
+| Architect | Which solution and which trade-offs | design, system card | Does not expand permissions silently |
+| Implementer | How to make the minimal diff | code, decision log | Does not change unrelated files |
+| Verifier | Whether conformance to criteria is proven | eval plan, verification notes | Does not edit the code being verified |
+| Security reviewer | Which threats and residual risk exist | risk register, findings | Does not replace a specialist audit |
+| Release owner | Whether it is ready for rollout and rollback | release checklist | Does not ship with an open critical risk |
+| Incident owner | How to stop, contain and recover | [incident report](templates/incident-report.md), postmortem | Does not hide the incident |
+| Knowledge curator | Whether the guidance is current and free of duplicates | docs, maintenance, [learning record](templates/learning-record.md) | Does not rewrite history without a date |
 
 ## Skills
 
-| Skill | Когда использовать | Результат |
+| Skill | When to use | Result |
 |---|---|---|
-| [sdlc-intake](../../.opencode/skills/sdlc-intake/SKILL.md) | Новый запрос, тикет или неясная задача | Task contract, риск, открытые вопросы |
-| [sdlc-verify](../../.opencode/skills/sdlc-verify/SKILL.md) | Нужно доказать соответствие критериям | Verification notes и evidence |
-| [sdlc-release](../../.opencode/skills/sdlc-release/SKILL.md) | Перед rollout или передачей | Release readiness и открытые риски |
-| [code-change](../../.opencode/skills/code-change/SKILL.md) | Bounded изменение кода | Минимальный diff и проверки |
-| [secure-review](../../.opencode/skills/secure-review/SKILL.md) | Security-sensitive diff | Findings без редактирования |
-| [knowledge-curation](../../.opencode/skills/knowledge-curation/SKILL.md) | Новая документация или обновление | Размещение без дублей |
-| [legal-intake](../../.opencode/skills/legal-intake/SKILL.md) | Нужны вопросы юристу | Intake без юридических выводов |
+| [sdlc-intake](../../.opencode/skills/sdlc-intake/SKILL.md) | A new request, ticket or unclear task | Task contract, risk, open questions |
+| [sdlc-verify](../../.opencode/skills/sdlc-verify/SKILL.md) | Conformance to criteria needs to be proven | Verification notes and evidence |
+| [sdlc-release](../../.opencode/skills/sdlc-release/SKILL.md) | Before rollout or handover | Release readiness and open risks |
+| [code-change](../../.opencode/skills/code-change/SKILL.md) | A bounded code change | Minimal diff and checks |
+| [secure-review](../../.opencode/skills/secure-review/SKILL.md) | A security-sensitive diff | Findings without edits |
+| [knowledge-curation](../../.opencode/skills/knowledge-curation/SKILL.md) | New or updated documentation | Placement without duplicates |
+| [legal-intake](../../.opencode/skills/legal-intake/SKILL.md) | Questions for counsel are needed | Intake without legal conclusions |
 
-Skill не заменяет роль. Если skill возвращает рекомендацию, решение и evidence остаются за владельцем роли.
+A skill does not replace a role. If a skill returns a recommendation, the decision and evidence remain with the role owner.
 
-## Уровни автономности
+## Autonomy levels
 
-| Уровень | Что разрешено | Когда |
+| Level | What is allowed | When |
 |---|---|---|
-| `suggest` | Только предложение, без изменений | Неясная задача, high-risk, незнакомый репозиторий |
-| `approve` | Подготовить diff, ждать подтверждения | Изменения кода, конфигурации, публикации |
-| `act-with-audit` | Действовать в ограниченном scope с логом | Повторяемая задача с тестами и rollback |
-| `autonomous` | Полный цикл в sandbox | Низкий риск, изолированная среда, есть kill switch |
+| `suggest` | Suggestion only, no changes | Unclear task, high risk, unfamiliar repository |
+| `approve` | Prepare a diff, wait for confirmation | Changes to code, configuration, publication |
+| `act-with-audit` | Act within a limited scope with a log | Repeatable task with tests and rollback |
+| `autonomous` | Full cycle in a sandbox | Low risk, isolated environment, kill switch available |
 
-Повышайте автономность только после успешных прогонов и проверки, что ограничения работают. High-risk решение не становится low-risk от того, что агент уверен в ответе. Для каждой SDLC-задачи фиксируйте конкретный runtime contract в [autonomy plan](templates/autonomy-plan.md): уровень, tools/actions, scope, budgets, approval points, stop conditions, kill switch и audit.
+Increase autonomy only after successful runs and verification that the limits work. A high-risk decision does not become low-risk because the agent is confident in its answer. For each SDLC task, record a concrete runtime contract in the [autonomy plan](templates/autonomy-plan.md): level, tools/actions, scope, budgets, approval points, stop conditions, kill switch and audit.
 
-Детальная процедура управления автономными агентами: [автономные агенты](../ai-engineering/autonomous-agents.md). Структуру policy валидирует `scripts/sdlc.py`, но enforcement budgets и permissions должен выполнять harness/runtime.
+The detailed procedure for managing autonomous agents: [autonomous agents](../ai-engineering/autonomous-agents.md). `scripts/sdlc.py` validates the policy structure, but the harness/runtime must enforce budgets and permissions.
 
 ## Stop conditions
 
-Канонический список условий остановки находится в [жизненном цикле](lifecycle.md#правила-остановки). Не дублируйте его здесь: при изменении правил обновляйте один источник.
+The canonical list of stop conditions is in the [lifecycle](lifecycle.md#stop-conditions). Do not duplicate it here: when the rules change, update a single source.
 
 ## Release reviewer
 
-Для независимой проверки readiness используйте read-only агента [sdlc-release-reviewer](../../.opencode/agents/sdlc-release-reviewer.md). Он не редактирует файлы и не выполняет shell; его задача — проверить gates, evidence и остаточные риски.
+For independent readiness verification, use the read-only [sdlc-release-reviewer](../../.opencode/agents/sdlc-release-reviewer.md) agent. It does not edit files and does not run a shell; its job is to check gates, evidence and residual risks.
 
-Связанные материалы: [жизненный цикл](lifecycle.md), [слабости ИИ](weaknesses.md), [шаблоны](templates/README.md).
+Related material: [lifecycle](lifecycle.md), [AI weaknesses](weaknesses.md), [templates](templates/README.md).

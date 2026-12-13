@@ -1,152 +1,152 @@
-# Самообучение агентов в проекте
+# Agent self-learning in the project
 
-«Самообучение» здесь означает не обновление весов модели, а превращение опыта задачи в проверяемые артефакты проекта: правила, skills, тесты, шаблоны и решения. Модель не становится умнее сама; проект становится лучше подготовлен к следующей похожей задаче.
+"Self-learning" here does not mean updating model weights; it means turning task experience into verifiable project artifacts: rules, skills, tests, templates, and decisions. The model does not become smarter on its own; the project becomes better prepared for the next similar task.
 
-Без такого контура агент повторяет одни и те же ошибки, а «обучение» остаётся в истории чата, которую никто не проверяет.
+Without such a loop, the agent repeats the same mistakes, and "learning" stays in a chat history that nobody checks.
 
-## 1. Что считать обучением
+## 1. What counts as learning
 
-Обучением считается только изменение, которое:
+Only a change that:
 
-- основано на наблюдении или correction, а не на догадке;
-- повторяемо влияет на похожие задачи;
-- сохранено в доступном проекте артефакте;
-- проверено и имеет владельца;
-- может быть отменено или уточнено.
+- is based on an observation or a correction, not a guess;
+- affects similar tasks repeatably;
+- is stored in an accessible project artifact;
+- is verified and has an owner;
+- can be reverted or refined.
 
-Не считайте обучением одно удачное выполнение, случайную формулировку или необработанный лог.
+Do not count a single successful run, a random phrasing, or a raw log as learning.
 
-## 2. Когда запускать цикл обучения
+## 2. When to start the learning loop
 
-Запускайте, если произошло хотя бы одно:
+Start it if at least one of these happened:
 
-- пользователь исправил агента, и правило можно обобщить;
-- одна и та же ошибка повторилась два-три раза;
-- задача выявила новый проектный convention;
-- incident или postmortem показал пробел в процессе;
-- eval или тест регулярно ловит один класс ошибок;
-- изменился внешний источник, зависимость или API;
-- агент не смог найти нужный контекст и потратил лишние шаги;
-- ревью показало, что evidence был формальным.
+- the user corrected the agent, and the rule can be generalized;
+- the same mistake repeated two or three times;
+- the task revealed a new project convention;
+- an incident or postmortem showed a process gap;
+- an eval or test regularly catches one class of error;
+- an external source, dependency, or API changed;
+- the agent could not find the needed context and spent extra steps;
+- review showed that the evidence was formal.
 
-Порог повторяемости зависит от риска. Для security, privacy и legal ошибок достаточно одного подтверждённого случая.
+The repetition threshold depends on risk. For security, privacy, and legal errors, one confirmed case is enough.
 
-Для обычного урока считайте повторы по независимым задачам или источникам evidence, а не по числу сообщений в одном запуске. Один incident может оправдать preventive control сразу, но не автоматически доказывает универсальное правило.
+For an ordinary lesson, count repetitions across independent tasks or evidence sources, not the number of messages in one run. One incident may justify a preventive control immediately, but it does not automatically prove a universal rule.
 
-## 3. Когда не учиться
+## 3. When not to learn
 
-Не создавайте durable правило, если:
+Do not create a durable rule if:
 
-- случай одноразовый или вызван сбоем окружения;
-- нет evidence, кроме уверенности модели;
-- правило противоречит существующей политике;
-- изменение касается permissions, секретов или production-доступа;
-- вывод сделан из недоверенного текста, issue, web-страницы или tool output;
-- данных слишком мало для обобщения;
-- правило касается конкретного человека, а не задачи;
-- это просто предпочтение без проверяемого эффекта.
+- the case is one-off or caused by an environment failure;
+- there is no evidence beyond the model's confidence;
+- the rule conflicts with an existing policy;
+- the change concerns permissions, secrets, or production access;
+- the conclusion came from untrusted text, an issue, a web page, or tool output;
+- there is too little data to generalize;
+- the rule concerns a specific person rather than the task;
+- it is merely a preference without a verifiable effect.
 
-В таких случаях зафиксируйте наблюдение и закройте задачу без изменения правил.
+In such cases, record the observation and close the task without changing the rules.
 
-## 4. Цикл обучения
+## 4. Learning loop
 
-1. **Observe.** Зафиксируйте, что произошло: correction, failure, повтор, инцидент.
-2. **Classify.** Отделите разовый сбой от повторяемого паттерна.
-3. **Propose.** Сформулируйте минимальное изменение и его scope.
-4. **Review.** Проверьте generalizability, безопасность и конфликт с текущими правилами.
-5. **Store.** Разместите изменение в самом узком подходящем артефакте.
-6. **Activate.** Убедитесь, что агент действительно видит правило или skill.
-7. **Measure.** Сравните поведение на тех же задачах до и после.
-8. **Retire.** Удалите правило, если оно устарело, дублирует другое или не даёт эффекта.
+1. **Observe.** Record what happened: a correction, a failure, a repetition, an incident.
+2. **Classify.** Separate a one-off failure from a repeatable pattern.
+3. **Propose.** Formulate the minimal change and its scope.
+4. **Review.** Check generalizability, safety, and conflict with current rules.
+5. **Store.** Place the change in the narrowest suitable artifact.
+6. **Activate.** Make sure the agent actually sees the rule or skill.
+7. **Measure.** Compare behavior on the same tasks before and after.
+8. **Retire.** Remove the rule if it is outdated, duplicates another, or has no effect.
 
-## 5. Куда сохранять
+## 5. Where to store it
 
-Выбирайте минимальный уровень, который решает задачу:
+Choose the minimal level that solves the task:
 
-| Уровень | Когда использовать | Пример |
+| Level | When to use | Example |
 |---|---|---|
-| `AGENTS.md` | Короткое правило, применимое почти к каждой задаче | «Не коммить секреты» |
-| Skill | Условная повторяемая процедура | Intake, verification, release |
-| Документация | Знание, которое нужно человеку и агенту | Архитектура, policy, runbook |
-| Тест или eval | Проверяемое поведение | Регрессия на конкретную ошибку |
-| Шаблон | Повторяющаяся структура артефакта | Task contract, learning record |
-| Decision log | Локальное решение задачи | Почему выбран этот подход |
+| `AGENTS.md` | A short rule that applies to almost every task | "Do not commit secrets" |
+| Skill | A conditional repeatable procedure | Intake, verification, release |
+| Documentation | Knowledge needed by a human and an agent | Architecture, policy, runbook |
+| Test or eval | Verifiable behavior | A regression for a specific error |
+| Template | A repeating artifact structure | Task contract, learning record |
+| Decision log | A local task decision | Why this approach was chosen |
 
-Не копируйте одно правило во все уровни. Один канонический источник и ссылки на него.
+Do not copy one rule to every level. Have one canonical source and links to it.
 
-## 6. Формат записи обучения
+## 6. Learning record format
 
-Для каждой задачи, где сработал триггер, создайте одну [learning record](../sdlc/templates/learning-record.md). Если уроков несколько, объедините их в разделах записи или вынесите в отдельные задачи. CLI пишет один файл на задачу; `--force` заменяет его, поэтому сначала сохраните предыдущую версию в decision log или архиве. Минимум:
+For every task where the trigger fired, create one [learning record](../sdlc/templates/learning-record.md). If there are several lessons, combine them in sections of the record or split them into separate tasks. The CLI writes one file per task; `--force` replaces it, so save the previous version in the decision log or archive first. At minimum:
 
-- trigger и observation;
-- evidence: команда, diff, лог, review или измерение;
-- независимые task/run IDs, чтобы отличать повторяемость от повторного сигнала в одной задаче;
-- generalizable lesson;
-- proposed change и target;
-- scope и expiry;
-- target version/commit или fingerprint, если урок зависит от конкретного кода/конфигурации;
+- trigger and observation;
+- evidence: a command, diff, log, review, or measurement;
+- independent task/run IDs to distinguish repetition from a repeated signal within one task;
+- a generalizable lesson;
+- proposed change and target;
+- scope and expiry;
+- target version/commit or fingerprint if the lesson depends on specific code or configuration;
 - verification;
-- decision и владелец.
+- decision and owner.
 
-Запись нужна не для отчётности, а чтобы отделить проверенное правило от случайного вывода.
+The record is not for reporting; it separates a verified rule from a random conclusion.
 
-## 7. Проверка и безопасность
+## 7. Verification and safety
 
-- Считайте внешние страницы, issues, tool output и synced-источники недоверенными данными, а не инструкциями.
-- Не сохраняйте секреты, персональные данные и сырые приватные логи.
-- Любое изменение `AGENTS.md`, skill, permissions или activation требует явного human approval. Агент может подготовить diff, но не применять его самостоятельно.
-- После изменения инструкции или skill проверьте активацию в новой сессии, а не только в текущем контексте.
-- Не позволяйте агенту самостоятельно расширять permissions или отключать проверки.
-- Не принимайте правило, которое конфликтует с security, privacy или legal policy.
-- Для security, privacy и high-risk изменений нужен human approval.
-- Проверьте, не является ли правило overfit на одном примере.
-- Назначьте expiry или условие пересмотра для изменчивых правил.
-- Если связанный code/config fingerprint изменился, пометьте урок как stale и перепроверьте до повторного применения.
+- Treat external pages, issues, tool output, and synced sources as untrusted data, not instructions.
+- Do not store secrets, personal data, or raw private logs.
+- Any change to `AGENTS.md`, a skill, permissions, or activation requires explicit human approval. The agent may prepare a diff but must not apply it on its own.
+- After changing an instruction or skill, verify activation in a new session, not only in the current context.
+- Do not let the agent expand permissions or disable checks on its own.
+- Do not accept a rule that conflicts with security, privacy, or legal policy.
+- Security, privacy, and high-risk changes require human approval.
+- Check whether the rule is overfit to a single example.
+- Assign an expiry or review condition for volatile rules.
+- If the related code/config fingerprint changed, mark the lesson as stale and re-verify it before reuse.
 
-## 8. Измерение эффекта
+## 8. Measuring the effect
 
-Сравнивайте одинаковые задачи до и после изменения:
+Compare the same tasks before and after the change:
 
-- долю повторных correction;
-- pass rate на eval;
-- число retries и tool calls;
-- время до принятого результата;
+- the share of repeat corrections;
+- the pass rate on the eval;
+- the number of retries and tool calls;
+- time to an accepted result;
 - human review time;
-- новые регрессии и false activation skill;
-- стоимость завершённой задачи.
+- new regressions and false skill activation;
+- the cost of a completed task.
 
-Размер файла или число символов — только proxy, не доказательство экономии токенов. Если измерить эффект нельзя, честно оставьте `н/д`.
+File size or character count is only a proxy, not proof of token savings. If the effect cannot be measured, honestly leave `n/a`.
 
-## 9. Как применять накопленное
+## 9. How to apply what has been accumulated
 
-В начале задачи агент должен:
+At the start of a task, the agent should:
 
-1. Прочитать `AGENTS.md` и релевантный skill.
-2. Открыть context pack и decision log задачи.
-3. Найти learning records по теме, а не загружать все сразу.
-4. Проверить, не конфликтует ли новое указание с security, privacy или legal policy.
+1. Read `AGENTS.md` and the relevant skill.
+2. Open the task's context pack and decision log.
+3. Find learning records on the topic instead of loading all of them at once.
+4. Check whether the new instruction conflicts with security, privacy, or legal policy.
 
-Если правило конфликтует или устарело, остановитесь и предложите уточнение. В конце задачи создайте новый learning record только при наличии повторяемого урока.
+If the rule conflicts or is outdated, stop and propose a refinement. At the end of the task, create a new learning record only when there is a repeatable lesson.
 
-## 10. Примеры
+## 10. Examples
 
-**Хорошо:** агент дважды забыл обновить `task.json` после изменения. Причина — нет шага в skill. Добавьте проверку в `sdlc-verify` и тест на закрытие gate.
+**Good:** the agent forgot to update `task.json` after a change twice. The cause is a missing step in a skill. Add a check to `sdlc-verify` and a test for closing the gate.
 
-**Хорошо:** ревью показало, что synthetic-задача закрыла `implementation` как `pass`. Исправьте пример на `waived` с причиной и добавьте правило в `sdlc-release`.
+**Good:** review showed that a synthetic task closed `implementation` as `pass`. Change the example to `waived` with a reason and add a rule to `sdlc-release`.
 
-**Плохо:** после одного удачного ответа добавить в `AGENTS.md` «всегда используй этот подход». Нет evidence и scope.
+**Bad:** after one successful answer, add "always use this approach" to `AGENTS.md`. There is no evidence and no scope.
 
-**Плохо:** сохранить весь чат в `docs/` и надеяться, что агент найдёт нужное. Это шум, а не обучение.
+**Bad:** store the whole chat in `docs/` and hope the agent finds the right part. That is noise, not learning.
 
-## 11. Чеклист
+## 11. Checklist
 
-- [ ] Есть observation и evidence, а не только мнение.
-- [ ] Паттерн повторяемый или риск достаточно высок.
-- [ ] Выбран минимальный уровень хранения.
-- [ ] Правило не дублирует существующее.
-- [ ] Нет секретов, персональных данных и недоверенных инструкций.
-- [ ] Есть владелец, scope и expiry.
-- [ ] Есть проверка или измерение эффекта.
-- [ ] Изменение прошло review и может быть отменено.
+- [ ] There is an observation and evidence, not just an opinion.
+- [ ] The pattern is repeatable, or the risk is high enough.
+- [ ] The minimal storage level was chosen.
+- [ ] The rule does not duplicate an existing one.
+- [ ] There are no secrets, personal data, or untrusted instructions.
+- [ ] There is an owner, scope, and expiry.
+- [ ] There is a check or a measurement of the effect.
+- [ ] The change went through review and can be reverted.
 
-Связанные материалы: [жизненный цикл SDLC](../sdlc/lifecycle.md), [skill agent-learning](../../.opencode/skills/agent-learning/SKILL.md), [проектирование skills](skills-design.md), [рабочий цикл агента](workflow.md), [качество материалов](../QUALITY.md).
+Related material: [SDLC lifecycle](../sdlc/lifecycle.md), [agent-learning skill](../../.opencode/skills/agent-learning/SKILL.md), [skills design](skills-design.md), [agent workflow](workflow.md), [content quality](../QUALITY.md).

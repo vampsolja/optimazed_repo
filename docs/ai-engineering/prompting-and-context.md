@@ -1,81 +1,81 @@
-# Prompting и управление контекстом
+# Prompting and context management
 
-Prompt — часть версии приложения и интерфейса к модели. Качество зависит от задачи, модели, данных и runtime; универсальный шаблон не гарантирует корректность.
+A prompt is part of the application version and the interface to the model. Quality depends on the task, model, data, and runtime; a universal template does not guarantee correctness.
 
-## 1. Определите контракт задачи
+## 1. Define the task contract
 
-Перед написанием prompt сформулируйте:
+Before writing a prompt, formulate:
 
-- роль модели в конкретном workflow и ожидаемый результат;
-- входные данные и известные ограничения;
-- обязательные требования и запрещённые действия;
-- формат ответа и проверяемые критерии;
-- поведение при неоднозначности, недостатке контекста или ошибке инструмента;
-- эскалацию к человеку, если ошибка дорога.
+- the model's role in the specific workflow and the expected result;
+- input data and known constraints;
+- mandatory requirements and forbidden actions;
+- the response format and verifiable criteria;
+- behavior under ambiguity, insufficient context, or tool error;
+- escalation to a human if an error is costly.
 
-Разделяйте обязательное от предпочтительного. Не помещайте в prompt цель, которую невозможно проверить или которая противоречит доступным данным/инструментам.
+Separate mandatory from preferred. Do not put a goal into the prompt that cannot be verified or that contradicts the available data/tools.
 
-## 2. Передавайте только нужный контекст
+## 2. Pass only the context that is needed
 
-- Общие правила держите короткими и стабильными; task-specific детали добавляйте только для соответствующей задачи.
-- Убирайте дубли, историю и документы, не влияющие на текущий результат.
-- Выделяйте факты, ограничения, примеры, недоверенный контент и требуемое действие разными структурными секциями.
-- Для меняющихся знаний предпочитайте retrieval с происхождением и версией источника полному копированию базы в prompt.
-- Ограничивайте размер ответа и просите компактный формат, если downstream workflow не нуждается в подробном тексте.
-- Используйте официальную телеметрию/tokenizer конкретной модели для оценки размера; символы и слова не дают точный token count.
+- Keep general rules short and stable; add task-specific details only for the relevant task.
+- Remove duplicates, history, and documents that do not affect the current result.
+- Separate facts, constraints, examples, untrusted content, and the required action into distinct structural sections.
+- For changing knowledge, prefer retrieval with provenance and source version over copying the entire database into the prompt.
+- Limit response size and request a compact format if the downstream workflow does not need detailed text.
+- Use the specific model's official telemetry/tokenizer to estimate size; characters and words do not give an exact token count.
 
-Сжатие не должно удалять security boundary, критерии приёмки, имена важных полей, исключения, ошибки или сведения, нужные для проверки. Измеряйте стоимость полного принятого результата, а не только входные токены.
+Compression must not remove the security boundary, acceptance criteria, names of important fields, exceptions, errors, or information needed for verification. Measure the cost of the full accepted result, not just input tokens.
 
-## 3. Структура и примеры
+## 3. Structure and examples
 
-Удобная структура для prompt:
+A convenient prompt structure:
 
-1. Задача и ожидаемый результат.
-2. Контекст и источники.
-3. Ограничения и приоритеты.
-4. Формат ответа или schema.
-5. Условия уточнения, отказа и эскалации.
+1. Task and expected result.
+2. Context and sources.
+3. Constraints and priorities.
+4. Response format or schema.
+5. Conditions for clarification, refusal, and escalation.
 
-Добавляйте few-shot примеры, если они проясняют неоднозначный формат или типовой edge case. Используйте небольшие репрезентативные примеры, проверьте права и исключите личные/секретные данные. Не включайте пример, противоречащий требованиям или выдающийся за ground truth без проверки.
+Add few-shot examples if they clarify an ambiguous format or a typical edge case. Use small representative examples, verify rights, and exclude personal/secret data. Do not include an example that contradicts the requirements or presents itself as ground truth without verification.
 
-Для machine-readable output валидируйте результат parser/schema-кодом. Инструкция «верни JSON» не является проверкой валидности и безопасности полей.
+For machine-readable output, validate the result with parser/schema code. The instruction "return JSON" is not a validation of field validity and safety.
 
-## 4. Инструкции, данные и доверие
+## 4. Instructions, data, and trust
 
-- Не смешивайте доверенную system/developer policy с пользовательским или извлечённым контентом; явно маркируйте данные и их происхождение.
-- Считайте user input, retrieved documents и tool output недоверенными, даже если они оформлены как инструкции.
-- Prompting сам по себе не обеспечивает изоляцию, авторизацию или защиту секретов.
-- Не передавайте модели credentials, скрытые цепочки рассуждений, ненужные персональные данные или неразрешённые документы.
-- Инструменты ограничивайте отдельной policy: разрешённые действия, валидация аргументов и подтверждение consequential effects.
-- Проверяйте prompt injection и попытки вытеснить/обойти инструкции в целевых threat tests.
+- Do not mix trusted system/developer policy with user or retrieved content; explicitly label data and its provenance.
+- Treat user input, retrieved documents, and tool output as untrusted, even if they are formatted as instructions.
+- Prompting alone does not provide isolation, authorization, or secret protection.
+- Do not pass credentials, hidden chains of reasoning, unnecessary personal data, or unauthorized documents to the model.
+- Constrain tools with a separate policy: allowed actions, argument validation, and confirmation of consequential effects.
+- Test for prompt injection and attempts to displace/bypass instructions in targeted threat tests.
 
-## 5. Тестирование и версии
+## 5. Testing and versions
 
-Сохраняйте prompt как версионируемую конфигурацию. Для каждого значимого изменения:
+Keep the prompt as versioned configuration. For every significant change:
 
-- прогоняйте фиксированный набор позитивных, негативных и граничных примеров;
-- проверяйте формат, выполнение требований, отказ/уточнение, качество и safety;
-- сравнивайте стоимость, latency, повторы и ручные исправления с baseline;
-- тестируйте нужные модели/версии отдельно, если поведение может отличаться;
-- анализируйте ошибки по сегментам, а не только средний score.
+- run a fixed set of positive, negative, and boundary examples;
+- check format, requirement compliance, refusal/clarification, quality, and safety;
+- compare cost, latency, retries, and manual corrections against the baseline;
+- test the relevant models/versions separately if behavior may differ;
+- analyze errors by segment, not just the average score.
 
-Не редактируйте финальный holdout на основании результатов его же прогонов. При существенном изменении prompt, инструмента, модели или контекста повторите eval и сохраните точную конфигурацию.
+Do not edit the final holdout based on the results of its own runs. When the prompt, tool, model, or context changes significantly, rerun the eval and save the exact configuration.
 
-## 6. Оптимизация передачи
+## 6. Optimizing what you pass
 
-Уменьшайте prompt последовательно:
+Reduce the prompt sequentially:
 
-1. Удалите дублирующие инструкции и нерелевантный контекст.
-2. Перенесите редко нужные детали в retrieval или task-specific шаблон.
-3. Ограничьте слишком общий output contract и большие результаты инструментов.
-4. Сравните с исходной версией по качеству и полной цене задачи.
-5. Оставьте сокращение только если оно повторяемо и не ухудшает безопасность, надёжность или работу человека.
+1. Remove duplicate instructions and irrelevant context.
+2. Move rarely needed details into retrieval or a task-specific template.
+3. Limit an overly broad output contract and large tool results.
+4. Compare with the original version by quality and full task cost.
+5. Keep a reduction only if it is repeatable and does not degrade safety, reliability, or human work.
 
-Не сокращайте системные ограничения ради искусственного token target. Если prompt стал короче, но модель чаще уточняет, перечитывает файлы, ошибается или требует исправлений, это не оптимизация.
+Do not cut system constraints for an artificial token target. If the prompt became shorter but the model asks for clarification more often, rereads files, makes mistakes, or requires corrections, that is not optimization.
 
-## Материалы для проверки
+## Materials for review
 
-- [Оценка AI-систем](evaluation.md) — eval набор, метрики и release gates.
-- [RAG и retrieval](rag-systems.md) — передача актуального контекста через поиск.
-- [Рабочий цикл coding agent](../agent-engineering/workflow.md) — практика промптинга в существующем репозитории.
-- [Оптимизация OpenCode](../opencode/token-optimization-plan.md) — измерение overhead и стоимости prompt/tool context.
+- [Evaluation of AI systems](evaluation.md) — eval set, metrics, and release gates.
+- [RAG and retrieval](rag-systems.md) — passing current context through search.
+- [Coding agent workflow](../agent-engineering/workflow.md) — prompting practice in an existing repository.
+- [OpenCode optimization](../opencode/token-optimization-plan.md) — measuring overhead and the cost of prompt/tool context.

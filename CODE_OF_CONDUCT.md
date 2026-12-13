@@ -1,47 +1,47 @@
-# Кодекс поведения
+# Code of conduct
 
-Документ описывает ожидаемое поведение участников репозитория: в issue, pull request, обсуждениях и любых каналах, связанных с проектом.
+This document describes the expected behavior of repository participants in issues, pull requests, discussions, and any channels associated with the project.
 
-## Ожидаемое поведение
+## Expected behavior
 
-- Обсуждайте идеи и изменения, а не личные качества участников.
-- Критикуйте аргументы и evidence; указывайте, что именно нужно исправить.
-- Признавайте неопределённость и ошибки; исправляйте их явно.
-- Уважайте разный опыт: новичок может не знать внутренних соглашений.
-- Не публикуйте чужие персональные данные, секреты и приватные материалы.
+- Discuss ideas and changes, not people's personal qualities.
+- Critique arguments and evidence; say exactly what needs to change.
+- Acknowledge uncertainty and mistakes; correct them explicitly.
+- Respect different levels of experience: a newcomer may not know internal conventions.
+- Do not publish other people's personal data, secrets, or private material.
 
-## Неприемлемое поведение
+## Unacceptable behavior
 
-- Оскорбления, унижение, угрозы, преследование, травля.
-- Дискриминация по любому признаку.
-- Сексуализированные высказывания и нежелательное внимание.
-- Публикация приватной переписки и персональных данных без согласия.
-- Троллинг, намеренный срыв обсуждения, спам и повторные нарушения после предупреждения.
-- Публичное раскрытие деталей уязвимости до согласованного disclosure.
+- Insults, humiliation, threats, stalking, or harassment.
+- Discrimination on any basis.
+- Sexualized language and unwanted attention.
+- Publishing private conversations and personal data without consent.
+- Trolling, deliberately derailing a discussion, spam, and repeated violations after a warning.
+- Public disclosure of vulnerability details before an agreed disclosure.
 
-## Область
+## Scope
 
-Кодекс действует в пространстве проекта: issue, pull request, review, обсуждения, а также в публичных каналах, где участник выступает от имени проекта.
+The code applies in the project space: issues, pull requests, reviews, discussions, and public channels where a participant speaks for the project.
 
-## Как сообщить о нарушении
+## How to report a violation
 
-Сообщите приватно владельцу репозитория; контакт — профиль владельца в GitHub. Если инцидент связан с уязвимостью, используйте порядок из [политики безопасности](SECURITY.md).
+Contact the repository owner privately; the contact is the owner's GitHub profile. If the incident involves a vulnerability, use the process in the [security policy](SECURITY.md).
 
-В сообщении укажите: что произошло, где и когда, ссылки на публичные фрагменты и ожидаемое решение. Приложите только те материалы, которые нужны для разбора.
+In your message, state what happened, where and when, links to public fragments, and the expected resolution. Include only the material needed for the review.
 
-Сообщения рассматриваются конфиденциально. Автор обращения не должен подвергаться ответным действиям; retaliation считается отдельным нарушением.
+Reports are handled confidentially. The reporter must not face retaliation; retaliation is treated as a separate violation.
 
-## Меры
+## Measures
 
-Владелец выбирает меру пропорционально тяжести и повторяемости:
+The owner chooses a measure proportional to severity and recurrence:
 
-1. разъяснение и просьба изменить поведение;
-2. предупреждение с ограничением участия в конкретном обсуждении;
-3. временное ограничение участия в проекте;
-4. постоянное ограничение участия и блокировка.
+1. clarification and a request to change behavior;
+2. a warning with restrictions in a specific discussion;
+3. temporary restriction from the project;
+4. permanent restriction and blocking.
 
-О решении сообщается автору обращения и участнику, которого оно касается, в объёме, необходимом для разбора. Апелляция — письменно владельцу; решение по апелляции принимает владелец или назначенный им reviewer, не участвовавший в первом разборе.
+The decision is communicated to the reporter and the participant concerned, to the extent needed for the review. Appeals are made in writing to the owner; the owner or an appointed reviewer who was not involved in the first review decides the appeal.
 
-## Ограничения
+## Limitations
 
-Это не юридический документ и не заменяет правила платформы, на которой размещён репозиторий. Владелец может удалить неуместный контент и закрыть обсуждение, чтобы остановить нарушение.
+This is not a legal document and does not replace the rules of the platform hosting the repository. The owner may remove inappropriate content and close a discussion to stop a violation.

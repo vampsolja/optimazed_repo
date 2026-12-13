@@ -1,60 +1,60 @@
 # Governance
 
-Документ фиксирует, кто принимает решения в проекте, как они фиксируются и как меняются правила. Он описывает текущую практику, а не идеальную модель.
+This document records who makes decisions in the project, how decisions are recorded, and how the rules change. It describes current practice, not an ideal model.
 
-## Роли
+## Roles
 
-| Роль | Ответственность | Права |
+| Role | Responsibility | Authority |
 |---|---|---|
-| Владелец | направление проекта, релизы, безопасность, финальное решение при конфликте | merge, теги, настройки репозитория, назначение maintainers |
-| Maintainer | review, поддержка разделов, triage issue | merge по согласованию с владельцем |
-| Reviewer | независимая проверка изменения по критерию приёмки | approve или request changes |
-| Contributor | issue, pull request, документация, тесты | предложения и обсуждение |
+| Owner | project direction, releases, security, final decision in a conflict | merge, tags, repository settings, appointing maintainers |
+| Maintainer | review, section maintenance, issue triage | merge in agreement with the owner |
+| Reviewer | independent review of a change against the acceptance criterion | approve or request changes |
+| Contributor | issues, pull requests, documentation, tests | proposals and discussion |
 
-Сейчас владелец один и он же maintainer. Внешний reviewer появится по мере роста нагрузки; до этого независимая проверка ограничена.
+There is currently one owner, who is also the maintainer. An external reviewer will be added as load grows; until then, independent review is limited.
 
-## Принятие решений
+## Decision-making
 
-- Мелкие правки (исправление факта, опечатка, тест) принимаются по review maintainer.
-- Значимые изменения (структура разделов, gates, формат артефактов, зависимости, CI) требуют явного решения владельца в issue или pull request.
-- По умолчанию действует ленивый консенсус: если за 5 рабочих дней нет мотивированного возражения с evidence, предложение принимается.
-- При конфликте решение принимает владелец и фиксирует причину и остаточный риск в описании pull request или в реестре задач.
-- Изменения, затрагивающие безопасность, лицензию или disclosure, не принимаются без явного согласия владельца.
+- Small changes (a fact correction, a typo, a test) are accepted after maintainer review.
+- Significant changes (section structure, gates, artifact format, dependencies, CI) require an explicit owner decision in an issue or pull request.
+- Lazy consensus applies by default: if there is no reasoned objection with evidence within 5 business days, the proposal is accepted.
+- In a conflict, the owner decides and records the reason and residual risk in the pull request description or the task register.
+- Changes affecting security, licensing, or disclosure are not accepted without explicit owner consent.
 
-## Как стать maintainer или reviewer
+## Becoming a maintainer or reviewer
 
-Основание — устойчивый вклад, а не выслуга:
+The basis is sustained contribution, not seniority:
 
-- 5 и более принятых pull request в разные части проекта;
-- содержательные review и triage issue;
-- соблюдение правил документов и проверок;
-- понимание gates и ограничений проекта.
+- 5 or more accepted pull requests across different parts of the project;
+- substantive reviews and issue triage;
+- compliance with documentation and check rules;
+- understanding of the project's gates and limitations.
 
-Владелец предлагает роль явно; после согласия участник получает права и запись в этом документе. Роль можно сложить в любой момент.
+The owner proposes the role explicitly; after acceptance, the participant receives the permissions and an entry in this document. The role can be resigned at any time.
 
-## Релизы
+## Releases
 
-- Версия следует SemVer; изменения фиксируются в `CHANGELOG.md`.
-- Тег и публикацию выполняет владелец после зелёных проверок и review.
-- Перед релизом проверяются gates, rollback и известные ограничения.
-- Агент не делает push, tag, release или публикацию без явного разрешения владельца.
-- Для `v1.0.0` (решение владельца 2026-12-11) внешнего reviewer нет: роль выполняет задокументированный self-review по чек-листу релиза; внешнее review остаётся рекомендацией для следующих major-релизов и описано в [self-review](docs/plans/self-review-1.0.0.md).
+- Versions follow SemVer; changes are recorded in `CHANGELOG.md`.
+- The owner creates tags and publishes after green checks and review.
+- Before a release, gates, rollback, and known limitations are checked.
+- An agent does not push, tag, release, or publish without explicit owner permission.
+- For `v1.0.0` (owner decision 2026-12-11), there is no external reviewer: the role is performed by a documented self-review against the release checklist; external review remains a recommendation for future major releases and is described in the [self-review](docs/plans/self-review-1.0.0.md).
 
 ## Bus factor
 
-Проект зависит от одного владельца. Снижение риска:
+The project depends on one owner. Risk reduction:
 
-- воспроизводимые проверки в CI вместо локальных знаний;
-- скрипты и шаблоны вместо ручных шагов;
-- решения и их причины записываются в репозитории;
-- планируется внешний reviewer и второй maintainer.
+- reproducible checks in CI instead of local knowledge;
+- scripts and templates instead of manual steps;
+- decisions and their reasons are recorded in the repository;
+- an external reviewer and a second maintainer are planned.
 
-Пока риск не снят, критичные изменения стоит подтверждать вторым человеком.
+Until the risk is removed, critical changes should be confirmed by a second person.
 
-## Изменение governance
+## Changing governance
 
-Изменения этого документа оформляются pull request и требуют явного согласия владельца. Изменение, расширяющее права одной роли, описывает причину, альтернативы и срок пересмотра.
+Changes to this document are made through a pull request and require explicit owner consent. A change that expands one role's authority describes the reason, alternatives, and review date.
 
-## Лицензия и вклад
+## License and contribution
 
-Код и документация распространяются по MIT. Вклад принимается на тех же условиях; отдельного CLA нет. Сторонние материалы требуют записи в [инвентаризации](docs/reference/third-party.md).
+Code and documentation are distributed under MIT. Contributions are accepted on the same terms; there is no separate CLA. Third-party material requires an entry in the [inventory](docs/reference/third-party.md).

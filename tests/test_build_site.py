@@ -87,7 +87,8 @@ class HelperTests(unittest.TestCase):
 
     def test_is_corpus_and_skip_parts(self):
         self.assertTrue(build_site.is_corpus(Path("docs/README.md")))
-        self.assertTrue(build_site.is_corpus(Path("README.en.md")))
+        self.assertTrue(build_site.is_corpus(Path("README.md")))
+        self.assertFalse(build_site.is_corpus(Path("README.en.md")))
         self.assertFalse(build_site.is_corpus(Path("docs/skills/x.md")))
         self.assertFalse(build_site.is_corpus(Path("site/x.md")))
         self.assertFalse(build_site.is_corpus(Path("work/x.md")))
@@ -127,6 +128,7 @@ class HelperTests(unittest.TestCase):
             self.assertTrue((root / "site" / ".nojekyll").is_file())
             page = (root / "site" / "index.html").read_text(encoding="utf-8")
             self.assertIn('var SITE_ROOT = ""', page)
+            self.assertIn('class="lang-switch"', page)
 
 class RendererTests(unittest.TestCase):
     def test_blockquote_frontmatter_and_unclosed_fence(self):

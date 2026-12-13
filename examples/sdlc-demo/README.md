@@ -1,31 +1,30 @@
 # SDLC demo
 
-Синтетический пример задачи, проведённой через gates продукта. Он не является production-системой и не подтверждает поведение реального API.
+A synthetic example of a task taken through the product's gates. It is not a production system and does not confirm the behavior of a real API.
 
-## Состав
+## Contents
 
-- `task.json` — манифест, владелец, риск, этап и статусы gates.
-- `task-contract.md` — задача, критерии, non-goals и stop conditions.
-- `context-pack.md` — минимальный контекст, ограничения и команды.
-- `design.md` — решение, альтернативы и rollback.
-- `system-card.md` — границы, данные, оценка, oversight и security.
-- `autonomy-plan.md` — консервативный `approve`, scope и stop conditions; это документация, не работающая sandbox.
-- `autonomy-plan.md` — уровень `approve`, scope, ограничения, approvals и stop conditions.
-- `risk-register.md` — риски и контроли.
-- `eval-plan.md` — критерии, evidence и ограничения.
+- `task.json` — manifest, owner, risk, stage, and gate statuses.
+- `task-contract.md` — task, criteria, non-goals, and stop conditions.
+- `context-pack.md` — minimal context, constraints, and commands.
+- `design.md` — decision, alternatives, and rollback.
+- `system-card.md` — boundaries, data, evaluation, oversight, and security.
+- `autonomy-plan.md` — conservative `approve` level, scope, restrictions, approvals, and stop conditions; this is documentation, not a working sandbox.
+- `risk-register.md` — risks and controls.
+- `eval-plan.md` — criteria, evidence, and limitations.
 - `release-checklist.md` — release readiness.
-- `decision-log.md` — журнал решений.
-- `learning-record.md` — необязательная запись обучения: почему non-applicable gates стали `waived`, а не `pass`.
+- `decision-log.md` — decision log.
+- `learning-record.md` — optional learning record: why non-applicable gates became `waived` rather than `pass`.
 
-## Проверка
+## Verification
 
 ```bash
 python3 scripts/sdlc.py status examples/sdlc-demo
 python3 scripts/sdlc.py check examples/sdlc-demo
 ```
 
-У каждого статуса `pass` или `waived` есть владелец и evidence. Гейты `implementation`, `verification`, `review` и `release` помечены `waived`, потому что пример не содержит production-кода, не выполняет eval и не делает реальный release; причина указана в `task.json`. Это показывает, как отличить выполненную проверку от сознательного исключения, а не выдаёт шаблон за готовый продукт.
+Every `pass` or `waived` status has an owner and evidence. The `implementation`, `verification`, `review`, and `release` gates are marked `waived` because the example contains no production code, runs no eval, and performs no real release; the reason is recorded in `task.json`. This shows how to distinguish a completed check from a deliberate exclusion without presenting the template as a finished product.
 
-Для новой задачи используйте `python3 scripts/sdlc.py new`.
+For a new task, use `python3 scripts/sdlc.py new`.
 
-Вернуться к продукту: [AI SDLC Control Plane](../../docs/sdlc/README.md).
+Back to the product: [AI SDLC Control Plane](../../docs/sdlc/README.md).

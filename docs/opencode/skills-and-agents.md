@@ -1,16 +1,16 @@
-# Skills и агенты в OpenCode
+# Skills and agents in OpenCode
 
-**Проверено:** 24.11.2026 на проектной конфигурации OpenCode V2; точная версия клиента не фиксировалась. Поведение может измениться — перед миграцией проверьте установленную версию.
+**Verified:** 24.11.2026 against the project OpenCode V2 configuration; the exact client version was not recorded. Behavior may change — check the installed version before migrating.
 
-## Разделение ролей
+## Separation of roles
 
-- **Инструкция проекта** (`AGENTS.md`) содержит короткие правила, применимые почти к каждой задаче.
-- **Skill** — загружаемая по необходимости процедура для конкретного сценария. В OpenCode модель видит ID, имя и описание разрешённого skill; полное тело добавляется после вызова `skill`.
-- **Agent** — отдельная роль с собственным системным сообщением, режимом и разрешениями. Subagent уместен для независимой задачи или read-only проверки, но его отдельный контекст и итоговый отчёт тоже имеют стоимость.
+- **Project instruction** (`AGENTS.md`) contains short rules that apply to almost every task.
+- **Skill** is a procedure loaded on demand for a specific scenario. In OpenCode the model sees the ID, name and description of an allowed skill; the full body is added after calling `skill`.
+- **Agent** is a separate role with its own system message, mode and permissions. A subagent is appropriate for an independent task or a read-only check, but its separate context and final report also have a cost.
 
-Не превращайте каждый совет в skill и не заводите subagent, если та же задача проще выполняется текущим агентом. Метаданные и перечни skills/agents также создают постоянные накладные расходы; полезность проверяйте на реальных задачах.
+Do not turn every piece of advice into a skill, and do not create a subagent if the current agent can perform the same task more simply. Metadata and lists of skills/agents also create constant overhead; verify usefulness on real tasks.
 
-## Структура проекта
+## Project structure
 
 ```text
 .opencode/
@@ -39,52 +39,52 @@
     └── headroom-context/SKILL.md
 ```
 
-Skill ID задаётся путём каталога, например `.opencode/skills/fact-verification/SKILL.md` → `fact-verification`. У skill должны быть уникальный ID и ясное описание, чтобы агент мог выбрать его для подходящей задачи. Поддерживаемые поля frontmatter и их интерпретация зависят от OpenCode; поля переносимого формата могут не влиять на поведение конкретного клиента.
+A skill ID is set by the directory path, for example `.opencode/skills/fact-verification/SKILL.md` → `fact-verification`. A skill must have a unique ID and a clear description so the agent can select it for a suitable task. Supported frontmatter fields and their interpretation depend on OpenCode; fields of a portable format may not affect the behavior of a specific client.
 
-Для агента в Markdown-файле frontmatter задаёт `description` и `mode`; текст ниже становится системной инструкцией. Для read-only ролей явно запретите редактирование и опасные действия. Правила дочернего агента не следует считать автоматическим подмножеством прав родительского — описывайте необходимые ограничения отдельно.
+For an agent in a Markdown file, frontmatter sets `description` and `mode`; the text below becomes the system instruction. For read-only roles, explicitly forbid editing and dangerous actions. A child agent's rules should not be assumed to be an automatic subset of the parent's permissions — describe the necessary restrictions separately.
 
-## Как проверять skill
+## How to verify a skill
 
-1. Формулировка `description` должна объяснять, когда skill применять, а не рекламировать его.
-2. `SKILL.md` должен содержать конкретный workflow, ожидаемый результат и правила эскалации неопределённости.
-3. Справку, которую не нужно читать каждый раз, храните отдельно и подгружайте по ссылке из skill.
-4. Проверьте срабатывание на подходящих запросах и отсутствие срабатывания на похожих, но неподходящих.
-5. Прогоните одинаковые задачи с skill и без него; сравните качество, время, tool calls, повторную работу и токены.
-6. Если skill дублирует общие инструкции или не улучшает результат, сократите или удалите его.
+1. The `description` wording should explain when to apply the skill, not advertise it.
+2. `SKILL.md` should contain a specific workflow, the expected result and rules for escalating uncertainty.
+3. Keep reference material that does not need to be read every time separately and load it via a link from the skill.
+4. Verify that it triggers on suitable requests and does not trigger on similar but unsuitable ones.
+5. Run the same tasks with and without the skill; compare quality, time, tool calls, rework and tokens.
+6. If a skill duplicates shared instructions or does not improve the result, shorten or delete it.
 
-### Постоянные инструкции или skill по запросу
+### Permanent instructions or a skill on demand
 
-Сравните две конфигурации на одном наборе задач:
+Compare two configurations on one task set:
 
-- **A:** короткие общие правила в `AGENTS.md`, без предметного skill;
-- **B:** те же общие правила и релевантный skill, подключаемый по запросу;
-- **контроль:** при необходимости task-specific процедура включена в каждую сессию.
+- **A:** short shared rules in `AGENTS.md`, without a subject-specific skill;
+- **B:** the same shared rules plus a relevant skill loaded on demand;
+- **control:** if needed, a task-specific procedure included in every session.
 
-Для каждой конфигурации учитывайте входной контекст, metadata всех доступных skills, факт правильной активации, missed/false activation, качество, повторы, tool calls и стоимость завершённой задачи. Включите задачи, где skill нужен, не нужен и где запрос неоднозначен. Не сравнивайте только длину файлов: постоянный prompt overhead и ошибки активации тоже имеют цену. Переносите правило из `AGENTS.md` в skill, только если оно действительно условное и качество не падает на задачах без skill.
+For each configuration, account for input context, metadata of all available skills, whether activation was correct, missed/false activation, quality, retries, tool calls and the cost of a completed task. Include tasks where the skill is needed, not needed, and where the request is ambiguous. Do not compare file length alone: constant prompt overhead and activation errors also have a cost. Move a rule from `AGENTS.md` into a skill only if it is genuinely conditional and quality does not drop on tasks without the skill.
 
-## Файлы этого репозитория
+## Files in this repository
 
-- `fact-verification` — перепроверка данных по документации и воспроизводимым тестам.
-- `claim-freshness` — проверка достоверности и 14-дневного окна свежести волатильных утверждений.
-- `knowledge-curation` — размещение фактов без дублирования.
-- `agent-efficiency` — измерение полной стоимости задачи.
-- `mcp-evaluation` — оценка необходимости, безопасности и overhead MCP.
-- `code-change` — bounded workflow безопасного изменения кода.
-- `secure-review` — read-only анализ security-sensitive diff.
-- `legal-intake` — подготовка проверяемых вопросов юристу без юридических выводов.
-- `sdlc-intake` — превращение запроса в task contract с риском и критериями.
-- `sdlc-verify` — независимая проверка критериев и сбор evidence.
-- `sdlc-release` — оценка release readiness по gates и остаточным рискам.
-- `agent-learning` — запись урока и выбор минимального durable изменения.
-- `subagent-review` — task brief, review package, fix loop и verification gate.
-- `graphify-context` — локальная навигация по code graph с проверкой inferred edges по исходникам.
-- `headroom-context` — on-demand сжатие крупных tool outputs; не системных prompt или code-to-edit.
-- `fact-checker` — subagent для проверки данных, без прав редактирования и shell.
-- `freshness-reviewer` — read-only subagent для аудита достоверности и свежести утверждений; stale блокирует release.
-- `knowledge-reviewer` — subagent для проверки достоверности, актуальности и дублей.
-- `code-reviewer` — subagent для read-only review кода с запрещёнными edit и shell permissions.
-- `sdlc-release-reviewer` — read-only subagent для проверки gates и release evidence.
+- `fact-verification` — rechecking data against documentation and reproducible tests.
+- `claim-freshness` — verifying reliability and the 14-day freshness window for volatile claims.
+- `knowledge-curation` — placing facts without duplication.
+- `agent-efficiency` — measuring the full cost of a task.
+- `mcp-evaluation` — evaluating the necessity, security and overhead of MCP.
+- `code-change` — a bounded workflow for safe code changes.
+- `secure-review` — read-only analysis of a security-sensitive diff.
+- `legal-intake` — preparing verifiable questions for a lawyer without legal conclusions.
+- `sdlc-intake` — turning a request into a task contract with risk and criteria.
+- `sdlc-verify` — independent verification of criteria and evidence collection.
+- `sdlc-release` — assessing release readiness by gates and residual risks.
+- `agent-learning` — recording a lesson and choosing the minimal durable change.
+- `subagent-review` — task brief, review package, fix loop and verification gate.
+- `graphify-context` — local navigation through the code graph with verification of inferred edges against sources.
+- `headroom-context` — on-demand compression of large tool outputs; not system prompts or code to be edited.
+- `fact-checker` — subagent for checking data, without edit and shell permissions.
+- `freshness-reviewer` — read-only subagent for auditing claim reliability and freshness; stale blocks the release.
+- `knowledge-reviewer` — subagent for checking reliability, currency and duplicates.
+- `code-reviewer` — subagent for read-only code review with edit and shell permissions forbidden.
+- `sdlc-release-reviewer` — read-only subagent for checking gates and release evidence.
 
-## Актуализация
+## Currency
 
-Структура и поведение описаны для проектной конфигурации OpenCode V2 на 24.11.2026; точная версия клиента не фиксировалась. Перед переносом на другую версию проверьте обнаружение файлов, поля разрешений, порядок загрузки и список доступных skills/agents в самом проекте.
+The structure and behavior are described for the project OpenCode V2 configuration as of 24.11.2026; the exact client version was not recorded. Before migrating to another version, verify file discovery, permission fields, load order and the list of available skills/agents in the project itself.

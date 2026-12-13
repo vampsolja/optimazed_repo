@@ -29,8 +29,11 @@ class CorpusTests(unittest.TestCase):
             self.assertNotIn("http://", chunk.text)
             self.assertNotIn("https://", chunk.text)
 
-    def test_tokenize_drops_stopwords_and_normalizes_endings(self) -> None:
-        self.assertEqual(rag.tokenize("Какой запроса к индексу?"), ["запрос", "индекс"])
+    def test_tokenize_drops_stopwords(self) -> None:
+        self.assertEqual(
+            rag.tokenize("What is the timeout for a vector index?"),
+            ["timeout", "vector", "index"],
+        )
 
     def test_frontmatter_marks_restricted_documents_and_links(self) -> None:
         restricted = [chunk for chunk in rag.load_chunks() if chunk.source == "access-policy.md"]
@@ -65,70 +68,70 @@ class RetrievalTests(unittest.TestCase):
         cls.index = rag.Index(rag.load_chunks())
 
     def test_timeout_question_prefers_limits_document(self) -> None:
-        results = self.index.search("Какой таймаут у запроса к векторному индексу?")
+        results = self.index.search("What is the timeout for a vector index request?")
         self.assertTrue(results)
         self.assertEqual(results[0].chunk.source, "limits.md")
-        self.assertEqual(results[0].chunk.section, "Таймауты")
+        self.assertEqual(results[0].chunk.section, "Timeouts")
         self.assertGreaterEqual(results[0].score, rag.MIN_SCORE)
 
     def test_runbook_question_prefers_runbook_document(self) -> None:
-        results = self.index.search("Что делать при деградации индекса?")
+        results = self.index.search("What should we do when the index degrades?")
         self.assertEqual(results[0].chunk.source, "runbook.md")
 
     def test_search_is_deterministic(self) -> None:
-        first = self.index.search("персональные данные")
-        second = self.index.search("персональные данные")
+        first = self.index.search("personal data")
+        second = self.index.search("personal data")
         self.assertEqual(
             [(item.chunk.source, item.chunk.section, item.score) for item in first],
             [(item.chunk.source, item.chunk.section, item.score) for item in second],
         )
 
     def test_unknown_question_has_no_answer(self) -> None:
-        answer = rag.answer_question(self.index, "Сколько стоит лицензия?")
+        answer = rag.answer_question(self.index, "How much does the license cost?")
         self.assertIsNone(answer.text)
         self.assertEqual(answer.citations, [])
 
     def test_hybrid_components_both_return_candidates(self) -> None:
-        query = "Какой таймаут у запроса к векторному индексу?"
+        query = "What is the timeout for a vector index request?"
         self.assertTrue(self.index.lexical_search(query))
         self.assertTrue(self.index.vector_search(query))
         self.assertEqual(self.index.search(query)[0].chunk.source, "limits.md")
 
     def test_results_are_ordered_by_final_score(self) -> None:
-        results = self.index.search("Что делать при деградации индекса?")
+        results = self.index.search("What should we do when the index degrades?")
         scores = [result.score for result in results]
         self.assertEqual(scores, sorted(scores, reverse=True))
 
     def test_public_role_filters_internal_document(self) -> None:
-        internal = self.index.search("Какой код доступа у закрытого контура?", role="internal")
-        public = self.index.search("Какой код доступа у закрытого контура?", role="public")
+        internal = self.index.search("What is the access code for the closed environment?", role="internal")
+        public = self.index.search("What is the access code for the closed environment?", role="public")
         self.assertEqual(internal[0].chunk.source, "access-policy.md")
         self.assertNotIn("access-policy.md", [result.chunk.source for result in public])
         self.assertTrue(all(result.chunk.access == "public" for result in public))
         self.assertNotIn("42", rag.answer_question(
             self.index,
-            "Какой код доступа у закрытого контура?",
+            "What is the access code for the closed environment?",
             role="public",
         ).text or "")
 
     def test_unknown_role_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
-            self.index.search("таймаут", role="admin")
+            self.index.search("timeout", role="admin")
 
     def test_graph_expansion_adds_linked_document(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "alpha.md").write_text(
-                "---\nrelated: beta.md\n---\n# Alpha\n\n## Кварц\n\n"
-                "Кварцевый резонатор используется в синтетическом примере.\n",
+                "---\nrelated: beta.md\n---\n# Alpha\n\n## Quartz\n\n"
+                "A quartz resonator is used in the synthetic example.\n",
                 encoding="utf-8",
             )
             (root / "beta.md").write_text(
-                "# Beta\n\n## Фон\n\nЭтот раздел не содержит искомого слова.\n",
+                "# Beta\n\n## Background\n\nThis section does not contain the target word.\n",
                 encoding="utf-8",
             )
             index = rag.Index(rag.load_chunks(root))
-            results = index.search("кварцевый резонатор", top_k=2)
+            results = index.search("quartz resonator", top_k=2)
             self.assertEqual(results[0].chunk.source, "alpha.md")
             self.assertIn("beta.md", [result.chunk.source for result in results])
 
@@ -141,35 +144,35 @@ class CliTests(unittest.TestCase):
     def test_answer_has_citation_and_exit_zero(self) -> None:
         stream = io.StringIO()
         with redirect_stdout(stream):
-            code = rag.main(["Какой таймаут у запроса к векторному индексу?"])
+            code = rag.main(["What is the timeout for a vector index request?"])
         self.assertEqual(code, 0)
         output = stream.getvalue()
-        self.assertIn("limits.md — Таймауты", output)
-        self.assertNotIn("# Ограничения", output)
+        self.assertIn("limits.md — Timeouts", output)
+        self.assertNotIn("# Limits", output)
 
     def test_json_mode_is_machine_readable(self) -> None:
         stream = io.StringIO()
         with redirect_stdout(stream):
-            code = rag.main(["--json", "Что делать при деградации индекса?"])
+            code = rag.main(["--json", "What should we do when the index degrades?"])
         self.assertEqual(code, 0)
         payload = json.loads(stream.getvalue())
-        self.assertEqual(payload["question"], "Что делать при деградации индекса?")
+        self.assertEqual(payload["question"], "What should we do when the index degrades?")
         self.assertTrue(payload["answer"])
-        self.assertEqual(payload["citations"][0], "runbook.md — Деградация индекса")
+        self.assertEqual(payload["citations"][0], "runbook.md — Index degradation")
         self.assertEqual(payload["results"][0]["source"], "runbook.md")
 
     def test_no_match_exits_one(self) -> None:
         stream = io.StringIO()
         with redirect_stdout(stream):
-            code = rag.main(["Сколько стоит лицензия?"])
+            code = rag.main(["How much does the license cost?"])
         self.assertEqual(code, 1)
-        self.assertIn("Ответ не найден", stream.getvalue())
+        self.assertIn("No answer found", stream.getvalue())
 
     def test_invalid_top_k_exits_two(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
-            code = rag.main(["--top-k", "0", "вопрос"])
+            code = rag.main(["--top-k", "0", "question"])
         self.assertEqual(code, 2)
         self.assertIn("--top-k", stderr.getvalue())
 
@@ -178,7 +181,7 @@ class CliTests(unittest.TestCase):
             stdout = io.StringIO()
             stderr = io.StringIO()
             with redirect_stdout(stdout), redirect_stderr(stderr):
-                code = rag.main(["--data", str(Path(directory) / "absent"), "вопрос"])
+                code = rag.main(["--data", str(Path(directory) / "absent"), "question"])
             self.assertEqual(code, 2)
             self.assertIn("data directory not found", stderr.getvalue())
 

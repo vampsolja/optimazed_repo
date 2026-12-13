@@ -1,88 +1,88 @@
-# Оптимизация токенов и ресурсов в OpenCode
+# Token and resource optimization in OpenCode
 
-Руководство описывает воспроизводимый подход, а не обещание конкретного процента экономии. Изменения конфигурации нужно проверять на установленной версии OpenCode, выбранном провайдере и реальных задачах.
+This guide describes a reproducible approach, not a promise of a specific saving percentage. Configuration changes must be verified on the installed OpenCode version, the chosen provider and real tasks.
 
-## 1. Бюджеты задачи
+## 1. Task budgets
 
-Полный расход складывается из нескольких частей:
+Full consumption consists of several parts:
 
-| Часть | Примеры | Что проверять |
+| Part | Examples | What to check |
 |---|---|---|
-| Постоянный контекст | системные правила, определения инструментов, MCP, список skills | что реально доступно на каждом ходе и что не используется |
-| Контекст задачи | инструкции, история, код, документация | релевантность, повторы, длина |
-| Вывод инструментов | команды, тесты, поиск, API-ответы | можно ли отфильтровать или суммировать до передачи модели |
-| Генерация и повторная работа | ответы, reasoning, исправления, неудачные попытки | полная стоимость до принятого результата |
+| Constant context | system rules, tool definitions, MCP, skill list | what is actually available on each turn and what is unused |
+| Task context | instructions, history, code, documentation | relevance, duplication, length |
+| Tool output | commands, tests, search, API responses | whether it can be filtered or summarized before passing to the model |
+| Generation and rework | responses, reasoning, fixes, failed attempts | full cost up to the accepted result |
 
-Провайдеры по-разному показывают input, output, cache, reasoning и стоимость. Не складывайте несопоставимые категории; сохраняйте сырые доступные метрики и способ их расчёта.
+Providers show input, output, cache, reasoning and cost differently. Do not add up incomparable categories; keep the raw available metrics and the method used to compute them.
 
-## 2. Baseline и эксперимент
+## 2. Baseline and experiment
 
-1. Выбрать типовые задачи с проверяемым результатом.
-2. Зафиксировать версию OpenCode, модель/провайдера, настройки, права и доступные инструменты.
-3. На исходной конфигурации измерить качество, токены, стоимость, время, tool calls и исправления человеком.
-4. Изменять только один фактор за раз.
-5. Повторить те же задачи в сопоставимых условиях.
-6. Сравнить стоимость завершённой задачи, качество и время; отмечать недоступные метрики как `н/д`.
-7. Откатить изменение, если оно ухудшает качество или переносит расход в дополнительные шаги.
+1. Choose typical tasks with a verifiable result.
+2. Record the OpenCode version, model/provider, settings, permissions and available tools.
+3. On the original configuration, measure quality, tokens, cost, time, tool calls and human fixes.
+4. Change only one factor at a time.
+5. Repeat the same tasks under comparable conditions.
+6. Compare the cost of a completed task, quality and time; mark unavailable metrics as `n/a`.
+7. Roll back the change if it degrades quality or moves cost into additional steps.
 
-Не задавайте целевой процент экономии без исходного замера. Результат зависит от проекта, модели, размера контекста, повторов и тарификации.
+Do not set a target saving percentage without an initial measurement. The result depends on the project, model, context size, retries and billing.
 
-## 3. Практики работы с контекстом
+## 3. Context practices
 
-- Начинать с точного поиска, затем читать только нужные файлы и диапазоны.
-- Не загружать полный репозиторий, историю или большие логи без конкретной потребности.
-- Фильтровать вывод до передачи модели; сохранять полный traceback, ошибки и строки, необходимые для диагностики.
-- Для независимых операций использовать пакетный вызов; не запускать субагентов для простых последовательных задач.
-- Держать общие инструкции короткими; справочные процедуры выносить в skills.
-- Разделять несвязанные задачи; сохранять только решения и ограничения, нужные при продолжении.
-- Не отключать тесты и проверки ради экономии токенов.
+- Start with precise search, then read only the needed files and ranges.
+- Do not load the full repository, history or large logs without a specific need.
+- Filter output before passing it to the model; keep the full traceback, errors and lines needed for diagnosis.
+- Use a batched call for independent operations; do not launch subagents for simple sequential tasks.
+- Keep shared instructions short; move reference procedures into skills.
+- Separate unrelated tasks; keep only the decisions and limitations needed for continuation.
+- Do not disable tests and checks to save tokens.
 
-## 4. Сжатие контекста без потери evidence
+## 4. Context compression without losing evidence
 
-Сжатие полезно только если сохраняет ограничения, ошибки и возможность восстановить оригинал. Практики:
+Compression is useful only if it preserves limitations, errors and the ability to restore the original. Practices:
 
-- Сохраняйте точные error lines, stack traces, security/legal требования и команды проверки; не «суммируйте» их.
-- Предпочитайте обратимое сжатие: оригинал должен быть доступен по handle или retrieval tool.
-- Сжимайте в первую очередь повторяющиеся JSON, логи и большие tool outputs; код, который нужно редактировать, не сжимайте.
-- Если меняется только хвост контекста, сохраняйте неизменённый prefix, чтобы не разрушить provider cache.
-- Не сжимайте пользовательские сообщения и системные ограничения без явного разрешения.
-- Задайте матрицу отказа по причине и размеру: безопасный небольшой transient error может использовать явно помеченный passthrough; timeout или oversized input может требовать отказа, потому что пересылка оригинала способна вызвать второй сбой. Не делайте общий fail-open без учёта client/provider contract.
-- Сбой компрессора не должен приводить к пустому или молча частичному prompt. Если passthrough небезопасен, верните объяснимый отказ и сохраните причину.
-- Измеряйте качество на holdout и сравнивайте с baseline; для output-savings используйте контрольную группу, а не только counterfactual-оценку.
-- Указывайте confidence interval и `н/д` для недоступных метрик; не переносите чужой процент экономии на свой workload.
-- Если телеметрия отправляет содержимое или session summaries, проверьте opt-out, retention и политику данных.
+- Preserve exact error lines, stack traces, security/legal requirements and verification commands; do not "summarize" them.
+- Prefer reversible compression: the original must be available via a handle or retrieval tool.
+- Compress repetitive JSON, logs and large tool outputs first; do not compress code that needs to be edited.
+- If only the tail of the context changes, keep the unchanged prefix so as not to break the provider cache.
+- Do not compress user messages and system constraints without explicit permission.
+- Set a refusal matrix by reason and size: a safe small transient error may use an explicitly marked passthrough; a timeout or oversized input may require refusal because forwarding the original could cause a second failure. Do not make a blanket fail-open without accounting for the client/provider contract.
+- A compressor failure must not lead to an empty or silently partial prompt. If passthrough is unsafe, return an explainable refusal and preserve the reason.
+- Measure quality on a holdout and compare with the baseline; for output savings, use a control group, not only a counterfactual estimate.
+- State the confidence interval and `n/a` for unavailable metrics; do not transfer someone else's saving percentage to your workload.
+- If telemetry sends content or session summaries, verify the opt-out, retention and data policy.
 
-Сжатие, которое уменьшает prompt, но теряет требование или вызывает повторную работу, не является оптимизацией.
+Compression that reduces the prompt but loses a requirement or causes rework is not optimization.
 
-Перед подключением компрессора проверьте не только качество сжатия, но и полный data lifecycle: сохраняется ли оригинал для retrieval, где находятся cache/logs, кто имеет к ним доступ, каковы retention/deletion и at-rest controls, включена ли telemetry по умолчанию и как её отключить. Обратимое сжатие полезно только если локальная копия исходного контента разрешена вашей privacy-политикой.
+Before connecting a compressor, check not only compression quality but the full data lifecycle: whether the original is retained for retrieval, where cache/logs live, who has access to them, what the retention/deletion and at-rest controls are, whether telemetry is enabled by default and how to disable it. Reversible compression is useful only if a local copy of the source content is permitted by your privacy policy.
 
-## 5. OpenCode: конфигурация и инструменты
+## 5. OpenCode: configuration and tools
 
-В некоторых версиях OpenCode могут быть доступны ограничение сохраняемого вывода инструмента и автоматическая компакция контекста. Точные поля, допустимые значения и доступность зависят от версии; в текущей проектной конфигурации они не заданы. Перед использованием проверьте документацию установленной версии и не копируйте поля из чужого конфига без проверки.
+Some OpenCode versions may offer a limit on stored tool output and automatic context compaction. The exact fields, allowed values and availability depend on the version; they are not set in the current project configuration. Before use, check the documentation for the installed version and do not copy fields from someone else's config without verification.
 
-Практический порядок:
+Practical order:
 
-1. Сначала измерить вывод и размер контекста, а не выбирать произвольные лимиты.
-2. Ограничивать вывод так, чтобы не терялись ошибки и диагностические данные.
-3. Настраивать compaction только после того, как понятно, какая история нужна для продолжения.
-4. Проверять, не приводит ли агрессивная компакция к повторному чтению файлов и новым вызовам.
-5. Хранить настройки проекта отдельно от глобальных; не коммитить секреты и личные пути.
+1. First measure output and context size, rather than choosing arbitrary limits.
+2. Limit output so that errors and diagnostic data are not lost.
+3. Configure compaction only after it is clear which history is needed for continuation.
+4. Check whether aggressive compaction causes files to be reread and new calls.
+5. Keep project settings separate from global ones; do not commit secrets and personal paths.
 
-Для обычных задач в этой репозитории включён только нужный документации Context7; Browser MCP отключён по умолчанию, чтобы не передавать его описания инструментов в каждую сессию. Описание выбора и проверки интеграций находится в [`docs/mcp/README.md`](../mcp/README.md).
+For normal tasks, this repository enables only Context7, which the documentation needs; Browser MCP is disabled by default so that its tool descriptions are not passed into every session. The description of choosing and verifying integrations is in [`docs/mcp/README.md`](../mcp/README.md).
 
-## 6. Skills и агенты
+## 6. Skills and agents
 
-Описания доступных skills занимают контекст; полное тело загружается по запросу. Отдельные агенты добавляют вызовы и отчёты. Держите роли узкими, ответы компактными, удаляйте дублирующие процедуры. Форматы и роли описаны в [`skills-and-agents.md`](skills-and-agents.md).
+Descriptions of available skills take up context; the full body is loaded on request. Separate agents add calls and reports. Keep roles narrow, responses compact, and remove duplicating procedures. Formats and roles are described in [`skills-and-agents.md`](skills-and-agents.md).
 
-## 7. Проверка результата
+## 7. Verifying the result
 
-Для повторяемого сравнения используйте один набор задач, критерии pass/fail и метрики полной стоимости, времени и исправлений. Шаблон записи прогона находится в [`docs/agent-engineering/evaluation.md`](../agent-engineering/evaluation.md).
+For a repeatable comparison, use one task set, pass/fail criteria and metrics of full cost, time and fixes. The run record template is in [`docs/agent-engineering/evaluation.md`](../agent-engineering/evaluation.md).
 
-## 8. Чего не делать
+## 8. What not to do
 
-- Не подключать все найденные MCP и плагины одновременно.
-- Не считать длину контекста, популярность инструмента или заявленный процент сжатия доказательством эффективности.
-- Не отправлять приватные данные во внешний сервис без разрешения и понятных условий обработки.
-- Не сжимать код, который нужно точно редактировать.
-- Не менять несколько параметров между baseline и повторным измерением.
-- Не считать экономией сокращение контекста, если оно вызвало ошибки, дополнительные вызовы или больше времени человека.
+- Do not connect every MCP and plugin found at once.
+- Do not treat context length, tool popularity or an advertised compression percentage as proof of efficiency.
+- Do not send private data to an external service without permission and clear handling terms.
+- Do not compress code that needs to be edited precisely.
+- Do not change several parameters between the baseline and the repeated measurement.
+- Do not count context reduction as a saving if it caused errors, extra calls or more human time.

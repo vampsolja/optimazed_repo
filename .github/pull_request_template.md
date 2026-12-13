@@ -1,24 +1,24 @@
-## Что и зачем
+## What and why
 
-Опишите изменение и критерий, по которому его можно принять. Свяжите с задачей или roadmap, если применимо.
+Describe the change and the criterion by which it can be accepted. Link the task or roadmap when applicable.
 
-## Область и риск
+## Scope and risk
 
-- затронутые документы, skills, scripts или конфигурация;
-- безопасность, privacy, лицензии и обратная совместимость;
-- что явно не входит в изменение.
+- affected documents, skills, scripts, or configuration;
+- security, privacy, licensing, and backward compatibility;
+- what is explicitly out of scope.
 
-## Проверки
+## Checks
 
 - [ ] `python3 scripts/check_docs.py`
 - [ ] `python3 -m unittest discover -s tests -p 'test_*.py'`
 
-Укажите фактические команды, результаты и пропущенные проверки с причиной.
+List the actual commands, results, and skipped checks with a reason.
 
-## Измерения
+## Measurements
 
-Приведите воспроизводимые метрики до/после или `н/д`. Размер файлов и символов обозначайте как proxy, а не как сэкономленные токены. Не публикуйте приватные данные, ключи и локальные пути.
+Provide reproducible before/after metrics or `n/a`. Treat file and character counts as a proxy, not as saved tokens. Do not publish private data, keys, or local paths.
 
 ## Rollback
 
-Как откатить изменение и какие данные/состояние нужно восстановить.
+How to revert the change and what data or state must be restored.

@@ -1,13 +1,13 @@
 # FAQ
 
-## Можно ли использовать ассистента для персональных данных
+## Can the assistant be used for personal data
 
-Только после отдельного review: нужно определить цель, срок хранения и круг доступа. По умолчанию персональные данные в запросах запрещены.
+Only after a separate review: define the purpose, retention period, and access scope. By default, personal data in requests is prohibited.
 
-## Кто отвечает за содержание ответа
+## Who is responsible for the answer content
 
-За содержание исходного документа отвечает его владелец. Ассистент лишь цитирует найденный фрагмент, поэтому спорный ответ эскалируется владельцу документа.
+The owner of the source document is responsible for its content. The assistant only quotes the retrieved fragment, so a disputed answer is escalated to the document owner.
 
-## Что делать, если ответ выглядит устаревшим
+## What to do if the answer looks outdated
 
-Проверьте дату версии документа в цитате и сообщите владельцу. До обновления индекса считайте ответ устаревшим и не используйте его для решения.
+Check the document version date in the citation and notify the owner. Until the index is updated, treat the answer as outdated and do not use it for decisions.

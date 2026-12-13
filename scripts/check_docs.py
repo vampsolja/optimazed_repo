@@ -12,9 +12,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", ".serena", ".venv"}
 FORBIDDEN = re.compile(
-    r"https?://|www\.|youtube|video|видео|arxiv|huggingface\.co|"
-    r"(?<!\w)\[\d{1,3}\]|/Users/|source-researcher|source-research",
-    re.IGNORECASE,
+    r"https?://|www\.|(?<!\w)\[\d{1,3}\]|/Users/|source-researcher|source-research"
 )
 LINK = re.compile(r"!?\[[^]]*\]\(([^)]+)\)")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")

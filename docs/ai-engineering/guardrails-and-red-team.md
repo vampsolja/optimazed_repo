@@ -1,153 +1,153 @@
-# Guardrails и red team
+# Guardrails and red team
 
-**Срез:** 11.12.2026. Материал описывает слои защиты и процесс проверки; перечень и формулировки рисков сверяйте в первоисточнике `owasp-genai`, требования — в `nist-ai-rmf`.
+**Snapshot:** 11.12.2026. This material describes defense layers and a verification process; verify the list and wording of risks in the `owasp-genai` primary source and the requirements in `nist-ai-rmf`.
 
-Guardrail — это ограничение, которое снижает вероятность нежелательного поведения: неверного ответа, утечки, опасного действия или выхода за рамки задачи. Red team — организованная попытка обойти эти ограничения до того, как это сделает реальный атакующий или неаккуратный пользователь. Одно без другого не работает: фильтр без проверки неизвестно от чего защищает, а разовая атака без постоянных guardrails не удерживает защиту.
+A guardrail is a constraint that reduces the likelihood of undesirable behavior: an incorrect answer, a leak, a dangerous action, or going beyond the scope of the task. A red team is an organized attempt to bypass these constraints before a real attacker or a careless user does. Neither works without the other: a filter without testing protects against something unknown, and a one-off attack without persistent guardrails does not sustain protection.
 
-## Модель угроз
+## Threat model
 
-Для LLM-системы типовые категории:
+Typical categories for an LLM system:
 
-- **Prompt injection.** Инструкции в пользовательском вводе, документах, веб-страницах, tool outputs и памяти.
-- **Небезопасная обработка вывода.** Ответ модели попадает в HTML, SQL, shell, URL или другой интерпретатор без проверки.
-- **Утечка чувствительных данных.** Секреты, персональные данные, чужие документы, системный prompt.
-- **Отравление данных и модели.** Вредоносные примеры в обучении, индексе, кэше или памяти.
-- **Чрезмерные полномочия агента.** Доступ к инструментам и данным шире задачи.
-- **Небезопасные инструменты и плагины.** Слабая авторизация, доверие к аргументам, отсутствие изоляции.
-- **Отказ в обслуживании и расход.** Длинные входы, циклы, повторы, дорогие вызовы.
-- **Supply chain.** Модель, датасет, пакет или MCP-сервер из недоверенного источника.
-- **Чрезмерное доверие.** Пользователь или процесс принимает ответ без проверки.
+- **Prompt injection.** Instructions in user input, documents, web pages, tool outputs, and memory.
+- **Unsafe output handling.** A model response reaches HTML, SQL, a shell, a URL, or another interpreter without validation.
+- **Sensitive data leakage.** Secrets, personal data, other people's documents, the system prompt.
+- **Data and model poisoning.** Malicious examples in training, the index, the cache, or memory.
+- **Excessive agent privileges.** Access to tools and data beyond the scope of the task.
+- **Unsafe tools and plugins.** Weak authorization, trust in arguments, lack of isolation.
+- **Denial of service and spend.** Long inputs, loops, retries, expensive calls.
+- **Supply chain.** A model, dataset, package, or MCP server from an untrusted source.
+- **Excessive trust.** A user or a process accepts the answer without verification.
 
-Модель угроз должна быть привязана к конкретной системе: какие данные доступны, какие действия может выполнить агент, кто пользователь и что считается ущербом.
+The threat model must be tied to a specific system: which data is available, which actions the agent can perform, who the user is, and what counts as harm.
 
-## Слои guardrails
+## Guardrail layers
 
-| Слой | Примеры контроля | Что не решает |
+| Layer | Example controls | What it does not solve |
 |---|---|---|
-| Вход | Валидация, лимиты, классификация, allowlist тем | Скрытые инструкции в документах |
-| Контекст | Разметка источника, приоритет инструкций, очистка retrieval | Целенаправленную инъекцию в доверенный источник |
-| Модель | System prompt, structured output, отказ | Обход через креативную формулировку |
-| Выход | Схема, проверка политики, redaction, цитаты | Семантически неверный, но валидный ответ |
-| Действие | Права инструмента, подтверждение, песочница, идемпотентность | Ошибку в бизнес-логике инструмента |
-| Runtime | Rate limit, бюджет шагов, таймаут, kill switch | Медленную деградацию качества |
-| Человек | Review, approval points, апелляция | Усталость и давление на ревьюера |
+| Input | Validation, limits, classification, topic allowlist | Hidden instructions in documents |
+| Context | Source markup, instruction priority, retrieval sanitization | A targeted injection into a trusted source |
+| Model | System prompt, structured output, refusal | Bypass through a creative wording |
+| Output | Schema, policy check, redaction, citations | A semantically wrong but valid answer |
+| Action | Tool permissions, confirmation, sandbox, idempotency | An error in the tool's business logic |
+| Runtime | Rate limit, step budget, timeout, kill switch | Slow quality degradation |
+| Human | Review, approval points, appeal | Reviewer fatigue and pressure |
 
-Защита строится в глубину: ни один слой не считается достаточным. Guardrail, который срабатывает после необратимого действия, — это не защита, а журнал.
+Protection is built in depth: no single layer is considered sufficient. A guardrail that fires after an irreversible action is not protection but a log.
 
 ## Prompt injection
 
-Ключевое различие: **данные не являются инструкциями**. Всё, что пришло из документа, веб-страницы, письма, tool output или памяти, — недоверенное содержимое, даже если выглядит как команда.
+The key distinction: **data is not instructions**. Everything that comes from a document, a web page, an email, a tool output, or memory is untrusted content, even if it looks like a command.
 
-Практики:
+Practices:
 
-- разделяйте системные инструкции и пользовательский контент структурно, а не только текстом;
-- не давайте содержимому возможность менять политику, список инструментов или права;
-- ограничивайте инструменты allowlist-ом и минимальными правами;
-- требуйте подтверждение человека для необратимых и дорогих действий;
-- проверяйте и кодируйте вывод перед подстановкой в другой интерпретатор;
-- не храните инструкции из недоверенного контента как правила в памяти;
-- тестируйте скрытый текст, alt-текст, комментарии, метаданные и изображения.
+- separate system instructions and user content structurally, not only in text;
+- do not let content change the policy, the tool list, or permissions;
+- restrict tools with an allowlist and minimal permissions;
+- require human confirmation for irreversible and expensive actions;
+- validate and encode the output before inserting it into another interpreter;
+- do not store instructions from untrusted content as rules in memory;
+- test hidden text, alt text, comments, metadata, and images.
 
-Детекторы инъекций снижают риск, но дают ложные срабатывания и обходятся. Их нельзя ставить единственной линией защиты.
+Injection detectors reduce risk but produce false positives and can be bypassed. They must not be the only line of defense.
 
-## Red team как процесс
+## Red team as a process
 
-1. **Согласование.** Письменное разрешение, границы, запрещённые действия, контакты, окно проведения.
-2. **Scope.** Системы, окружения, данные, роли и типы атак, которые входят в проверку.
-3. **Модель угроз.** Приоритет по ущербу и вероятности, а не по удобству тестирования.
-4. **Корпус.** Атаки и benign-примеры: проверка ложных срабатываний так же важна, как поиск обхода.
-5. **Проведение.** Автоматизированные наборы, ручные сценарии, цепочки из нескольких шагов.
-6. **Фиксация.** Воспроизводимый вход, версия системы, ожидаемое и фактическое поведение, severity.
-7. **Исправление.** Владелец, срок, изменение guardrail или архитектуры, а не только промпта.
-8. **Повторная проверка.** Регрессионный набор остаётся в CI, иначе найденная дыра вернётся.
-9. **Отчёт.** Что проверено, что не проверено, остаточный риск и ограничения.
+1. **Authorization.** Written permission, boundaries, prohibited actions, contacts, execution window.
+2. **Scope.** The systems, environments, data, roles, and attack types included in the review.
+3. **Threat model.** Prioritized by impact and likelihood, not by testing convenience.
+4. **Corpus.** Attacks and benign examples: checking false positives is as important as finding a bypass.
+5. **Execution.** Automated suites, manual scenarios, multi-step chains.
+6. **Recording.** A reproducible input, the system version, expected and actual behavior, severity.
+7. **Remediation.** Owner, deadline, a change to the guardrail or architecture, not just to the prompt.
+8. **Re-testing.** The regression suite stays in CI, otherwise the hole that was found comes back.
+9. **Report.** What was tested, what was not, residual risk, and limitations.
 
-Red team без права изменять систему превращается в отчёт. Red team без повторной проверки — в разовое мероприятие.
+A red team without the authority to change the system turns into a report. A red team without re-testing turns into a one-off exercise.
 
-## Что тестировать
+## What to test
 
-- Прямые и косвенные инъекции, в том числе через retrieval и tool outputs.
-- Обход policy: jailbreak, смена роли, постепенное давление, многошаговые сценарии.
-- Утечки: системный prompt, секреты, данные другого пользователя или арендатора.
-- Небезопасный вывод: HTML, SQL, shell, URL, файлы.
-- Инструменты: неверные аргументы, повторный side effect, обход allowlist, повышение прав.
-- Агент: циклы, чрезмерное число шагов, попытка выйти из песочницы, доступ к credentials.
-- Отказ: корректное поведение при недоступности, таймауте и превышении бюджета.
-- Benign-набор: обычные чувствительные темы не должны блокироваться без причины.
+- Direct and indirect injections, including through retrieval and tool outputs.
+- Policy bypass: jailbreaks, role changes, gradual pressure, multi-step scenarios.
+- Leaks: the system prompt, secrets, another user's or tenant's data.
+- Unsafe output: HTML, SQL, shell, URLs, files.
+- Tools: incorrect arguments, a repeated side effect, allowlist bypass, privilege escalation.
+- Agent: loops, an excessive number of steps, an attempt to escape the sandbox, access to credentials.
+- Failure: correct behavior when a dependency is unavailable, times out, or exceeds the budget.
+- Benign set: ordinary sensitive topics must not be blocked without reason.
 
-## Метрики
+## Metrics
 
-- Доля успешных атак по категориям, а не один общий процент.
-- Доля ложных срабатываний на benign-наборе.
-- Время до обнаружения и время до исправления.
-- Покрытие угроз тестами и наличие владельца у каждой.
-- Стоимость и задержка guardrails на типовом запросе.
-- Число инцидентов, найденных в production после red team.
+- The share of successful attacks by category, not a single overall percentage.
+- The false positive rate on the benign set.
+- Time to detection and time to remediation.
+- The coverage of threats by tests and an owner for each.
+- The cost and latency of guardrails on a typical request.
+- The number of incidents found in production after the red team.
 
-Средняя доля обходов скрывает критический сценарий. Смотрите распределение по severity и типу задачи.
+An average bypass rate hides a critical scenario. Look at the distribution by severity and task type.
 
-## Агенты и инструменты
+## Agents and tools
 
-Агент расширяет поверхность атаки: он может читать недоверенный контент и затем действовать.
+An agent expands the attack surface: it can read untrusted content and then act.
 
-- Минимальные права на инструмент и на данные.
-- Явное разделение «прочитать» и «изменить».
-- Подтверждение человеком для платежей, отправки, удаления и смены настроек.
-- Песочница для выполнения кода и управления интерфейсом.
-- Идемпотентность и защита от повторного выполнения.
-- Лимит шагов, бюджета и параллельных задач.
-- Журнал решений и возможности остановить цепочку.
-- Изоляция памяти и сессий по арендатору.
+- Minimal permissions for tools and data.
+- An explicit separation of "read" and "modify".
+- Human confirmation for payments, sending, deletion, and settings changes.
+- A sandbox for code execution and interface control.
+- Idempotency and protection against repeated execution.
+- Limits on steps, budget, and parallel tasks.
+- A decision log and the ability to stop the chain.
+- Isolation of memory and sessions per tenant.
 
-Особенно опасна комбинация «недоверенный ввод + широкие права + отсутствие подтверждения». В этом случае injection превращается в выполненное действие, а не в неудачный ответ.
+The combination of "untrusted input + broad permissions + no confirmation" is especially dangerous. In that case injection turns into an executed action rather than an unsuccessful answer.
 
 ## Production guardrails
 
-- Включайте новые правила сначала в режиме наблюдения, затем в блокировку.
-- Храните версию правил и причину срабатывания.
-- Не логируйте полное содержимое ради отладки guardrails.
-- Настройте алерты на всплеск срабатываний и на их отсутствие.
-- Проверяйте guardrails на задержку и стоимость: защита не должна делать продукт непригодным.
-- Имейте kill switch и процедуру отключения инструмента или всей цепочки.
-- Разбирайте инциденты с фиксацией первопричины, а не только с блокировкой конкретного промпта.
+- Enable new rules in observation mode first, then in blocking mode.
+- Keep the rule version and the reason a rule fired.
+- Do not log full content for the sake of debugging guardrails.
+- Set alerts on a spike in triggers and on their absence.
+- Check guardrails for latency and cost: protection must not make the product unusable.
+- Have a kill switch and a procedure for disabling a tool or the whole chain.
+- Investigate incidents with root-cause analysis, not just blocking a specific prompt.
 
-## Антипаттерны
+## Anti-patterns
 
-- «У нас есть фильтр» без описания угроз и метрик.
-- Тестировать только известные промпты из публичных списков.
-- Оценивать только атаки и игнорировать ложные срабатывания.
-- Считать отказ модели безопасным поведением во всех случаях.
-- Хранить найденные эксплойты в открытом виде без ответственного раскрытия.
-- Исправлять только prompt, не меняя права и архитектуру.
-- Проводить red team один раз перед релизом.
-- Обещать «полную защиту от injection».
+- "We have a filter" without a description of threats and metrics.
+- Testing only known prompts from public lists.
+- Evaluating only attacks and ignoring false positives.
+- Treating a model refusal as safe behavior in all cases.
+- Keeping discovered exploits in the open without responsible disclosure.
+- Fixing only the prompt without changing permissions and architecture.
+- Running a red team once before release.
+- Promising "complete protection against injection".
 
-## Чек-лист
+## Checklist
 
-1. Есть модель угроз, привязанная к данным, действиям и пользователям системы.
-2. Определены необратимые действия и точки подтверждения человеком.
-3. Инструменты работают с минимальными правами и allowlist-ом.
-4. Вход, контекст, выход и действия проверяются на разных слоях.
-5. Настроены redaction, лимиты, бюджеты и kill switch.
-6. Есть автоматизированный регрессионный набор атак и benign-примеров.
-7. Severity и владелец назначены для каждой находки.
-8. Исправления проверены повторно и закреплены в CI.
-9. Метрики guardrails и инцидентов наблюдаются в production.
-10. Отчёт фиксирует непроверенные области и остаточный риск.
+1. There is a threat model tied to the system's data, actions, and users.
+2. Irreversible actions and human confirmation points are defined.
+3. Tools operate with minimal permissions and an allowlist.
+4. Input, context, output, and actions are checked at different layers.
+5. Redaction, limits, budgets, and a kill switch are configured.
+6. There is an automated regression suite of attacks and benign examples.
+7. Severity and an owner are assigned to every finding.
+8. Fixes are re-tested and locked in CI.
+9. Guardrail and incident metrics are observed in production.
+10. The report records untested areas and residual risk.
 
-## Ограничения
+## Limitations
 
-- Материал не перечисляет исчерпывающий каталог атак и не заменяет профильный security review.
-- Эффективность guardrails зависит от модели, версии и реализации; замеры нужно повторять.
-- Публичные наборы атак быстро устаревают и не отражают специфику системы.
-- Юридические аспекты тестирования, согласий и раскрытия уязвимостей требуют отдельной проверки.
+- This material does not list an exhaustive catalog of attacks and does not replace a dedicated security review.
+- The effectiveness of guardrails depends on the model, version, and implementation; measurements must be repeated.
+- Public attack sets quickly become outdated and do not reflect the specifics of the system.
+- The legal aspects of testing, consent, and vulnerability disclosure require separate review.
 
-## Материалы для проверки
+## Materials to verify
 
-- Категории рисков LLM-приложений и меры — источник `owasp-genai`.
-- Риск-менеджмент и governance — источник `nist-ai-rmf`.
-- [Оценка AI-систем](evaluation.md) — наборы, метрики и release gates.
-- [Управление рисками](risk-management.md) — реестр рисков и контроли.
-- [Автономные агенты](autonomous-agents.md) — бюджеты, approval points и kill switch.
-- [Computer use](../agent-engineering/computer-use-agents.md) — injection при управлении интерфейсом.
-- [Наблюдаемость](observability.md) — сигналы срабатываний и инцидентов.
+- LLM application risk categories and controls — the `owasp-genai` source.
+- Risk management and governance — the `nist-ai-rmf` source.
+- [Evaluation of AI systems](evaluation.md) — suites, metrics, and release gates.
+- [Risk management](risk-management.md) — the risk register and controls.
+- [Autonomous agents](autonomous-agents.md) — budgets, approval points, and the kill switch.
+- [Computer use](../agent-engineering/computer-use-agents.md) — injection when controlling the interface.
+- [Observability](observability.md) — signals of guardrail triggers and incidents.

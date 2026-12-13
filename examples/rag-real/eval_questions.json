@@ -1,72 +1,72 @@
 [
   {
     "id": "rag-ingestion",
-    "question": "Что проверять при ingestion и обновлении retrieval-корпуса?",
+    "question": "What should be checked in data sources and ingestion?",
     "expected_sources": ["rag-systems.md"]
   },
   {
     "id": "rag-baseline",
-    "question": "Как сравнить lexical, vector и hybrid retrieval?",
+    "question": "How should lexical, vector, and hybrid retrieval be compared?",
     "expected_sources": ["rag-systems.md"]
   },
   {
     "id": "rag-injection",
-    "question": "Как защититься от prompt injection в найденных документах?",
+    "question": "How can prompt injection in retrieved documents be prevented?",
     "expected_sources": ["rag-systems.md", "guardrails-and-red-team.md"]
   },
   {
     "id": "rag-readiness",
-    "question": "Когда RAG-система готова к ограниченному запуску?",
+    "question": "What is the readiness criterion for a RAG system?",
     "expected_sources": ["rag-systems.md"]
   },
   {
     "id": "observability-signals",
-    "question": "Какие сигналы наблюдаемости используют для AI-систем?",
+    "question": "Which three signals and a fourth are used in observability?",
     "expected_sources": ["observability.md"]
   },
   {
     "id": "observability-spans",
-    "question": "Как устроена иерархия span-ов для запроса к модели?",
+    "question": "How is the span model organized for a model request?",
     "expected_sources": ["observability.md"]
   },
   {
     "id": "observability-cost",
-    "question": "Как контролировать стоимость и кардинальность телеметрии?",
+    "question": "How can telemetry cost and cardinality be controlled?",
     "expected_sources": ["observability.md"]
   },
   {
     "id": "eval-dataset",
-    "question": "Как построить набор eval и отделить holdout?",
+    "question": "How should the eval set be built and the holdout separated?",
     "expected_sources": ["evaluation.md"]
   },
   {
     "id": "eval-metrics",
-    "question": "Какие метрики выбрать для классификации и извлечения информации?",
+    "question": "Which metrics should be chosen by system type?",
     "expected_sources": ["evaluation.md"]
   },
   {
     "id": "red-team-process",
-    "question": "Как проводить red team и фиксировать найденные обходы?",
+    "question": "How should a red team be run as a process?",
     "expected_sources": ["guardrails-and-red-team.md"]
   },
   {
     "id": "guardrail-tools",
-    "question": "Что тестировать у агента с инструментами и allowlist?",
+    "question": "What should be tested in agents and tools?",
     "expected_sources": ["guardrails-and-red-team.md"]
   },
   {
     "id": "data-leakage",
-    "question": "Как разделять данные и не допускать утечек между train и test?",
+    "question": "How should data splits and leaks be handled?",
     "expected_sources": ["data-governance.md"]
   },
   {
     "id": "data-reproducibility",
-    "question": "Какие метаданные хранить для воспроизводимости данных?",
+    "question": "How can data reproducibility and changes be ensured?",
     "expected_sources": ["data-governance.md"]
   },
   {
     "id": "data-minimization",
-    "question": "Как минимизировать персональные данные при подготовке набора?",
+    "question": "How should data minimization and security be handled?",
     "expected_sources": ["data-governance.md"]
   }
 ]

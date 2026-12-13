@@ -1,124 +1,124 @@
-# Long context и память агента
+# Long context and agent memory
 
-**Срез:** 11.12.2026. Материал разделяет окно контекста, рабочую контекстную сборку и долговременную память; конкретные лимиты моделей и флаги рантаймов сверяйте в первоисточниках `vllm`, `huggingface-transformers`.
+**Snapshot:** 11.12.2026. This material separates the context window, the working context assembly and long-term memory; verify concrete model limits and runtime flags in the primary sources `vllm`, `huggingface-transformers`.
 
-«Большое окно контекста» не равно «память» и не отменяет retrieval. Это три разных механизма с разной стоимостью, разными отказами и разными правилами хранения.
+A "large context window" is not the same as "memory" and does not make retrieval unnecessary. These are three different mechanisms with different costs, different failure modes and different retention rules.
 
-## Три разных понятия
+## Three different concepts
 
-| Понятие | Что это | Что определяет |
+| Concept | What it is | What it determines |
 |---|---|---|
-| Окно контекста | Максимум токенов, которые модель принимает за один вызов | Жёсткий лимит провайдера или модели |
-| Рабочий контекст | То, что вы реально отправляете: инструкции, история, документы, результаты инструментов | Качество ответа, стоимость и задержка |
-| Память | Сохраняемые между сессиями факты, решения и предпочтения | Поведение во времени, приватность и актуальность |
+| Context window | Maximum number of tokens the model accepts per call | Hard limit of the provider or model |
+| Working context | What you actually send: instructions, history, documents, tool results | Response quality, cost and latency |
+| Memory | Facts, decisions and preferences persisted across sessions | Behavior over time, privacy and freshness |
 
-Максимальное окно — это потолок, а не рабочий режим. Отправка всего, что влезает, обычно ухудшает ответ и повышает расход.
+The maximum window is a ceiling, not an operating mode. Sending everything that fits usually worsens the response and increases spend.
 
-## Эффективный контекст
+## Effective context
 
-Качество зависит от длины и расположения информации, а не только от лимита:
+Quality depends on the length and position of information, not just on the limit:
 
-- информация в середине длинного контекста может использоваться хуже, чем в начале и конце;
-- несколько похожих фрагментов конкурируют и провоцируют путаницу источников;
-- длинная история с противоречиями не даёт модели понять, какое утверждение актуально;
-- «тест с иголкой» проверяет поиск факта, но не рассуждение по нескольким документам.
+- information in the middle of a long context may be used worse than at the beginning and end;
+- several similar fragments compete and cause source confusion;
+- a long history with contradictions prevents the model from understanding which claim is current;
+- a "needle test" checks fact retrieval but not reasoning across multiple documents.
 
-Измеряйте качество на задаче при разных длинах и разном порядке фрагментов. Если деградация начинается раньше лимита, рабочий бюджет должен быть меньше лимита.
+Measure quality on the task at different lengths and different fragment orders. If degradation starts before the limit, the working budget must be below the limit.
 
-## Стоимость и задержка
+## Cost and latency
 
-- Стоимость растёт с числом входных токенов; длинный контекст на каждом шаге умножает расход.
-- Время до первого токена зависит от объёма префикса; потоковая выдача не отменяет эту задержку.
-- Serving-движки применяют paged KV cache и переиспользование префикса, но выигрыш зависит от совпадения начала запроса.
-- Кэш не бесплатен: он занимает память и требует политики вытеснения.
-- Повторная отправка одной и той же истории каждый шаг — типичный источник лишнего расхода.
+- Cost grows with the number of input tokens; a long context at every step multiplies the spend.
+- Time to first token depends on the prefix volume; streaming output does not eliminate this latency.
+- Serving engines use a paged KV cache and prefix reuse, but the gain depends on the request prefix matching.
+- A cache is not free: it takes memory and requires an eviction policy.
+- Re-sending the same history at every step is a typical source of excess spend.
 
-Считайте полный расход задачи, а не стоимость одного вызова.
+Count the full cost of the task, not the cost of a single call.
 
-## Виды памяти
+## Types of memory
 
-- **Рабочая.** Текущая задача: цель, ограничения, открытые вопросы. Живёт в пределах сессии.
-- **Эпизодическая.** Что происходило раньше: решения, результаты, ошибки. Нужна для преемственности.
-- **Семантическая.** Устойчивые факты о пользователе, проекте или домене.
-- **Процедурная.** Как выполнять задачу: правила, skills, чек-листы.
+- **Working.** The current task: goal, constraints, open questions. Lives within a session.
+- **Episodic.** What happened before: decisions, results, errors. Needed for continuity.
+- **Semantic.** Stable facts about the user, project or domain.
+- **Procedural.** How to perform a task: rules, skills, checklists.
 
-Смешивание типов в одном хранилище приводит к тому, что временная гипотеза живёт как факт, а правило конкурирует с наблюдением.
+Mixing types in one store leads to a temporary hypothesis living on as a fact and a rule competing with an observation.
 
-## Политика записи
+## Write policy
 
-- Записывайте только то, что имеет срок жизни и владельца.
-- Отделяйте подтверждённые факты от предположений модели.
-- Храните источник и дату: без них память нельзя проверить или удалить точечно.
-- Не сохраняйте секреты, токены и лишние персональные данные.
-- Определите согласие и способ отзыва для пользовательских предпочтений.
-- Разрешайте конфликты явно: новое значение вытесняет старое, а не сосуществует с ним.
-- Задайте TTL и процедуру удаления; удаление должно доходить до индексов и кэшей.
+- Write only what has a lifetime and an owner.
+- Separate confirmed facts from model assumptions.
+- Store the source and date: without them, memory cannot be verified or deleted precisely.
+- Do not store secrets, tokens or unnecessary personal data.
+- Define consent and a revocation method for user preferences.
+- Resolve conflicts explicitly: a new value supersedes the old one instead of coexisting with it.
+- Set a TTL and a deletion procedure; deletion must reach indexes and caches.
 
-Память, записанная «на всякий случай», превращается в риск утечки и в источник устаревших ответов.
+Memory written "just in case" becomes a leak risk and a source of outdated answers.
 
-## Чтение и сборка контекста
+## Reading and context assembly
 
-1. Определите бюджет токенов на шаг и зарезервируйте место под ответ.
-2. Отберите кандидатов по релевантности, свежести и важности.
-3. Удалите дубликаты и устаревшие версии.
-4. Упорядочьте: инструкции, затем ключевые факты, затем детали.
-5. Помечайте источник и дату у каждого фрагмента.
-6. При нехватке места сокращайте детали, а не ограничения и решения.
+1. Define a token budget per step and reserve room for the response.
+2. Select candidates by relevance, freshness and importance.
+3. Remove duplicates and outdated versions.
+4. Order them: instructions first, then key facts, then details.
+5. Label the source and date on each fragment.
+6. When space is short, cut details, not constraints and decisions.
 
-Смешивать память пользователя и общий корпус в одном ранжировании опасно: личная заметка может вытеснить обязательную инструкцию.
+Mixing user memory and a general corpus in one ranking is dangerous: a personal note can displace a mandatory instruction.
 
-## Сжатие и сводки
+## Compression and summaries
 
-- Сводка теряет детали; сохраняйте исходные ссылки на артефакты.
-- Фиксируйте решения, ограничения, открытые вопросы и причины отказа.
-- Не сжимайте safety-инструкции и юридические ограничения.
-- Проверяйте, что после сжатия задача всё ещё решается.
-- Храните версию сводки и момент, когда она сделана.
+- A summary loses details; keep original links to artifacts.
+- Record decisions, constraints, open questions and reasons for rejection.
+- Do not compress safety instructions and legal constraints.
+- Verify that the task is still solvable after compression.
+- Store the summary version and the moment it was made.
 
-Сводка — производный артефакт. Если она противоречит источнику, доверять нужно источнику.
+A summary is a derived artifact. If it contradicts the source, the source must be trusted.
 
 ## Eval
 
-- Многошаговые сценарии: сохраняется ли решение через 10–20 ходов.
-- Противоречия: замечает ли агент, что новые данные отменяют старые.
-- Устаревание: использует ли он просроченный факт.
-- Изоляция: не видит ли память другого пользователя или арендатора.
-- Устойчивость к отравлению: может ли вредоносный фрагмент закрепиться в памяти.
-- Стоимость на ход и число токенов при росте истории.
-- Удаление: исчезает ли факт из ответов после удаления.
+- Multi-step scenarios: whether a decision survives 10–20 turns.
+- Contradictions: whether the agent notices that new data supersedes old data.
+- Staleness: whether it uses an expired fact.
+- Isolation: whether it sees another user's or tenant's memory.
+- Poisoning resistance: whether a malicious fragment can become established in memory.
+- Cost per turn and number of tokens as history grows.
+- Deletion: whether a fact disappears from answers after deletion.
 
-Средняя точность по коротким диалогам не показывает проблем длинной сессии.
+Average accuracy on short dialogues does not reveal the problems of a long session.
 
-## Безопасность памяти
+## Memory security
 
-- Считайте всё, что попало в память, потенциально недоверенным.
-- Не позволяйте инструкциям из документов или веб-страниц записываться как правила.
-- Изолируйте память по арендатору и пользователю.
-- Ограничивайте, какие поля память может писать автоматически.
-- Логируйте изменения памяти и их источник.
-- Проверяйте, что удаление и отзыв согласия действительно исполняются.
+- Treat everything that enters memory as potentially untrusted.
+- Do not allow instructions from documents or web pages to be written as rules.
+- Isolate memory by tenant and user.
+- Restrict which fields memory may write automatically.
+- Log memory changes and their source.
+- Verify that deletion and consent revocation are actually enforced.
 
-Отравленная память действует дольше одной сессии и может влиять на решения, которые пользователь не связывает с исходным источником.
+Poisoned memory acts for longer than one session and can influence decisions that the user does not associate with the original source.
 
-## Операционные вопросы
+## Operational questions
 
-- Схема хранения и версия формата; миграция при изменении.
-- Квоты на размер памяти и число записей.
-- Политика ретенции и удаления по требованию.
-- Наблюдаемость: попадания в память, конфликты, устаревшие записи.
-- Владелец хранилища и порядок разбора инцидентов.
+- Storage schema and format version; migration on change.
+- Quotas on memory size and number of records.
+- Retention policy and deletion on request.
+- Observability: memory hits, conflicts, outdated records.
+- Owner of the store and the incident analysis procedure.
 
-## Ограничения
+## Limitations
 
-- Материал не задаёт конкретных лимитов: они зависят от модели и провайдера.
-- Нет рекомендаций по конкретным векторным базам; выбор хранилища — отдельное решение.
-- Поведение кэша и префиксного переиспользования зависит от рантайма и версии.
-- Юридические требования к хранению пользовательских данных требуют отдельной проверки.
+- This material does not set concrete limits: they depend on the model and provider.
+- There are no recommendations for specific vector databases; choosing a store is a separate decision.
+- Cache and prefix-reuse behavior depends on the runtime and version.
+- Legal requirements for storing user data require separate review.
 
-## Материалы для проверки
+## Materials for verification
 
-- Serving, KV cache и переиспользование префикса — источник `vllm`.
-- Модели, токенизаторы и ограничения контекста — источник `huggingface-transformers`.
-- [RAG и retrieval](../ai-engineering/rag-systems.md) — поиск по внешнему корпусу.
-- [Prompting и контекст](../ai-engineering/prompting-and-context.md) — сборка рабочего контекста.
-- [Privacy и AI-инциденты](../ai-engineering/privacy-and-incidents.md) — хранение, удаление и реагирование.
+- Serving, KV cache and prefix reuse — source `vllm`.
+- Models, tokenizers and context limits — source `huggingface-transformers`.
+- [RAG and retrieval](../ai-engineering/rag-systems.md) — search over an external corpus.
+- [Prompting and context](../ai-engineering/prompting-and-context.md) — assembling the working context.
+- [Privacy and AI incidents](../ai-engineering/privacy-and-incidents.md) — storage, deletion and response.

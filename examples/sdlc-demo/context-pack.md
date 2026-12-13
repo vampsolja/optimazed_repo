@@ -1,4 +1,4 @@
-# Context pack: Проверка длины входного значения
+# Context pack: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -6,19 +6,19 @@
 
 ## Task
 
-Серверная проверка длины имени пользователя в API: 1–80 Unicode code points, код ошибки `invalid_name_length`.
+Server-side validation of the user name length in the API: 1–80 Unicode code points, error code `invalid_name_length`.
 
 ## Relevant context
 
 - `task-contract.md`, `design.md`, `risk-register.md`, `eval-plan.md`.
-- Внешние источники не используются; пример синтетический.
+- No external sources are used; the example is synthetic.
 
 ## Constraints
 
-- Проверка на сервере, не только на клиенте.
-- Длина в Unicode code points.
-- Значение не логируется.
-- Не менять формат хранения.
+- Validation on the server, not only on the client.
+- Length in Unicode code points.
+- The value is not logged.
+- Do not change the storage format.
 
 ## Commands
 
@@ -26,10 +26,10 @@
 
 ## Out of scope
 
-- Реализация production API.
-- Оценка качества имени.
-- Миграция данных.
+- Implementing the production API.
+- Evaluating name quality.
+- Data migration.
 
 ## Refresh triggers
 
-- Изменение semantics длины, API-контракта или политики логирования.
+- A change to length semantics, the API contract, or the logging policy.

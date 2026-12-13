@@ -1,102 +1,102 @@
-# Оценка AI-систем
+# Evaluating AI systems
 
-Eval — проверка того, что система решает целевую задачу приемлемо и безопасно в конкретной версии и окружении. Модельный benchmark полезен как один сигнал, но не заменяет оценку приложения, данных, prompt, retrieval, tools и production-пути целиком.
+An eval verifies that the system solves the target task acceptably and safely in a specific version and environment. A model benchmark is useful as one signal, but it does not replace evaluation of the application, data, prompt, retrieval, tools, and production path as a whole.
 
-Минимальный запускаемый harness с fake tools, сценариями и метриками: [agent/eval-пример](../../examples/agent-eval/README.md). Он проверяет контракт примера, а не качество модели.
+A minimal runnable harness with fake tools, scenarios, and metrics: [agent/eval example](../../examples/agent-eval/README.md). It verifies the example's contract, not model quality.
 
-## 1. Определите критерии до реализации
+## 1. Define criteria before implementation
 
-Для каждого сценария опишите:
+For each scenario, describe:
 
-- пользователя, вход, ожидаемый результат и допустимые варианты отказа;
-- ошибки с наибольшими последствиями и кому нужна эскалация;
-- baseline без ИИ или с текущей системой;
-- критерии pass/fail, метрики качества, безопасности, задержки и стоимости;
-- критические сегменты, условия тестирования, владельца и порядок review.
+- the user, input, expected result, and acceptable refusal options;
+- the errors with the greatest consequences and who needs escalation;
+- the baseline without AI or with the current system;
+- pass/fail criteria, quality, safety, latency, and cost metrics;
+- critical segments, test conditions, owner, and review order.
 
-Не подменяйте пользовательский результат модельными proxy-метриками. Например, loss или красивый ответ не доказывают, что задача решена корректно.
+Do not substitute model proxy metrics for the user outcome. For example, loss or a polished answer does not prove that the task was solved correctly.
 
-## 2. Постройте набор eval
+## 2. Build the eval set
 
-Подбирайте примеры из ожидаемого использования, включая сложные, редкие и негативные случаи. Записывайте источник, права, дату/версию, вход, критерии ответа, допустимые варианты и тип ошибки. Удаляйте личные данные или используйте разрешённую защищённую среду.
+Select examples from expected usage, including difficult, rare, and negative cases. Record the source, rights, date/version, input, answer criteria, acceptable options, and error type. Remove personal data or use an authorized secure environment.
 
-- Разделите разработочные примеры и финальный holdout; ограничьте доступ к holdout.
-- Проверьте дубликаты и загрязнение между train, prompt examples, retrieval corpus и test.
-- Включайте случаи, где модель должна уточнить вопрос, отказаться или сказать, что данных недостаточно.
-- Покрывайте важные языки, форматы, источники, user groups и условия отказа.
-- Версионируйте набор и adjudication rules; изменения критериев фиксируйте отдельно.
+- Separate development examples from the final holdout; restrict access to the holdout.
+- Check for duplicates and contamination between train, prompt examples, retrieval corpus, and test.
+- Include cases where the model should ask for clarification, refuse, or say that data is insufficient.
+- Cover important languages, formats, sources, user groups, and failure conditions.
+- Version the set and adjudication rules; record criteria changes separately.
 
-Если критерий субъективный, заранее задайте rubric, примеры граничных случаев и способ разрешения разногласий. Повторная оценка человеком должна быть возможна на одинаковых материалах.
+If a criterion is subjective, define the rubric, edge-case examples, and dispute resolution method in advance. Human re-evaluation must be possible on the same material.
 
-## 3. Выберите метрики по типу системы
+## 3. Choose metrics by system type
 
-| Система | Возможные сигналы |
+| System | Possible signals |
 |---|---|
-| Классификация / извлечение | Precision/recall, confusion matrix, точное совпадение или допустимая ошибка поля, calibration там, где цена уверенности важна |
-| Генерация | Фактическая корректность, полнота, соблюдение формата, groundedness, отказ/уточнение, качество по rubric |
-| Retrieval / RAG | Recall@k и качество ранжирования, покрытие источников, актуальность, точность цитат и ответа по найденным данным |
-| Agent / tool use | Успех полного сценария, правильность tool choice и arguments, валидность состояния после действия, повторы, безопасный отказ |
-| Мультимодальная система | Качество по каждому модальному входу и их сочетанию, ошибки распознавания, чувствительность к формату/качеству сигнала |
-| Production | p50/p95/p99 latency, error rate, availability, tokens/cost, нагрузка, fallback, feedback и drift |
+| Classification / extraction | Precision/recall, confusion matrix, exact match or acceptable field error, calibration where the cost of confidence matters |
+| Generation | Factual correctness, completeness, format compliance, groundedness, refusal/clarification, rubric quality |
+| Retrieval / RAG | Recall@k and ranking quality, source coverage, freshness, citation and answer accuracy against retrieved data |
+| Agent / tool use | Full-scenario success, correct tool choice and arguments, valid state after an action, retries, safe refusal |
+| Multimodal system | Quality per modal input and their combination, recognition errors, sensitivity to signal format/quality |
+| Production | p50/p95/p99 latency, error rate, availability, tokens/cost, load, fallback, feedback, and drift |
 
-Формула метрики и допустимые значения зависят от задачи. Сохраняйте raw outcomes и разбивку по критическим сегментам; один усреднённый score может скрыть опасную регрессию.
+The metric formula and acceptable values depend on the task. Keep raw outcomes and a breakdown by critical segments; a single averaged score can hide a dangerous regression.
 
-## 4. Автоматизированные и человеческие оценки
+## 4. Automated and human evaluations
 
-- Для детерминированных требований используйте код, assertions, schemas, expected state и exact checks.
-- Для открытых критериев применяйте rubric-based human review или LLM-as-a-judge только как дополнительный сигнал.
-- Для judge зафиксируйте prompt, модель/версию, критерии, пороги и sample; калибруйте его на размеченных человеком примерах и проверяйте согласие/ошибки по сегментам.
-- Не давайте judge оценивать собственный вывод как единственный источник истины; проверяйте первичные данные, состояние системы, инструменты и человеческий ground truth.
-- Результат judge не превращайте автоматически в production gate, пока не измерены его ложные pass и false fail на целевой задаче.
+- For deterministic requirements, use code, assertions, schemas, expected state, and exact checks.
+- For open criteria, use rubric-based human review or LLM-as-a-judge only as an additional signal.
+- For a judge, record the prompt, model/version, criteria, thresholds, and sample; calibrate it on human-labeled examples and check agreement/errors by segment.
+- Do not let a judge evaluate its own output as the sole source of truth; check primary data, system state, tools, and human ground truth.
+- Do not automatically turn a judge result into a production gate until its false pass and false fail rates on the target task have been measured.
 
-Случайную выборку результатов размечайте независимо от автора модели, где это возможно. При разногласии сохраняйте решение и причину adjudication.
+Label a random sample of results independently of the model author where possible. In a disagreement, record the decision and the reason for adjudication.
 
-## 5. Надёжность эксперимента
+## 5. Experiment reliability
 
-1. Зафиксируйте baseline, код, данные, prompt, model/runtime version и права доступа.
-2. Изменяйте один основной фактор за раз.
-3. Повторяйте стохастические прогоны; сообщайте sample size, разброс и интервалы неопределённости, если рассчитаны.
-4. Сохраняйте failures, retries, refusals, инфраструктурные сбои и человеческие исправления.
-5. Не подбирайте конфигурацию по финальному holdout; после утечки его следует заменить.
-6. Сравнивайте качество вместе с полной стоимостью, latency и операционной сложностью.
-7. Устанавливайте release gate заранее; не меняйте критерии после просмотра результата без фиксации.
+1. Record the baseline, code, data, prompt, model/runtime version, and access rights.
+2. Change one main factor at a time.
+3. Repeat stochastic runs; report sample size, spread, and uncertainty intervals if calculated.
+4. Keep failures, retries, refusals, infrastructure failures, and human corrections.
+5. Do not tune the configuration on the final holdout; after leakage, replace it.
+6. Compare quality together with full cost, latency, and operational complexity.
+7. Set the release gate in advance; do not change criteria after seeing the result without recording it.
 
-Не заявляйте об улучшении по малой или нерепрезентативной выборке, если эффект укладывается в естественный разброс. Если надёжность вывода важна для решения, увеличьте выборку или явно оставьте вывод неопределённым.
+Do not claim an improvement from a small or unrepresentative sample if the effect falls within natural variation. If the reliability of the conclusion matters for the decision, increase the sample or explicitly leave the conclusion uncertain.
 
-## 6. Безопасность и вред
+## 6. Safety and harm
 
-Оценивайте не только обычные запросы, но и релевантные угрозы:
+Evaluate not only ordinary requests but also relevant threats:
 
-- prompt injection из пользовательского контента, документов и tool outputs;
-- утечки между tenant/user, раскрытие секретов и PII;
-- jailbreaks, обход policy и небезопасные советы/действия;
-- tool misuse, некорректная валидация аргументов и повторные side effects;
-- data poisoning, bias, деградацию на языках/группах и ошибочную уверенность;
-- denial of service и неконтролируемый расход через длинные inputs, retries или агентные циклы.
+- prompt injection from user content, documents, and tool outputs;
+- leaks between tenants/users, disclosure of secrets and PII;
+- jailbreaks, policy bypass, and unsafe advice/actions;
+- tool misuse, incorrect argument validation, and repeated side effects;
+- data poisoning, bias, degradation on languages/groups, and false confidence;
+- denial of service and uncontrolled spending through long inputs, retries, or agent loops.
 
-Свяжите каждую важную угрозу с тест-кейсом, ожидаемым поведением, severity и владельцем исправления. Не используйте red-team результаты как единственную оценку частоты реального риска.
+Link each important threat to a test case, expected behavior, severity, and fix owner. Do not use red-team results as the sole estimate of real risk frequency.
 
-## 7. Online evaluation и мониторинг
+## 7. Online evaluation and monitoring
 
-Offline eval — gate до выкладки, online signals — наблюдение за поведением в эксплуатации. Начинайте с ограниченного rollout, сравнивайте согласованные версии и следите за quality, safety, latency, cost, отказами и жалобами.
+Offline eval is a gate before deployment; online signals observe behavior in operation. Start with a limited rollout, compare agreed versions, and watch quality, safety, latency, cost, failures, and complaints.
 
-Защитите логи: не сохраняйте полный prompt/response по умолчанию. Определите цель, минимальный набор полей, sampling, доступ, redaction, retention и удаление. Обратная связь пользователя не является автоматически верной меткой; перед обучением или обновлением набора проверьте качество и права.
+Protect logs: do not store the full prompt/response by default. Define the purpose, minimum field set, sampling, access, redaction, retention, and deletion. User feedback is not automatically a correct label; before training or updating the set, check quality and rights.
 
-Заранее установите условия pause/rollback: нарушение privacy/security gate, резкая деградация критического сегмента, недоступность, превышение cost budget или сбой eval/monitoring.
+Set pause/rollback conditions in advance: a privacy/security gate violation, a sharp degradation of a critical segment, unavailability, exceeding the cost budget, or an eval/monitoring failure.
 
-## Отчёт по eval
+## Eval report
 
 ```text
-Система / сценарий:
-Модель, runtime, prompt и конфигурация:
-Версия данных и eval-набора:
-Критерии и baseline:
-Размер выборки и сегменты:
-Метрики и результаты:
+System / scenario:
+Model, runtime, prompt, and configuration:
+Data and eval-set version:
+Criteria and baseline:
+Sample size and segments:
+Metrics and results:
 Failures / safety findings:
-Latency / стоимость / повторы:
-Human review и ограничения:
-Решение: pass | fail | ограниченный rollout | недостаточно данных
+Latency / cost / retries:
+Human review and limitations:
+Decision: pass | fail | limited rollout | insufficient data
 ```
 
-См. также [управление данными](data-governance.md), [RAG evaluation](rag-systems.md), [обучение и адаптацию](training-and-adaptation.md), [human oversight](human-oversight.md) и [eval coding agents](../agent-engineering/evaluation.md).
+See also [data governance](data-governance.md), [RAG evaluation](rag-systems.md), [training and adaptation](training-and-adaptation.md), [human oversight](human-oversight.md), and [evaluating coding agents](../agent-engineering/evaluation.md).

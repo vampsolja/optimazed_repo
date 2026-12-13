@@ -7,11 +7,11 @@
 
 ## Failure hypothesis
 
-Какое подтверждённое поведение проверяем? Укажите исходное наблюдение или `гипотеза`.
+Which confirmed behavior are we testing? State the original observation or `hypothesis`.
 
 ## Input
 
-Синтетический запрос и минимальный контекст. Не включайте секреты, приватный код или персональные данные.
+A synthetic request and minimal context. Do not include secrets, private code or personal data.
 
 ## Fixed conditions
 
@@ -37,7 +37,7 @@
 
 | Run | Skill | Result | Evidence | Tokens/cost | Time | Reviewer |
 |---|---|---|---|---|---|---|
-|  |  |  |  | н/д |  |  |
+|  |  |  |  | n/a |  |  |
 
 ## Decision
 

@@ -1,111 +1,111 @@
 # Legal review tracker
 
-Реестр вопросов профильному юристу или compliance-специалисту и evidence, который нужен для ответа. Документ не является юридическим заключением, не подтверждает применимость требований и не заменяет решение специалиста.
+A register of questions for a qualified lawyer or compliance specialist, together with the evidence needed to answer them. This document is not a legal opinion, does not confirm that any requirement applies, and does not replace a specialist's decision.
 
-Наборы вопросов ниже покрывают EU AI Act, GDPR и ISO/IEC 42001 как области проверки. Это карта вопросов, а не вывод о том, что проект подпадает под эти требования.
+The question sets below cover the EU AI Act, GDPR and ISO/IEC 42001 as review areas. This is a map of questions, not a conclusion that the project falls under these requirements.
 
-## Как использовать
+## How to use
 
-1. Заполните scope: юрисдикции, продукт, пользователей, затронутых лиц, данные и способы обработки.
-2. Отделите подтверждённые факты, assumptions и неизвестные места. Не отмечайте неизвестное как выполненное.
-3. Сформулируйте проверяемый вопрос и evidence, который нужен для ответа.
-4. Назначьте владельца и срок; зафиксируйте статус и ответ специалиста с датой и областью применения.
-5. Повторно открывайте вопрос при изменении продукта, данных, модели, поставщика, рынка или требований.
+1. Fill in the scope: jurisdictions, product, users, affected persons, data and processing methods.
+2. Separate confirmed facts, assumptions and unknowns. Do not mark the unknown as done.
+3. State a testable question and the evidence needed to answer it.
+4. Assign an owner and a due date; record the status and the specialist's answer with the date and the scope of application.
+5. Reopen the question when the product, data, model, provider, market or requirements change.
 
-## Текущий scope проекта
+## Current project scope
 
-Подтверждённые факты о репозитории на 09.12.2026:
+Confirmed facts about the repository as of 09.12.2026:
 
-- продукт — документация и локальный CLI `sdlc` в статусе preview `0.1.0`;
-- CLI не выполняет сетевых вызовов и не содержит runtime-зависимостей; внешние материалы не зеркалируются;
-- примеры задач в `examples/` и `work/` создаются из синтетических данных;
-- сторонние материалы не зеркалируются; их лицензии перечислены в [инвентаризации](../reference/third-party.md);
-- владелец репозитория — одно физическое лицо; внешнего reviewer нет.
+- the product is documentation and a local `sdlc` CLI in preview status `0.1.0`;
+- the CLI makes no network calls and has no runtime dependencies; external materials are not mirrored;
+- task examples in `examples/` and `work/` are created from synthetic data;
+- third-party materials are not mirrored; their licenses are listed in the [inventory](../reference/third-party.md);
+- the repository owner is a single natural person; there is no external reviewer.
 
-Неизвестно и требует ответа владельца или counsel:
+Unknown and requiring an answer from the owner or counsel:
 
-- юрисдикции и рынки, где материалы используются;
-- сценарии, в которых пользователь применяет шаблоны к реальным людям, high-impact решениям или регулируемым данным;
-- обработка персональных данных в issue, CI-логах и у пользователя;
-- отраслевые ограничения и требования клиентов (включая сертификацию).
+- jurisdictions and markets where the materials are used;
+- scenarios in which a user applies the templates to real people, high-impact decisions or regulated data;
+- processing of personal data in issues, CI logs and on the user's side;
+- sector-specific restrictions and customer requirements (including certification).
 
-## Реестр
+## Register
 
-Один ID — один проверяемый вопрос. Статус ставится только после ответа специалиста или явного решения владельца о мониторинге.
+One ID is one testable question. A status is set only after a specialist's answer or an explicit owner decision to monitor.
 
-Статусы: `не начато`, `intake`, `на review`, `получен ответ`, `не применимо (подтверждено counsel)`, `мониторинг`.
+Statuses: `not started`, `intake`, `in review`, `answer received`, `not applicable (confirmed by counsel)`, `monitoring`.
 
 ### EU AI Act
 
-| ID | Вопрос | Evidence | Владелец | Статус | Ответ counsel / дата |
+| ID | Question | Evidence | Owner | Status | Counsel answer / date |
 |---|---|---|---|---|---|
-| EUA-001 | Какую роль проект играет по регламенту — provider, deployer, importer или distributor — при публикации документации, шаблонов и локального CLI? Какие действия владельца создают или меняют роль? | описание продукта, README, состав репозитория, модель распространения | владелец | не начато |  |
-| EUA-002 | Относятся ли примеры, шаблоны и демонстрационные сценарии к запрещённым практикам? Нужны ли ограничения на публикуемые примеры? | состав `examples/`, шаблоны, тексты руководств | владелец | не начато |  |
-| EUA-003 | Если пользователь применяет шаблоны к high-risk сценарию, какие обязанности остаются у пользователя, а какие могут возникнуть у проекта? Нужны ли предупреждения в шаблонах? | шаблоны gates, risk register, system card, документация по применению | владелец | не начато |  |
-| EUA-004 | Какой набор артефактов нужен для инструкций по применению, технической документации, логирования и human oversight, и должен ли проект включить их в шаблоны? | `docs/sdlc/templates/`, gates, system card, eval plan | владелец | не начато |  |
-| EUA-005 | Какие обязательства по прозрачности возникают при публикации материалов о возможностях AI-систем и примеров взаимодействия? | тексты README и руководств, примеры | владелец | не начато |  |
-| EUA-006 | Какие даты применения относятся к каждой роли и как отслеживать изменения регламента и официальных разъяснений? | журнал реестра, [поддержка актуальности](../MAINTENANCE.md) | владелец | не начато |  |
-| EUA-007 | Какие формулировки disclaimer и release notes не создают обещания соответствия требованиям? | README, `SECURITY.md`, release checklist | владелец | не начато |  |
+| EUA-001 | What role does the project play under the regulation — provider, deployer, importer or distributor — when publishing documentation, templates and a local CLI? Which owner actions create or change the role? | product description, README, repository composition, distribution model | owner | not started |  |
+| EUA-002 | Do the examples, templates and demo scenarios fall under prohibited practices? Are restrictions needed on the examples that are published? | composition of `examples/`, templates, guide texts | owner | not started |  |
+| EUA-003 | If a user applies the templates to a high-risk scenario, which obligations remain with the user and which may arise for the project? Are warnings needed in the templates? | gate templates, risk register, system card, usage documentation | owner | not started |  |
+| EUA-004 | Which set of artifacts is needed for instructions for use, technical documentation, logging and human oversight, and should the project include them in the templates? | `docs/sdlc/templates/`, gates, system card, eval plan | owner | not started |  |
+| EUA-005 | Which transparency obligations arise when publishing materials about the capabilities of AI systems and examples of interaction? | README and guide texts, examples | owner | not started |  |
+| EUA-006 | Which application dates apply to each role, and how should changes to the regulation and official guidance be tracked? | register log, [keeping content current](../MAINTENANCE.md) | owner | not started |  |
+| EUA-007 | Which disclaimer and release notes wording does not create a promise of compliance? | README, `SECURITY.md`, release checklist | owner | not started |  |
 
-### GDPR и защита данных
+### GDPR and data protection
 
-| ID | Вопрос | Evidence | Владелец | Статус | Ответ counsel / дата |
+| ID | Question | Evidence | Owner | Status | Counsel answer / date |
 |---|---|---|---|---|---|
-| GDPR-001 | Обрабатывает ли проект персональные данные через issue, pull request, CI-логи и локальные артефакты, и кто в этих сценариях controller и processor? | настройки репозитория, workflow, `reports/`, `work/` | владелец | не начато |  |
-| GDPR-002 | Какие lawful basis, notices и минимизация нужны для публичного репозитория и для инструментов, которые могут появиться позже? | README, `SUPPORT.md`, `SECURITY.md`, процессы CI | владелец | не начато |  |
-| GDPR-003 | Нужна ли оценка влияния на защиту данных (DPIA) и при каких сценариях использования шаблонов? Кто её инициирует — проект или пользователь? | шаблоны, data-flow описание, сценарии применения | владелец | не начато |  |
-| GDPR-004 | Какие права субъектов и сроки ответа применимы к репозиторию и как разграничить их с обязанностями пользователя? | процессы issue, контакты, `SECURITY.md` | владелец | не начато |  |
-| GDPR-005 | Какие требования к трансграничной передаче и subprocessors возникают из выбранного хостинга и CI? | конфигурация workflow, хостинг репозитория | владелец | не начато |  |
-| GDPR-006 | Как обрабатывать запрос на удаление данных, если они попали в git history, forks, caches и backups? | политика работы с секретами и историей, `SECURITY.md` | владелец | не начато |  |
-| GDPR-007 | Какие retention и удаление нужны для `work/`, `reports/`, логов и сгенерированных файлов? | `.gitignore`, workflow, `docs/automation.md` | владелец | не начато |  |
-| GDPR-008 | Как сформулировать границу ответственности, если пользователь применяет материалы к собственной обработке данных? | README, `SUPPORT.md`, шаблоны | владелец | не начато |  |
+| GDPR-001 | Does the project process personal data through issues, pull requests, CI logs and local artifacts, and who is the controller and who is the processor in these scenarios? | repository settings, workflows, `reports/`, `work/` | owner | not started |  |
+| GDPR-002 | Which lawful bases, notices and minimisation are needed for a public repository and for tools that may appear later? | README, `SUPPORT.md`, `SECURITY.md`, CI processes | owner | not started |  |
+| GDPR-003 | Is a data protection impact assessment (DPIA) needed, and in which scenarios of template use? Who initiates it — the project or the user? | templates, data-flow description, usage scenarios | owner | not started |  |
+| GDPR-004 | Which data subject rights and response deadlines apply to the repository, and how are they separated from the user's obligations? | issue processes, contacts, `SECURITY.md` | owner | not started |  |
+| GDPR-005 | Which cross-border transfer and subprocessor requirements follow from the chosen hosting and CI? | workflow configuration, repository hosting | owner | not started |  |
+| GDPR-006 | How should a data deletion request be handled if the data has reached git history, forks, caches and backups? | secrets and history policy, `SECURITY.md` | owner | not started |  |
+| GDPR-007 | Which retention and deletion rules are needed for `work/`, `reports/`, logs and generated files? | `.gitignore`, workflows, `docs/automation.md` | owner | not started |  |
+| GDPR-008 | How should the boundary of responsibility be stated when a user applies the materials to their own data processing? | README, `SUPPORT.md`, templates | owner | not started |  |
 
 ### ISO/IEC 42001
 
-| ID | Вопрос | Evidence | Владелец | Статус | Ответ counsel / дата |
+| ID | Question | Evidence | Owner | Status | Counsel answer / date |
 |---|---|---|---|---|---|
-| ISO-001 | Требуется ли сертификация системы менеджмента ИИ для целевого рынка и клиентов, или достаточно документированной внутренней системы? | планы релиза, требования предполагаемых пользователей | владелец | не начато |  |
-| ISO-002 | Какие области стандарта применимы к проекту: контекст, лидерство, планирование, поддержка, операции, оценка результатов, улучшение? | `GOVERNANCE.md`, `docs/QUALITY.md`, gates | владелец | не начато |  |
-| ISO-003 | Какие записи и документы должны существовать и как они соотносятся с gates, evidence и журналом ремедиации? | `docs/sdlc/`, `docs/plans/remediation-log.md` | владелец | не начато |  |
-| ISO-004 | Как оформить AI policy, роли и распределение ответственности для open-source проекта с одним владельцем? | `GOVERNANCE.md`, `CONTRIBUTING.md` | владелец | не начато |  |
-| ISO-005 | Какие контроли из приложения к стандарту релевантны проекту, а какие требуют данных, которых у проекта нет? | risk register, security checklist, eval plan | владелец | не начато |  |
-| ISO-006 | Как учитывать стандарты по управлению рисками ИИ и информационной безопасности вместе, не дублируя документы? | `docs/ai-engineering/risk-management.md`, `infosec-and-legal.md` | владелец | не начато |  |
+| ISO-001 | Is certification of an AI management system required for the target market and customers, or is a documented internal system sufficient? | release plans, requirements of intended users | owner | not started |  |
+| ISO-002 | Which areas of the standard apply to the project: context, leadership, planning, support, operation, performance evaluation, improvement? | `GOVERNANCE.md`, `docs/QUALITY.md`, gates | owner | not started |  |
+| ISO-003 | Which records and documents must exist, and how do they relate to gates, evidence and the remediation log? | `docs/sdlc/`, `docs/plans/remediation-log.md` | owner | not started |  |
+| ISO-004 | How should the AI policy, roles and allocation of responsibility be defined for an open-source project with a single owner? | `GOVERNANCE.md`, `CONTRIBUTING.md` | owner | not started |  |
+| ISO-005 | Which controls from the annex to the standard are relevant to the project, and which require data that the project does not have? | risk register, security checklist, eval plan | owner | not started |  |
+| ISO-006 | How should the AI risk management and information security standards be addressed together without duplicating documents? | `docs/ai-engineering/risk-management.md`, `infosec-and-legal.md` | owner | not started |  |
 
-### Общие вопросы
+### General questions
 
-| ID | Вопрос | Evidence | Владелец | Статус | Ответ counsel / дата |
+| ID | Question | Evidence | Owner | Status | Counsel answer / date |
 |---|---|---|---|---|---|
-| L-001 | Какие отраслевые требования (здравоохранение, финансы, образование, публичный сектор, несовершеннолетние) применимы к материалам и шаблонам? | сценарии применения, roadmap | владелец | не начато |  |
-| L-002 | Какие права на training/eval данные, модели, код и сгенерированные outputs нужно проверить и как оформить provenance? | [инвентаризация сторонних материалов](../reference/third-party.md) | владелец | не начато |  |
-| L-003 | Какие заявления о возможностях, ограничениях и качестве допустимы в README, release notes и документации? | README, CHANGELOG, release checklist | владелец | не начато |  |
-| L-004 | Какие условия поставщиков и договоры нужно проверить до подключения внешних сервисов и моделей? | конфигурация MCP и CI, планы интеграций | владелец | не начато |  |
-| L-005 | Какие документы, approvals и audit trail нужно сохранять для review и релиза? | gates, evidence, журнал ремедиации | владелец | не начато |  |
+| L-001 | Which sector-specific requirements (healthcare, finance, education, public sector, minors) apply to the materials and templates? | usage scenarios, roadmap | owner | not started |  |
+| L-002 | Which rights to training/eval data, models, code and generated outputs must be verified, and how should provenance be documented? | [inventory of third-party materials](../reference/third-party.md) | owner | not started |  |
+| L-003 | Which statements about capabilities, limitations and quality are acceptable in the README, release notes and documentation? | README, CHANGELOG, release checklist | owner | not started |  |
+| L-004 | Which provider terms and contracts must be reviewed before connecting external services and models? | MCP and CI configuration, integration plans | owner | not started |  |
+| L-005 | Which documents, approvals and audit trail must be kept for review and release? | gates, evidence, remediation log | owner | not started |  |
 
-## Ограничение релиза
+## Release limitation
 
-Пока вопросы без ответа:
+While questions remain unanswered:
 
-- релиз остаётся preview и не содержит заявлений о соответствии GDPR, EU AI Act, ISO/IEC 42001 или отраслевым требованиям;
-- в README, CHANGELOG и release notes не используются формулировки «сертифицировано», «соответствует» и их аналоги;
-- критичные для релиза вопросы (`EUA-001`, `EUA-003`, `GDPR-001`, `GDPR-008`, `L-001`, `L-003`) не закрываются предположением или ответом модели;
-- gate `release` в task workspace не считается закрытым без ответа специалиста или явного решения владельца с остаточным риском.
+- the release stays in preview and makes no claims of compliance with GDPR, the EU AI Act, ISO/IEC 42001 or sector-specific requirements;
+- the README, CHANGELOG and release notes do not use the wording "certified", "compliant" and their equivalents;
+- the questions critical to the release (`EUA-001`, `EUA-003`, `GDPR-001`, `GDPR-008`, `L-001`, `L-003`) are not closed by an assumption or a model answer;
+- the `release` gate in the task workspace is not considered closed without a specialist's answer or an explicit owner decision with residual risk.
 
-Снятие ограничения фиксируется в этом документе с датой, областью применения и ответственным.
+Lifting the limitation is recorded in this document with the date, scope of application and responsible person.
 
-## Что фиксировать в ответе counsel
+## What to record in a counsel answer
 
-- юрисдикция и редакция нормы или стандарта;
-- дата ответа и срок следующей проверки;
-- применимость к конкретному продукту, роли и сценарию;
-- assumptions и данные, которых не хватало;
-- требуемые изменения в продукте или документах;
-- остаточный риск и кто его принимает.
+- the jurisdiction and the revision of the legal provision or standard;
+- the date of the answer and the date of the next review;
+- applicability to a specific product, role and scenario;
+- the assumptions and the data that were missing;
+- the required changes to the product or documents;
+- the residual risk and who accepts it.
 
-## Границы
+## Boundaries
 
-- Не выводите обязанность или освобождение из общего benchmark, provider setting или открытой страницы.
-- Не подменяйте ответ специалиста шаблоном, чек-листом или ответом модели.
-- Не отправляйте конфиденциальные данные и договоры внешнему сервису без разрешения.
-- Не переносите ответ на другой продукт, рынок или сценарий без повторной проверки.
+- Do not derive an obligation or an exemption from a general benchmark, provider setting or public page.
+- Do not replace a specialist's answer with a template, a checklist or a model answer.
+- Do not send confidential data or contracts to an external service without permission.
+- Do not transfer an answer to another product, market or scenario without re-checking it.
 
-Связанные материалы: [InfoSec и legal readiness](infosec-and-legal.md), [управление AI-рисками](risk-management.md), [privacy и инциденты](privacy-and-incidents.md), [инвентаризация сторонних материалов](../reference/third-party.md).
+Related materials: [InfoSec and legal readiness](infosec-and-legal.md), [AI risk management](risk-management.md), [privacy and incidents](privacy-and-incidents.md), [inventory of third-party materials](../reference/third-party.md).

@@ -1,38 +1,38 @@
-# Слабости ИИ и контроли
+# AI weaknesses and controls
 
-Продукт снижает не «риски ИИ в целом», а конкретные режимы отказа. Для каждой слабости нужен preventive или detective control, артефакт и evidence. Один prompt, фильтр или benchmark не устраняет ни одну строку полностью.
+The product reduces not "AI risks in general" but specific failure modes. Each weakness needs a preventive or detective control, an artifact and evidence. A single prompt, filter or benchmark does not eliminate any row completely.
 
-| Слабость | Контроль | Evidence | Где |
+| Weakness | Control | Evidence | Where |
 |---|---|---|---|
-| Галлюцинации и ложная уверенность | Отделять факт от предположения; проверять первоисточник; требовать тест или цитату из разрешённого источника | Ссылка на источник, результат теста, отметка `неизвестно` | task contract, eval plan |
-| Потеря контекста и дрейф инструкций | Короткий task contract, context pack, decision log, повторное чтение ограничений перед изменением | Актуальный contract, список прочитанных файлов, diff против критериев | task contract, decision log |
-| Неспособность доказать корректность | Независимая verification, тесты, негативные случаи, воспроизводимые команды | Команды, версии, результаты, failures | eval plan |
-| Поверхностное планирование | Разбиение на шаги с pass/fail, stop conditions, WIP limit | План, критерии, владельцы | task contract |
-| Преждевременное завершение | Gate не закрывается без evidence; verifier проверяет критерии по одному | Отчёт verifier, статусы gates | verification, review |
-| Небезопасный код и зависимости | Threat model, least privilege, sandbox, dependency review, static checks | Findings, исправления, остаточный риск | design, risk register |
-| Утечки секретов и данных | Классификация данных, redaction, egress control, secret manager, запрет секретов в prompt | Data flow, проверка логов, policy | system card, security review |
-| Tool misuse и runaway loops | Allowlist, schema validation, approvals, лимиты, kill switch | Permissions, лимиты, audit trail | design, release checklist |
-| Хрупкие eval и proxy-метрики | Representative eval set, holdout, rubric, калибровка judge, regression gate | Eval plan, результаты по сегментам | eval plan |
-| Скрытая стоимость | Полная стоимость задачи: retries, cache, human review, инфраструктура | Measurement record, budget, `н/д` для недоступного | cost review |
-| Невоспроизводимость | Версии модели, harness, данных и окружения; seeds; сохранение артефактов | Версии, команды, environment notes | eval plan, release checklist |
-| Юридические и лицензионные пробелы | License inventory, provider terms, legal intake, release gate | Tracker, ответ специалиста, дата и область | system card, legal tracker |
-| Эрозия human oversight | Уровни автономии, review UX, override metrics, независимая проверка | Метрики review, решения и причины | system card, human oversight |
-| Vendor lock-in и устаревание | Абстракция границ, sync источников, review cadence, exit plan | Fingerprints, review log, migration notes | maintenance, reference review |
+| Hallucinations and false confidence | Separate fact from assumption; verify the primary source; require a test or a quote from an allowed source | Source link, test result, an `unknown` marker | task contract, eval plan |
+| Context loss and instruction drift | Short task contract, context pack, decision log, re-reading the constraints before a change | Current contract, list of files read, diff against the criteria | task contract, decision log |
+| Inability to prove correctness | Independent verification, tests, negative cases, reproducible commands | Commands, versions, results, failures | eval plan |
+| Superficial planning | Splitting into steps with pass/fail, stop conditions, WIP limit | Plan, criteria, owners | task contract |
+| Premature completion | A gate is not closed without evidence; the verifier checks criteria one by one | Verifier report, gate statuses | verification, review |
+| Unsafe code and dependencies | Threat model, least privilege, sandbox, dependency review, static checks | Findings, fixes, residual risk | design, risk register |
+| Secret and data leaks | Data classification, redaction, egress control, secret manager, ban on secrets in prompts | Data flow, log checks, policy | system card, security review |
+| Tool misuse and runaway loops | Allowlist, schema validation, approvals, limits, kill switch | Permissions, limits, audit trail | design, release checklist |
+| Fragile eval and proxy metrics | Representative eval set, holdout, rubric, judge calibration, regression gate | Eval plan, results by segment | eval plan |
+| Hidden cost | Full task cost: retries, cache, human review, infrastructure | Measurement record, budget, `n/a` for unavailable | cost review |
+| Non-reproducibility | Versions of the model, harness, data and environment; seeds; artifact retention | Versions, commands, environment notes | eval plan, release checklist |
+| Legal and licensing gaps | License inventory, provider terms, legal intake, release gate | Tracker, specialist answer, date and scope | system card, legal tracker |
+| Erosion of human oversight | Autonomy levels, review UX, override metrics, independent verification | Review metrics, decisions and reasons | system card, human oversight |
+| Vendor lock-in and obsolescence | Boundary abstraction, source sync, review cadence, exit plan | Fingerprints, review log, migration notes | maintenance, reference review |
 
-## Как пользоваться таблицей
+## How to use the table
 
-1. На intake отметьте, какие слабости релевантны задаче.
-2. На design назначьте контроль и владельца для каждой релевантной строки.
-3. На verification проверьте, что evidence действительно существует.
-4. На review убедитесь, что остаточная слабость не скрыта.
-5. На release перенесите открытые пункты в release checklist.
+1. At intake, mark which weaknesses are relevant to the task.
+2. At design, assign a control and an owner for each relevant row.
+3. At verification, check that the evidence actually exists.
+4. At review, make sure the residual weakness is not hidden.
+5. At release, move open items into the release checklist.
 
-## Чего недостаточно
+## What is not enough
 
-- Одного сильного prompt.
-- Одного benchmark или красивого demo.
-- Ссылки на модель или провайдера.
-- Формального `approved`, если проверяющий не видел evidence.
-- Автоматически обновлённого источника без проверки содержания.
+- A single strong prompt.
+- A single benchmark or a pretty demo.
+- A reference to a model or provider.
+- A formal `approved` when the reviewer has not seen the evidence.
+- An automatically updated source without content verification.
 
-Связанные материалы: [жизненный цикл](lifecycle.md), [роли и skills](roles.md), [system card](../ai-engineering/system-card-template.md), [human oversight](../ai-engineering/human-oversight.md), [управление рисками](../ai-engineering/risk-management.md).
+Related material: [lifecycle](lifecycle.md), [roles and skills](roles.md), [system card](../ai-engineering/system-card-template.md), [human oversight](../ai-engineering/human-oversight.md), [risk management](../ai-engineering/risk-management.md).

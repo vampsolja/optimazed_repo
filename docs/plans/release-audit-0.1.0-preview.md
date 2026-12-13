@@ -1,109 +1,109 @@
 # Release audit: 0.1.0-preview
 
-- Статус: release выполнен 2026-12-11 (tag и GitHub release); аудит сохраняется как evidence.
-- Дата: 2026-12-11.
-- Владелец решения: `vampsolja`.
-- Риск: medium; tag и GitHub release без публикации пакета и deploy.
-- Связанная задача: `T29` в [реестре ремедиации](remediation.md).
+- Status: release completed 2026-12-11 (tag and GitHub release); the audit is kept as evidence.
+- Date: 2026-12-11.
+- Decision owner: `vampsolja`.
+- Risk: medium; tag and GitHub release without publishing a package or deploy.
+- Related task: `T29` in the [remediation registry](remediation.md).
 
-## Границы релиза
+## Release boundaries
 
-Релиз `0.1.0-preview` означает Git tag и GitHub release для текущего состояния `main`. В него не входят:
+The `0.1.0-preview` release means a Git tag and a GitHub release for the current state of `main`. It does not include:
 
-- публикация в PyPI;
-- deploy docs site (`T23` заблокирована);
-- tag `v1.0.0` и внешний review (`T27`);
-- юридические выводы по `T06`.
+- publishing to PyPI;
+- deploying the docs site (`T23` is blocked);
+- the `v1.0.0` tag and external review (`T27`);
+- legal conclusions on `T06`.
 
-## Идентичность версии
+## Version identity
 
-| Проверка | Значение | Результат |
+| Check | Value | Result |
 |---|---|---|
-| `pyproject.toml` | dynamic version из `sdlc.__version__` | корректно |
-| `scripts/sdlc.py` | `0.1.0` | корректно |
-| `CHANGELOG.md` | `0.1.0` от 2026-12-09 и раздел Unreleased | требует release notes |
-| README | preview `0.1.0` | корректно |
-| Python | `requires-python >=3.12` | локально проверено на 3.12.16 |
-| Entry point | `sdlc` | CI собрал editable wheel и выполнил `sdlc --version` |
+| `pyproject.toml` | dynamic version from `sdlc.__version__` | correct |
+| `scripts/sdlc.py` | `0.1.0` | correct |
+| `CHANGELOG.md` | `0.1.0` dated 2026-12-09 and an Unreleased section | requires release notes |
+| README | preview `0.1.0` | correct |
+| Python | `requires-python >=3.12` | locally verified on 3.12.16 |
+| Entry point | `sdlc` | CI built an editable wheel and ran `sdlc --version` |
 
-## Локальные gates
+## Local gates
 
-Проверки выполнены на commit `0879771` до audit-правок; после исправления CI smoke их нужно повторить.
+The checks were run on commit `0879771` before the audit edits; they need to be repeated after the CI smoke fix.
 
-| Gate | Команда | Результат |
+| Gate | Command | Result |
 |---|---|---|
-| Docs | `python3 scripts/check_docs.py` | 123 Markdown-файла, pass |
-| Markdown | `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` | 121 файл, 0 issues |
-| Tests | `python3 -m unittest discover -s tests -p 'test_*.py'` | 200 тестов, OK |
-| Tests on 3.12 | то же через Python 3.12.16 | 200 тестов, OK |
+| Docs | `python3 scripts/check_docs.py` | 123 Markdown files, pass |
+| Markdown | `npx --yes markdownlint-cli2@0.24.2 "**/*.md"` | 121 files, 0 issues |
+| Tests | `python3 -m unittest discover -s tests -p 'test_*.py'` | 200 tests, OK |
+| Tests on 3.12 | the same via Python 3.12.16 | 200 tests, OK |
 | SDLC | `python3 scripts/sdlc.py check --all` | gates pass/waived |
-| Secrets | `python3 scripts/secret_scan.py` | 209 файлов, 0 находок |
-| References | проверка внешних материалов | тексты внешних страниц не зеркалируются; реестр источников удалён 2026-12-11 (T32) |
+| Secrets | `python3 scripts/secret_scan.py` | 209 files, 0 findings |
+| References | check of external materials | external page texts are not mirrored; the source registry was removed 2026-12-11 (T32) |
 | Automation | `python3 scripts/automate.py` | pass |
 | RAG eval | `python3 examples/rag-real/rag.py eval` | hybrid hit@1 0.79, hit@3 1.00, MRR 0.89 |
 
 ## CI
 
-Актуальный статус:
+Current status:
 
-| Workflow | Результат | Комментарий |
+| Workflow | Result | Comment |
 |---|---|---|
-| Quality | success | packaging smoke проверяет `status` с кодом `3` и `check --json` с кодом `1` |
-| CodeQL | success | code scanning включён; открытых предупреждений нет, первые 5 найденных закрыты правками кода |
+| Quality | success | the packaging smoke checks `status` with code `3` and `check --json` with code `1` |
+| CodeQL | success | code scanning is enabled; there are no open alerts, and the first 5 found were closed by code changes |
 
-На `0879771` Quality падал на packaging: smoke не ожидал документированный код `3`; исправление проверено зелёным запуском. CodeQL падал из-за того, что code scanning недоступен приватному репозиторию без GitHub Advanced Security; репозиторий стал публичным, code scanning включён, workflow CodeQL перезапущен и завершён успешно.
+On `0879771` Quality failed on packaging: the smoke did not expect the documented code `3`; the fix was verified by a green run. CodeQL failed because code scanning is unavailable to a private repository without GitHub Advanced Security; the repository became public, code scanning was enabled, and the CodeQL workflow was restarted and completed successfully.
 
 ## P0 readiness
 
-| Задача | Статус | Комментарий |
+| Task | Status | Comment |
 |---|---|---|
-| T00 | done | реестр и baseline |
+| T00 | done | registry and baseline |
 | T01 | done | MIT, copyright holder `vampsolja` |
 | T02 | done | reference review, baseline |
-| T03 | done | packaging и entry point |
+| T03 | done | packaging and entry point |
 | T04 | done | product scaffolding |
-| T05 | done | README и positioning preview |
-| T06 | done с ограничением | вопросы counsel подготовлены; ответы не получены |
-| T29 | in progress | аудит готов; tag и release ждут разрешения |
+| T05 | done | README and preview positioning |
+| T06 | done with a limitation | counsel questions prepared; answers not received |
+| T29 | in progress | audit ready; tag and release await permission |
 
-## Блокеры выпуска
+## Release blockers
 
-1. **Разрешение владельца.** Нужно явное разрешение на tag `v0.1.0-preview` и GitHub release.
-2. **Юридическая граница.** `T06` остаётся `pending counsel`; release notes и документация не должны создавать впечатление юридической оценки.
-3. **Docs site.** `T23` не входит в preview; deploy требует отдельных зависимостей и разрешения.
-4. **Публичный репозиторий.** С 2026-12-11 репозиторий публичный; история коммитов доступна всем, поэтому перед tag нельзя коммитить секреты и личные материалы.
+1. **Owner permission.** Explicit permission is required for the `v0.1.0-preview` tag and GitHub release.
+2. **Legal boundary.** `T06` remains `pending counsel`; the release notes and documentation must not create the impression of a legal assessment.
+3. **Docs site.** `T23` is not part of the preview; deploy requires separate dependencies and permission.
+4. **Public repository.** As of 2026-12-11 the repository is public; the commit history is available to everyone, so secrets and personal materials must not be committed before the tag.
 
-## Release notes (черновик)
+## Release notes (draft)
 
 ### Added
 
-- AI SDLC control plane: этапы, gates, evidence, шаблоны и CLI `sdlc`.
-- JSON Schema `task.json`, структурная валидация и миграция schema v1 → v2.
-- CLI-контракт: `init`, `check`, `status`, `learn`, `migrate`, `--json` и стабильные коды выхода.
-- Офлайн RAG-пример с hybrid retrieval, rerank, access filtering и eval.
-- RAG-пример на реальном корпусе: on-device embeddings, SQLite-векторы, BM25 и entity graph.
-- Офлайн agent/eval-пример с fake tools, allowlist и трассировкой.
-- Cost harness без цен и валют.
-- Case study покрытия quality gates на синтетических пробах.
+- AI SDLC control plane: stages, gates, evidence, templates and the `sdlc` CLI.
+- JSON Schema `task.json`, structural validation and schema migration v1 → v2.
+- CLI contract: `init`, `check`, `status`, `learn`, `migrate`, `--json` and stable exit codes.
+- Offline RAG example with hybrid retrieval, rerank, access filtering and eval.
+- RAG example on a real corpus: on-device embeddings, SQLite vectors, BM25 and an entity graph.
+- Offline agent/eval example with fake tools, an allowlist and tracing.
+- Cost harness without prices or currencies.
+- Case study of quality gate coverage on synthetic probes.
 
 ### Documentation
 
-- Практические руководства по training/PEFT, multimodal, A2A, computer use, SLM/on-device, long context, observability, guardrails, spec-driven разработке и AI product UX.
-- Руководства с проверенными выводами и датировкой; реестр источников удалён 2026-12-11 (T32).
-- Legal/compliance tracker с вопросами для counsel без юридических выводов.
+- Practical guides on training/PEFT, multimodal, A2A, computer use, SLM/on-device, long context, observability, guardrails, spec-driven development and AI product UX.
+- Guides with verified conclusions and dating; the source registry was removed 2026-12-11 (T32).
+- Legal/compliance tracker with questions for counsel, without legal conclusions.
 
 ### Quality
 
-- Supply chain: SHA-пины GitHub Actions, Dependabot, CodeQL workflow, локальный secret scan.
-- Markdownlint, docs check, tests и детерминированная автоматизация.
-- MIT license и third-party inventory.
+- Supply chain: SHA pins for GitHub Actions, Dependabot, CodeQL workflow, a local secret scan.
+- Markdownlint, docs check, tests and deterministic automation.
+- MIT license and third-party inventory.
 
 ## Rollback
 
-До публикации: удалить tag и GitHub release, вернуть `T29` в `todo`. Код не меняется.
+Before publication: delete the tag and GitHub release, return `T29` to `todo`. The code does not change.
 
-После ошибочного tag: создать новый patch/preview tag; не переписывать историю `main`. Пакет в PyPI не публикуется, поэтому отзыв версии не требуется.
+After an erroneous tag: create a new patch/preview tag; do not rewrite the `main` history. The package is not published to PyPI, so no version recall is required.
 
-## Вердикт
+## Verdict
 
-Разрешение владельца получено 2026-12-11. Перед tag выполнен полный прогон по репозиторию: compileall на Python 3.9 и 3.12, 200 тестов на обеих версиях, check_docs, markdownlint, secret scan, reference review, automate, SDLC check и smoke всех примеров. Tag и GitHub release созданы после зелёного CI. Для `v1.0.0` проект не готов: нет внешнего reviewer, docs site, ответов counsel и полного CI-истории.
+Owner permission was received on 2026-12-11. Before the tag, a full run over the repository was performed: compileall on Python 3.9 and 3.12, 200 tests on both versions, check_docs, markdownlint, secret scan, reference review, automate, SDLC check and smoke of all examples. The tag and GitHub release were created after green CI. For `v1.0.0` the project is not ready: there is no external reviewer, no docs site, no counsel answers and no full CI history.

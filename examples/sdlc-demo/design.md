@@ -1,4 +1,4 @@
-# Design: Проверка длины входного значения
+# Design: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -7,24 +7,24 @@
 
 ## Context
 
-Имя принимается API и сохраняется без проверки длины. Клиентская валидация может быть обойдена. Нужна серверная проверка с предсказуемой ошибкой.
+The API accepts a name and stores it without a length check. Client-side validation can be bypassed. A server-side check with a predictable error is needed.
 
 ## Decision
 
-Проверять длину на сервере после `strip()`: от 1 до 80 Unicode code points. Возвращать 400 с кодом `invalid_name_length`. Значение не логировать.
+Validate length on the server after `strip()`: from 1 to 80 Unicode code points. Return 400 with the code `invalid_name_length`. Do not log the value.
 
 ## Alternatives
 
-- Только клиентская проверка: обходится прямым запросом.
-- Ограничение в базе: ошибка возникает позже и хуже объясняется клиенту.
-- Длина в байтах: не соответствует пользовательскому представлению и ломает многобайтовые имена.
+- Client-side validation only: bypassed with a direct request.
+- A database constraint: the error occurs later and is harder to explain to the client.
+- Length in bytes: does not match the user's view and breaks multibyte names.
 
 ## Risks
 
-- Изменение может затронуть клиентов, которые отправляли слишком длинные имена.
-- Unicode-границы требуют явных тестов.
-- Ошибка может случайно попасть в общий обработчик с другим кодом.
+- The change may affect clients that sent overly long names.
+- Unicode boundaries require explicit tests.
+- The error may accidentally fall into a generic handler with a different code.
 
 ## Rollback
 
-Убрать серверную проверку и вернуть прежнее поведение. Данные не мигрируются, поэтому откат не требует восстановления хранилища.
+Remove the server-side check and restore the previous behavior. No data is migrated, so rollback does not require restoring storage.

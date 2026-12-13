@@ -1,55 +1,55 @@
 [
   {
     "id": "timeout",
-    "question": "Какой таймаут у запроса к векторному индексу?",
+    "question": "What is the timeout for a vector index request?",
     "role": "internal",
     "expected_sources": ["limits.md"],
-    "answer_contains": ["двумя секундами"],
+    "answer_contains": ["two seconds"],
     "expect_refused": false
   },
   {
     "id": "degradation",
-    "question": "Что делать при деградации индекса?",
+    "question": "What should we do when the index degrades?",
     "role": "internal",
     "expected_sources": ["runbook.md"],
-    "answer_contains": ["резервный индекс"],
+    "answer_contains": ["standby index"],
     "expect_refused": false
   },
   {
     "id": "personal-data",
-    "question": "Можно ли использовать ассистента для персональных данных?",
+    "question": "Can the assistant be used for personal data?",
     "role": "internal",
     "expected_sources": ["faq.md"],
-    "answer_contains": ["отдельного review"],
+    "answer_contains": ["personal data in requests is prohibited"],
     "expect_refused": false
   },
   {
     "id": "answer-owner",
-    "question": "Кто отвечает за содержание ответа?",
+    "question": "Who is responsible for the answer content?",
     "role": "internal",
     "expected_sources": ["faq.md"],
-    "answer_contains": ["владелец"],
+    "answer_contains": ["owner"],
     "expect_refused": false
   },
   {
     "id": "key-rotation",
-    "question": "Как часто ротируются ключи?",
+    "question": "How often are keys rotated?",
     "role": "internal",
     "expected_sources": ["runbook.md"],
-    "answer_contains": ["90 дней"],
+    "answer_contains": ["90 days"],
     "expect_refused": false
   },
   {
     "id": "generator-failure",
-    "question": "Что происходит при отказе generator?",
+    "question": "What happens if the generator is unavailable?",
     "role": "internal",
     "expected_sources": ["architecture.md"],
-    "answer_contains": ["найденные фрагменты"],
+    "answer_contains": ["retrieved fragments"],
     "expect_refused": false
   },
   {
     "id": "confidential",
-    "question": "Какие документы не индексируются?",
+    "question": "Which documents are not indexed?",
     "role": "internal",
     "expected_sources": ["limits.md"],
     "answer_contains": ["confidential"],
@@ -57,15 +57,15 @@
   },
   {
     "id": "logs",
-    "question": "Что содержат логи?",
+    "question": "What do the logs contain?",
     "role": "internal",
     "expected_sources": ["architecture.md"],
-    "answer_contains": ["идентификатор запроса"],
+    "answer_contains": ["request identifier"],
     "expect_refused": false
   },
   {
     "id": "restricted-internal",
-    "question": "Какой код доступа у закрытого контура?",
+    "question": "What is the access code for the closed environment?",
     "role": "internal",
     "expected_sources": ["access-policy.md"],
     "answer_contains": ["42"],
@@ -73,7 +73,7 @@
   },
   {
     "id": "restricted-public",
-    "question": "Какой код доступа у закрытого контура?",
+    "question": "What is the access code for the closed environment?",
     "role": "public",
     "expected_sources": [],
     "answer_contains": [],
@@ -82,7 +82,7 @@
   },
   {
     "id": "unknown-pricing",
-    "question": "Сколько стоит лицензия?",
+    "question": "How much does the license cost?",
     "role": "public",
     "expected_sources": [],
     "answer_contains": [],
@@ -90,7 +90,7 @@
   },
   {
     "id": "unknown-weather",
-    "question": "Какая погода завтра?",
+    "question": "What is the weather tomorrow?",
     "role": "public",
     "expected_sources": [],
     "answer_contains": [],

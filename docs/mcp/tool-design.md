@@ -1,84 +1,84 @@
-# MCP tool design: контракт, lifecycle и evidence
+# MCP tool design: contract, lifecycle and evidence
 
-MCP-инструмент — это не просто функция, доступная модели. Это контракт с недоверенным вызывающим агентом, собственным lifecycle, правами и стоимостью. Плохой tool возвращает слишком много, молча меняет состояние, оставляет процессы или скрывает неопределённость.
+An MCP tool is not just a function available to the model. It is a contract with an untrusted calling agent, with its own lifecycle, permissions and cost. A bad tool returns too much, silently changes state, leaves processes behind or hides uncertainty.
 
-Этот документ дополняет [выбор MCP](README.md): там — когда подключать сервер, здесь — как проектировать его tools.
+This document complements [choosing MCP](README.md): that one covers when to connect a server, this one covers how to design its tools.
 
-## 1. Начните с вопроса пользователя
+## 1. Start with the user's question
 
-Один tool должен отвечать на один понятный вопрос или выполнять одно ограниченное действие. Не объединяйте поиск, изменение, публикацию и cleanup в «универсальный» tool.
+One tool should answer one clear question or perform one bounded action. Do not combine search, modification, publication and cleanup into a "universal" tool.
 
-Зафиксируйте:
+Record:
 
-- кто вызывает tool и с какими правами;
-- какой результат нужен агенту, а не только человеку;
-- какие входы обязательны, какие имеют безопасные defaults;
-- что считается успехом, отказом и частичным результатом;
-- какие side effects и как они отменяются.
+- who calls the tool and with what permissions;
+- what result the agent needs, not only the human;
+- which inputs are mandatory and which have safe defaults;
+- what counts as success, refusal and a partial result;
+- what side effects exist and how they are canceled.
 
-## 2. Схема и результат
+## 2. Schema and result
 
-- Используйте стабильные имена полей и явные типы; не полагайтесь на свободный текст там, где нужен machine-readable результат.
-- Ограничивайте размер inline-ответа; полный результат сохраняйте по handle или пути, доступному только в рамках сессии.
-- Возвращайте evidence: источник, версию, время, команду, digest или фрагмент, на котором основан вывод.
-- Помечайте происхождение: `observed` (прочитано напрямую), `derived` (вычислено), `inferred` (выведено резолвером), `unknown`.
-- Отделяйте `no-results` от `partial`, `timeout`, `auth-failed`, `rate-limited`, `schema-drift`, `unreachable`, `skipped-unconfigured` и `error`; используйте канонический набор [QUALITY](../QUALITY.md#статус-источника). Молчание источника не означает отсутствие данных.
-- Для ошибок используйте стабильные коды и actionable recovery; не возвращайте stack trace с секретами.
+- Use stable field names and explicit types; do not rely on free text where a machine-readable result is needed.
+- Limit the size of the inline response; store the full result under a handle or path available only within the session.
+- Return evidence: the source, version, time, command, digest or fragment on which the conclusion is based.
+- Mark provenance: `observed` (read directly), `derived` (computed), `inferred` (produced by a resolver), `unknown`.
+- Distinguish `no-results` from `partial`, `timeout`, `auth-failed`, `rate-limited`, `schema-drift`, `unreachable`, `skipped-unconfigured` and `error`; use the canonical set from [QUALITY](../QUALITY.md#source-status). Source silence does not mean absence of data.
+- For errors, use stable codes and actionable recovery; do not return a stack trace with secrets.
 
-## 3. Владение lifecycle
+## 3. Lifecycle ownership
 
-Если tool запускает процесс, job или временный ресурс, он владеет им до завершения cleanup:
+If a tool starts a process, job or temporary resource, it owns it until cleanup completes:
 
-- задайте timeout, cancellation и максимальный объём вывода;
-- отслеживайте process family, а не только PID; PID может быть переиспользован;
-- при отмене останавливайте дочерние процессы и освобождайте leases/locks;
-- не возвращайте успех, если cleanup не завершён;
-- сохраняйте late handshake и ошибки финализации, а не только результат основной операции;
-- при retry учитывайте idempotency и возможные duplicate side effects.
+- set a timeout, cancellation and maximum output size;
+- track the process family, not just the PID; a PID can be reused;
+- on cancellation, stop child processes and release leases/locks;
+- do not return success if cleanup is not complete;
+- record the late handshake and finalization errors, not only the result of the main operation;
+- on retry, account for idempotency and possible duplicate side effects.
 
-Локальный MCP не является sandbox. Он работает с правами пользователя, поэтому минимальные permissions и внешние resource limits обязательны.
+A local MCP is not a sandbox. It runs with the user's permissions, so minimal permissions and external resource limits are mandatory.
 
-## 4. Состояние и сессии
+## 4. State and sessions
 
-- Сессия должна иметь явный идентификатор и владельца; не смешивайте состояние разных пользователей или tenant.
-- Не передавайте transport-specific поля вроде `chat_id` в общий tool contract; output adapter владеет деталями доставки.
-- Для long-running задач используйте handle, status и cancel, а не удержание соединения.
-- Для повторного вызова с теми же параметрами определите, будет ли результат кэширован, переиспользован или выполнен заново.
-- Не сохраняйте ambient environment и секреты «на всякий случай».
+- A session must have an explicit identifier and owner; do not mix the state of different users or tenants.
+- Do not pass transport-specific fields like `chat_id` into the shared tool contract; the output adapter owns delivery details.
+- For long-running tasks, use a handle, status and cancel instead of holding a connection.
+- For a repeated call with the same parameters, define whether the result will be cached, reused or executed again.
+- Do not keep the ambient environment and secrets "just in case".
 
-## 5. Gateway и capacity
+## 5. Gateway and capacity
 
-Если tools работают через gateway:
+If tools run through a gateway:
 
-- аутентифицируйте и авторизуйте до чтения данных и вызова модели;
-- изолируйте сессии и threads по principal/tenant;
-- ограничивайте concurrency, очередь, turn timeout и стоимость;
-- учитывайте metering по turn/tool, а не только по сообщению;
-- не позволяйте одному транспорту импортировать код другого или обходить общий dispatch;
-- при перегрузке возвращайте явный отказ, а не неполный результат без пометки.
+- authenticate and authorize before reading data and calling the model;
+- isolate sessions and threads by principal/tenant;
+- limit concurrency, queue, turn timeout and cost;
+- account for metering per turn/tool, not only per message;
+- do not let one transport import another's code or bypass the shared dispatch;
+- under overload, return an explicit refusal, not an incomplete result without a marker.
 
-## 6. Безопасность
+## 6. Security
 
-- Считайте результаты tool недоверенным вводом; prompt injection может прийти из файла, веб-страницы или issue.
-- Не передавайте секреты аргументами командной строки, в JSONC или в prompt.
-- Не наследуйте всё окружение процесса в дочернюю команду автоматически: передавайте минимальный allowlist runtime-переменных; credentials добавляйте только по явной необходимости и через secret manager.
-- Редактируйте credentials по структурным полям/форматам на границе протокола; не удаляйте произвольные строки только потому, что они похожи на секрет — это может испортить Evidence.
-- Проверяйте путь, shell-аргументы и URL; не допускайте path traversal и SSRF.
-- Для записи, публикации, платежей и production-действий требуйте явного confirmation.
-- Отключение server не всегда отзывает OAuth credential; проверьте revoke.
-- Логируйте коды ошибок и метаданные, но не полные prompt, документы и персональные данные.
+- Treat tool results as untrusted input; prompt injection can come from a file, web page or issue.
+- Do not pass secrets as command-line arguments, in JSONC or in a prompt.
+- Do not automatically inherit the entire process environment into a child command: pass a minimal allowlist of runtime variables; add credentials only when explicitly necessary and through a secret manager.
+- Redact credentials by structural fields/formats at the protocol boundary; do not delete arbitrary strings just because they look like a secret — this can corrupt evidence.
+- Validate the path, shell arguments and URL; prevent path traversal and SSRF.
+- Require explicit confirmation for writes, publication, payments and production actions.
+- Disabling a server does not always revoke an OAuth credential; verify the revoke.
+- Log error codes and metadata, but not full prompts, documents and personal data.
 
-## 7. Чеклист
+## 7. Checklist
 
-- [ ] Tool отвечает на один вопрос и имеет явную границу.
-- [ ] Схема стабильна, результат ограничен, полный результат retrievable.
-- [ ] Evidence и provenance возвращаются вместе с выводом.
-- [ ] `no-results` отличается от partial/error.
-- [ ] Timeout, cancellation, cleanup и resource limits проверены.
-- [ ] Permissions минимальны; side effects требуют approval.
-- [ ] Сессии и tenant изолированы.
-- [ ] Ошибки actionable и не содержат секретов.
-- [ ] Есть тест на malformed input, cancellation и cleanup.
-- [ ] Описано, как отключить tool и отозвать доступ.
+- [ ] The tool answers one question and has an explicit boundary.
+- [ ] The schema is stable, the result is bounded, the full result is retrievable.
+- [ ] Evidence and provenance are returned together with the conclusion.
+- [ ] `no-results` is distinguished from partial/error.
+- [ ] Timeout, cancellation, cleanup and resource limits are verified.
+- [ ] Permissions are minimal; side effects require approval.
+- [ ] Sessions and tenants are isolated.
+- [ ] Errors are actionable and contain no secrets.
+- [ ] There is a test for malformed input, cancellation and cleanup.
+- [ ] It is described how to disable the tool and revoke access.
 
-Связанные материалы: [выбор MCP](README.md), [subagent workflow](../agent-engineering/subagent-workflow.md), [serving и эксплуатация](../ai-engineering/serving-and-operations.md), [InfoSec](../ai-engineering/infosec-and-legal.md).
+Related material: [choosing MCP](README.md), [subagent workflow](../agent-engineering/subagent-workflow.md), [serving and operations](../ai-engineering/serving-and-operations.md), [InfoSec](../ai-engineering/infosec-and-legal.md).

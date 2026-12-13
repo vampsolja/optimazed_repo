@@ -1,133 +1,133 @@
-# Маршрутизация моделей и бюджет токенов
+# Model routing and token budget
 
-Практическое руководство для coding-агентов: как разделять модели по фазам задачи и не платить за лишний контекст. Это не обзор тарифов и не рейтинг моделей; конкретные цены, лимиты и названия проверяйте у провайдера. Общие принципы стоимости задачи собраны в [агентах и стоимости](harnesses-and-costs.md), работа с контекстом в OpenCode — в [оптимизации токенов](../opencode/token-optimization-plan.md).
+A practical guide for coding agents: how to split models by task phase and avoid paying for excess context. This is not a pricing overview or a model ranking; verify specific prices, limits and names with the provider. General principles of task cost are collected in [agents and cost](harnesses-and-costs.md), and working with context in OpenCode in [token optimization](../opencode/token-optimization-plan.md).
 
-## 1. Что оптимизировать в первую очередь
+## 1. What to optimize first
 
-В агентской задаче обычно доминирует не генерация ответа, а повторно отправляемый input: системные правила, схемы инструментов, история, содержимое файлов и вывод команд. Поэтому дешёвая модель сама по себе редко даёт экономию: если она чаще ошибается, повторные попытки съедают выигрыш.
+In an agent task, the dominant factor is usually not response generation but the repeatedly sent input: system rules, tool schemas, history, file contents and command output. That is why a cheap model by itself rarely yields savings: if it makes mistakes more often, retries eat the gain.
 
-Порядок рычагов:
+Order of levers:
 
-1. Не отправлять лишнее повторно: стабильный префикс, provider cache, компакция истории.
-2. Сокращать вывод инструментов: точный поиск, чтение диапазонов, diff вместо целых файлов, лимиты на логи.
-3. Изолировать контекст: субагенты и фазы с короткими handoff-сводками.
-4. Заменять модельный вызов детерминированной проверкой: тесты, линтер, форматтер, поиск, AST.
-5. Ограничивать output и reasoning effort для механических операций.
-6. И только затем менять модель или провайдера.
+1. Do not resend the unnecessary: stable prefix, provider cache, history compaction.
+2. Reduce tool output: precise search, range reads, diff instead of whole files, limits on logs.
+3. Isolate context: subagents and phases with short handoff summaries.
+4. Replace a model call with a deterministic check: tests, linter, formatter, search, AST.
+5. Limit output and reasoning effort for mechanical operations.
+6. And only then change the model or provider.
 
-Сначала измерьте, какая часть расхода доминирует. Если это вывод тестов и повторные чтения файлов, смена модели почти не поможет.
+First measure which part of the spend dominates. If it is test output and repeated file reads, changing the model will barely help.
 
-## 2. Маршрутизация по фазам, а не по сообщениям
+## 2. Routing by phase, not by message
 
-Модель выбирается на границе фазы. Переключение внутри одной фазы ломает provider cache и добавляет накладные расходы, поэтому «умный» выбор на каждом сообщении часто дороже фиксированной модели.
+The model is chosen at a phase boundary. Switching within a phase breaks the provider cache and adds overhead, so "smart" per-message selection is often more expensive than a fixed model.
 
-| Фаза | Класс модели | Effort | Что передавать | Бюджет и остановка |
+| Phase | Model class | Effort | What to send | Budget and stop |
 |---|---|---|---|---|
-| Планирование | сильная reasoning-модель | high | карта репозитория, задача, 3–5 ключевых файлов | ограниченный output; остановка после плана и критериев |
-| Разведка | дешёвая/быстрая или детерминированный поиск | off | запрос и короткие сниппеты | не читать файлы целиком без необходимости |
-| Правки | средняя модель | low/off | целевой файл, diff, релевантные тесты | лимит шагов; эскалация при конфликте требований |
-| Test-fix | дешёвая модель | off | падающий тест, ошибка, diff | максимум несколько итераций, затем эскалация |
-| Review | сильная модель | medium | только diff и критерии приёмки | не передавать весь репозиторий |
-| Сжатие и суммаризация | маленькая или локальная модель | off | только tool output | сохранять ссылку на оригинал |
+| Planning | strong reasoning model | high | repository map, task, 3–5 key files | limited output; stop after the plan and criteria |
+| Reconnaissance | cheap/fast or deterministic search | off | query and short snippets | do not read whole files unnecessarily |
+| Edits | mid-tier model | low/off | target file, diff, relevant tests | step limit; escalate on conflicting requirements |
+| Test-fix | cheap model | off | failing test, error, diff | a few iterations at most, then escalate |
+| Review | strong model | medium | only the diff and acceptance criteria | do not send the whole repository |
+| Compression and summarization | small or local model | off | only tool output | keep a link to the original |
 
-Правила:
+Rules:
 
-- Сильная модель — для планирования, неоднозначности и review. Ошибка там дороже сэкономленных токенов.
-- Дешёвая модель — исполнитель в узкой фазе, а не архитектор.
-- Review не должен выполняться той же слабой моделью, которая писала код, если требуется независимая проверка.
-- Если harness не поддерживает фазы явно, используйте отдельных субагентов с разными моделями и короткими отчётами.
-- Явный hint от клиента (`plan`, `edit`, `review`) надёжнее скрытой эвристики.
+- A strong model is for planning, ambiguity and review. An error there costs more than the tokens saved.
+- A cheap model is an executor in a narrow phase, not an architect.
+- Review should not be done by the same weak model that wrote the code if independent verification is required.
+- If the harness does not support phases explicitly, use separate subagents with different models and short reports.
+- An explicit hint from the client (`plan`, `edit`, `review`) is more reliable than hidden heuristics.
 
-## 3. Как выбирать модель и провайдера
+## 3. How to choose a model and provider
 
-- Сравнивайте не цену за токен, а стоимость принятой задачи: input, output, кэш, повторы, tool calls и human fixes.
-- Дешёвый провайдер с маленьким контекстом и без кэша может увеличить полный расход: обрезка контекста ведёт к повторным чтениям и ошибкам.
-- Для основного цикла важнее большое контекстное окно, предсказуемый tool use и кэш; для ограниченных подзадач — цена и скорость.
-- Не смешивайте провайдеров внутри одной фазы без причины: разные форматы, кэш и поведение инструментов усложняют сравнение.
-- Fallback должен сохранять фазу и, по возможности, модель; переход на другой провайдер может сбросить кэш и изменить качество.
+- Compare not the price per token but the cost of an accepted task: input, output, cache, retries, tool calls and human fixes.
+- A cheap provider with a small context and no cache can increase the total spend: context truncation leads to repeated reads and errors.
+- For the main loop, a large context window, predictable tool use and caching matter more; for limited subtasks, price and speed matter.
+- Do not mix providers within one phase without a reason: different formats, caches and tool behavior make comparison harder.
+- A fallback should preserve the phase and, where possible, the model; switching to another provider may reset the cache and change quality.
 
-### Эскалация
+### Escalation
 
-Эскалируйте модель только по наблюдаемому сигналу:
+Escalate the model only on an observable signal:
 
-- несколько неудачных test-fix итераций;
-- diff или число файлов превышает порог;
-- агент повторяет один и тот же шаг;
-- тест падает по причине, которую дешёвая модель не объясняет;
-- задача затрагивает безопасность, миграции данных или необратимые операции.
+- several failed test-fix iterations;
+- the diff or the number of files exceeds a threshold;
+- the agent repeats the same step;
+- a test fails for a reason the cheap model cannot explain;
+- the task touches security, data migrations or irreversible operations.
 
-Эскалация «на всякий случай» превращает экономию в постоянный расход на старшую модель.
+Escalating "just in case" turns savings into a permanent spend on the stronger model.
 
-## 4. Бюджет и остановка
+## 4. Budget and stopping
 
-Задайте бюджет на задачу, а не только на отдельный запрос:
+Set a budget for the task, not just for an individual request:
 
-- максимум input и output токенов;
-- максимум tool calls и повторных чтений одного файла;
-- максимум retries и итераций test-fix;
-- максимум времени и параллельных субагентов;
-- hard stop при отсутствии прогресса или повторяющемся действии.
+- maximum input and output tokens;
+- maximum tool calls and repeated reads of the same file;
+- maximum retries and test-fix iterations;
+- maximum time and parallel subagents;
+- a hard stop when there is no progress or an action repeats.
 
-Бюджет учитывается по фазам. Если фаза исчерпала лимит, агент должен вернуть объяснимый отказ или запросить решение человека, а не молча продолжать с обрезанным контекстом.
+The budget is tracked per phase. If a phase has exhausted its limit, the agent must return an explainable refusal or ask for a human decision instead of silently continuing with a truncated context.
 
-## 5. Кэш и стабильный префикс
+## 5. Cache and stable prefix
 
-- Держите неизменный порядок: системные правила, инструменты, проектные ограничения, затем задача и динамика.
-- Не вставляйте в кэшируемый префикс время, случайные ID, результаты поиска и другие меняющиеся данные.
-- Меняйте только хвост контекста, если задача это позволяет.
-- Проверяйте, что прокси или harness не переупорядочивает сообщения и не теряет cache-разметку при конвертации между API.
-- Не переключайте модель внутри фазы: кэш обычно привязан к модели и провайдеру.
-- Считайте cache read/write отдельно от обычного input; провайдеры показывают их по-разному.
+- Keep a fixed order: system rules, tools, project constraints, then the task and dynamics.
+- Do not insert time, random IDs, search results and other changing data into the cacheable prefix.
+- Change only the tail of the context if the task allows it.
+- Verify that a proxy or harness does not reorder messages or lose cache markup when converting between APIs.
+- Do not switch models within a phase: the cache is usually tied to the model and provider.
+- Count cache read/write separately from regular input; providers show them differently.
 
-## 6. Что реализуется в harness, а что в прокси
+## 6. What belongs in the harness and what in the proxy
 
-| Слой | Что делать | Чего не ждать |
+| Layer | What to do | What not to expect |
 |---|---|---|
-| Harness | фазы, субагенты, выбор модели на агента, короткие handoff-сводки, stop conditions | прокси не исправит шумный цикл и лишние чтения файлов |
-| Прокси/роутер | сопоставление тиров, hint фазы, бюджеты, нормализация usage и cache | прокси не заменяет планирование и проверку качества |
-| Локальные инструменты | grep, тесты, линтеры, AST/граф, diff | не отправлять в модель то, что можно проверить детерминированно |
+| Harness | phases, subagents, per-agent model selection, short handoff summaries, stop conditions | a proxy will not fix a noisy loop and redundant file reads |
+| Proxy/router | tier mapping, phase hint, budgets, usage and cache normalization | a proxy does not replace planning and quality verification |
+| Local tools | grep, tests, linters, AST/graph, diff | do not send to the model what can be verified deterministically |
 
-Прокси полезен как транспорт и учёт, но основная экономия находится в harness и дисциплине контекста.
+A proxy is useful as transport and accounting, but the main savings lie in the harness and context discipline.
 
-## 7. Метрики и проверка эффекта
+## 7. Metrics and effect verification
 
-Минимальный набор:
+Minimum set:
 
-- стоимость и токены на принятую задачу, а не на вызов;
-- input, output, cache read/write и reasoning, если доступны;
-- число retries, tool calls и повторных чтений;
-- доля эскалаций и причины;
-- время до принятого результата и число human fixes.
+- cost and tokens per accepted task, not per call;
+- input, output, cache read/write and reasoning, where available;
+- number of retries, tool calls and repeated reads;
+- share of escalations and their reasons;
+- time to an accepted result and number of human fixes.
 
-Порядок эксперимента:
+Experiment order:
 
-1. Зафиксируйте baseline на 15–20 типовых задачах с проверяемым результатом.
-2. Меняйте один фактор за раз: кэш, лимиты вывода, затем routing.
-3. Повторите те же задачи в сопоставимых условиях.
-4. Сравните стоимость принятой задачи и качество; недоступные метрики отмечайте как `н/д`.
-5. Откатите изменение, если оно повышает retries или переносит расход в дополнительные шаги.
+1. Establish a baseline on 15–20 typical tasks with a verifiable result.
+2. Change one factor at a time: cache, output limits, then routing.
+3. Repeat the same tasks under comparable conditions.
+4. Compare the cost of an accepted task and quality; mark unavailable metrics as `n/a`.
+5. Roll back the change if it increases retries or moves spend into extra steps.
 
-Не задавайте целевой процент экономии без замера: результат зависит от проекта, harness, контекста и тарификации. Методика оценки описана в [оценке агентов](evaluation.md).
+Do not set a target savings percentage without measurement: the result depends on the project, harness, context and billing. The evaluation methodology is described in [agent evaluation](evaluation.md).
 
-## 8. Анти-паттерны
+## 8. Anti-patterns
 
-- LLM-классификатор на каждый запрос: сам тратит токены и добавляет задержку; используйте явный hint или дешёвую эвристику.
-- Смена модели на каждом сообщении: ломает кэш и усложняет сравнение.
-- Сжатие кода, который будет редактироваться: экономит input, но повышает риск ошибки и повторной работы.
-- Перевод основного цикла на бесплатного провайдера с малым контекстом: обрезка и retries могут стоить дороже.
-- Сильная модель для механических правок без измеренной необходимости.
-- Оценка «токенов на запрос» вместо стоимости принятой задачи.
-- Считать сокращение кода автоматической экономией: правило, внедряемое каждый ход, добавляет input, а на больших задачах может увеличить число tool calls; проверяйте полный расход сессии.
-- Перенос процентов экономии из README стороннего проекта на свой workload.
-- Отключение тестов или review ради экономии: цена ошибки выше счёта за токены.
+- An LLM classifier on every request: it spends tokens itself and adds latency; use an explicit hint or a cheap heuristic.
+- Changing the model on every message: breaks the cache and complicates comparison.
+- Compressing code that will be edited: saves input but increases the risk of errors and rework.
+- Moving the main loop to a free provider with a small context: truncation and retries may cost more.
+- A strong model for mechanical edits without a measured need.
+- Estimating "tokens per request" instead of the cost of an accepted task.
+- Treating code reduction as automatic savings: a rule injected every turn adds input, and on large tasks may increase the number of tool calls; verify the full session spend.
+- Transferring savings percentages from another project's README to your own workload.
+- Disabling tests or review to save money: the price of an error is higher than the token bill.
 
-## 9. Вывод
+## 9. Conclusion
 
-Максимальная экономия достигается не «моделью на каждое действие», а одной сильной моделью для планирования и review, дешёвым исполнителем для ограниченных фаз и жёсткой дисциплиной контекста. Разделение моделей эффективно только на границах фаз, где оно не разрушает кэш и не увеличивает число повторных попыток.
+Maximum savings come not from "a model for every action" but from one strong model for planning and review, a cheap executor for limited phases and strict context discipline. Splitting models is effective only at phase boundaries, where it does not break the cache and does not increase the number of retries.
 
-## Дальше
+## Next
 
-- [Агенты и стоимость](harnesses-and-costs.md) — цена завершённой задачи и выбор связки.
-- [Оптимизация токенов в OpenCode](../opencode/token-optimization-plan.md) — baseline, сжатие и настройки контекста.
-- [Subagent workflow](subagent-workflow.md) — изоляция контекста и отчёты.
-- [Оценка агентов](evaluation.md) — метрики, повторы и критерии приёмки.
+- [Agents and cost](harnesses-and-costs.md) — the price of a completed task and choosing a bundle.
+- [Token optimization in OpenCode](../opencode/token-optimization-plan.md) — baseline, compression and context settings.
+- [Subagent workflow](subagent-workflow.md) — context isolation and reports.
+- [Agent evaluation](evaluation.md) — metrics, retries and acceptance criteria.

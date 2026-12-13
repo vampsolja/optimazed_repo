@@ -10,9 +10,9 @@
 
 ## Relevant context
 
-- Файлы и разделы:
-- Источники и версии:
-- Связанные решения:
+- Files and sections:
+- Sources and versions:
+- Related decisions:
 
 ## Constraints
 
@@ -28,4 +28,4 @@
 
 ## Refresh triggers
 
-- Изменение задачи, данных, модели, конфигурации или внешнего источника.
+- A change to the task, data, model, configuration or external source.

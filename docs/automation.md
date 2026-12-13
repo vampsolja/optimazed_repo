@@ -1,30 +1,30 @@
-# Автоматизация проекта
+# Project automation
 
-Автоматизация запускает детерминированные проверки и собирает отчёт для человека. Она не принимает продуктовых, security, legal или release-решений вместо человека.
+Automation runs deterministic checks and assembles a report for a human. It does not make product, security, legal or release decisions on a human's behalf.
 
-## Что автоматизировано
+## What is automated
 
-- проверка Markdown, ссылок, якорей и структуры;
-- lint Markdown по правилам `.markdownlint-cli2.yaml`;
-- проверка SDLC-артефактов и gates;
-- поиск закоммиченных секретов по шаблонам токенов и ключей;
+- checking Markdown, links, anchors and structure;
+- Markdown lint according to `.markdownlint-cli2.yaml`;
+- checking SDLC artifacts and gates;
+- searching for committed secrets by token and key patterns;
 - unit tests;
-- локальная repo map;
-- inventory prompt/config-файлов;
-- сводный отчёт `reports/status.md`.
+- a local repo map;
+- an inventory of prompt/config files;
+- the consolidated `reports/status.md` report.
 
-## Что остаётся человеку
+## What remains with humans
 
-- review findings и оценка их серьёзности;
-- принятие остаточного риска;
+- reviewing findings and assessing their severity;
+- accepting residual risk;
 - legal/compliance review;
-- утверждение release/rollout для high-risk изменений;
-- продуктовые решения и приоритеты roadmap;
-- проверка, что автоматический `pass` не скрывает содержательную проблему.
+- approving release/rollout for high-risk changes;
+- product decisions and roadmap priorities;
+- verifying that an automatic `pass` does not hide a substantive problem.
 
-Автоматика делает пробелы видимыми, но не заменяет judgement.
+Automation makes gaps visible but does not replace judgement.
 
-## Локальный запуск
+## Local run
 
 ```bash
 python3 scripts/automate.py
@@ -32,48 +32,48 @@ python3 scripts/automate.py --write reports/status.md
 python3 scripts/automate.py --json
 ```
 
-`--write` создаёт Markdown-отчёт. Каталог `reports/` не коммитится. `--json` печатает machine-readable результат. Exit code `0` означает, что автоматические проверки прошли; `1` — есть failed check или отчёт не записан.
+`--write` creates a Markdown report. The `reports/` directory is not committed. `--json` prints a machine-readable result. Exit code `0` means the automated checks passed; `1` means a failed check or the report was not written.
 
 ## CI
 
-Workflow `Project automation` запускается еженедельно и вручную:
+The `Project automation` workflow runs weekly and manually:
 
-- выполняет `python3 scripts/automate.py --write reports/status.md`;
-- публикует отчёт в job summary;
-- загружает `reports/status.md` как artifact;
-- завершает job с ошибкой, если автоматическая проверка не прошла.
+- runs `python3 scripts/automate.py --write reports/status.md`;
+- publishes the report to the job summary;
+- uploads `reports/status.md` as an artifact;
+- fails the job if an automated check did not pass.
 
-Workflow `Quality` на push и pull request дополнительно запускает unit tests, проверку документации, `markdownlint-cli2` и `scripts/secret_scan.py`. `CodeQL` выполняет статический анализ Python, если в репозитории включён code scanning; `Dependabot` обновляет actions и Python-зависимости.
+The `Quality` workflow on push and pull request additionally runs unit tests, documentation checks, `markdownlint-cli2` and `scripts/secret_scan.py`. `CodeQL` runs static analysis of Python if code scanning is enabled in the repository; `Dependabot` updates actions and Python dependencies.
 
-Проверка ссылок работает по политике репозитория: внутренние ссылки и якоря валидируются, внешние адреса запрещены и считаются ошибкой. Сетевой обход внешних ссылок не выполняется, потому что таких ссылок в Markdown быть не должно.
+Link checking follows the repository policy: internal links and anchors are validated, external URLs are forbidden and count as an error. No network crawl of external links is performed, because such links must not exist in Markdown.
 
-Все перечисленные проверки работают офлайн: `check_docs.py`, `secret_scan.py`, `sdlc.py`, `coverage_report.py` и unit tests читают только файлы репозитория.
+All the listed checks run offline: `check_docs.py`, `secret_scan.py`, `sdlc.py`, `coverage_report.py` and the unit tests read only repository files.
 
-Человек смотрит summary/artifact, разбирает `Human review queue` и принимает решение. Отдельный issue не создаётся, чтобы не засорять трекер при повторяющихся сбоях.
+A human reviews the summary/artifact, works through the `Human review queue` and makes the decision. No separate issue is created, to avoid cluttering the tracker on repeated failures.
 
-## Структура отчёта
+## Report structure
 
-- **Automated checks** — pass/fail и время выполнения.
-- **Repository map** — файлы, языки, tests, docs.
-- **Human review queue** — открытые gates, изменения источников, compliance/legal, release approval, открытые пункты roadmap.
-- **Command output** — фактический вывод проверок для диагностики.
+- **Automated checks** — pass/fail and execution time.
+- **Repository map** — files, languages, tests, docs.
+- **Human review queue** — open gates, source changes, compliance/legal, release approval, open roadmap items.
+- **Command output** — the actual check output for diagnostics.
 
-Скрипт передаёт дочерним процессам только базовые runtime-переменные, не credentials провайдера. Но stdout/stderr проверок — недоверенные данные: ошибка или тест может вывести приватное содержимое. Перед публикацией отчёта вне CI просмотрите его; не добавляйте персональные данные и секреты в тестовый вывод.
+The script passes only basic runtime variables to child processes, not provider credentials. But check stdout/stderr is untrusted data: an error or a test may print private content. Review the report before publishing it outside CI; do not add personal data or secrets to test output.
 
-## Как добавить проверку
+## How to add a check
 
-1. Добавьте команду в `CHECKS` внутри `scripts/automate.py` (или в список `checks` в `main`).
-2. Убедитесь, что команда детерминирована, не требует сети и не меняет файлы.
-3. Для структурированного результата используйте `--json` и добавьте parser в `collect_human_items`.
-4. Обновите этот документ и `README`.
-5. Проверьте `python3 scripts/automate.py --write reports/status.md`.
+1. Add the command to `CHECKS` in `scripts/automate.py` (or to the `checks` list in `main`).
+2. Make sure the command is deterministic, does not require the network and does not modify files.
+3. For a structured result, use `--json` and add a parser to `collect_human_items`.
+4. Update this document and `README`.
+5. Verify with `python3 scripts/automate.py --write reports/status.md`.
 
-## Ограничения
+## Limitations
 
-- Автоматика не запускает sync внешних источников и не делает сетевых запросов.
-- Она не редактирует код, skills, permissions или CI.
-- Она не подтверждает безопасность, качество или legal compliance.
-- Отчёт не коммитится по умолчанию. Он не гарантированно очищен от секретов, если сами проверки выводят их; просмотрите его перед публикацией.
-- `pending_review` источников и открытые roadmap-пункты могут быть в human queue при общем `PASS`; это нормально.
+- Automation does not sync external sources and makes no network requests.
+- It does not edit code, skills, permissions or CI.
+- It does not confirm security, quality or legal compliance.
+- The report is not committed by default. It is not guaranteed to be free of secrets if the checks themselves print them; review it before publishing.
+- Source `pending_review` items and open roadmap items may be in the human queue while the overall result is `PASS`; this is normal.
 
-Связанные материалы: [AI SDLC Control Plane](sdlc/README.md), [качество](QUALITY.md), [поддержка актуальности](MAINTENANCE.md), [subagent workflow](agent-engineering/subagent-workflow.md).
+Related material: [AI SDLC Control Plane](sdlc/README.md), [quality](QUALITY.md), [keeping content current](MAINTENANCE.md), [subagent workflow](agent-engineering/subagent-workflow.md).

@@ -1,113 +1,113 @@
-# Spec-driven разработка с coding-агентом
+# Spec-driven development with a coding agent
 
-**Срез:** 11.12.2026. Материал описывает метод, а не конкретный CLI; состав артефактов и команды сверяйте в первоисточнике `spec-kit`.
+**Snapshot:** 2026-12-11. This material describes a method, not a specific CLI; verify the artifact set and commands against the primary source `spec-kit`.
 
-Spec-driven development (SDD) — это подход, в котором спецификация становится основным артефактом, а код — её реализацией. Для coding-агента это важно по практической причине: агент хорошо выполняет явно описанное и плохо угадывает неявные ожидания. Спецификация превращает «сделай красиво» в проверяемый контракт.
+Spec-driven development (SDD) is an approach in which the specification becomes the primary artifact and the code is its implementation. For a coding agent, this matters for a practical reason: an agent follows an explicit description well and guesses implicit expectations poorly. A specification turns "make it nice" into a verifiable contract.
 
-## Когда подход оправдан
+## When the approach is justified
 
-- Задача затрагивает несколько файлов, слоёв или команд.
-- Требования нужно согласовать до реализации.
-- Результат проверяется тестами, а не вкусом.
-- Нужна трассировка: требование → изменение → проверка.
-- Работа повторяется или передаётся другому исполнителю.
+- The task touches several files, layers, or teams.
+- Requirements must be agreed before implementation.
+- The result is verified by tests, not taste.
+- Traceability is needed: requirement → change → check.
+- The work repeats or is handed to another executor.
 
-Обратные случаи: однострочная правка, срочный hotfix, исследовательский прототип с выбрасываемым кодом. Здесь полный набор артефактов дороже пользы; достаточно краткого task brief.
+Reverse cases: a one-line fix, an urgent hotfix, an exploratory prototype with throwaway code. Here a full artifact set costs more than it is worth; a short task brief is enough.
 
-## Артефакты
+## Artifacts
 
-| Артефакт | Назначение | Признак готовности |
+| Artifact | Purpose | Readiness signal |
 |---|---|---|
-| Принципы | Ограничения проекта: качество, тесты, безопасность, стиль | Не противоречат политике репозитория |
-| Спецификация | Что и зачем, для кого, критерии приёмки | Каждое требование проверяемо |
-| План | Как реализовать: компоненты, данные, зависимости | Учитывает ограничения и риски |
-| Задачи | Упорядоченный список изменений | Каждая задача мала и проверяема |
-| Реализация | Код и тесты | Соответствует плану или план обновлён |
-| Сверка | Проверка spec ↔ код ↔ тесты | Расхождений нет или они зафиксированы |
+| Principles | Project constraints: quality, tests, security, style | Do not conflict with repository policy |
+| Specification | What and why, for whom, acceptance criteria | Every requirement is verifiable |
+| Plan | How to implement: components, data, dependencies | Accounts for constraints and risks |
+| Tasks | An ordered list of changes | Each task is small and verifiable |
+| Implementation | Code and tests | Matches the plan, or the plan is updated |
+| Reconciliation | Check spec ↔ code ↔ tests | No discrepancies, or they are recorded |
 
-Принципы задаются один раз на проект. Остальные артефакты — на задачу. Смешивать их в один документ можно, но тогда сложнее заметить, что требование потерялось.
+Principles are set once per project. The other artifacts are per task. They can be combined into one document, but then it is harder to notice that a requirement was lost.
 
-## Что делает спецификацию хорошей
+## What makes a specification good
 
-- **Пользователь и сценарий.** Кто получает ценность и в какой ситуации.
-- **Критерии приёмки.** Наблюдаемое поведение, а не внутренняя реализация.
-- **Примеры.** Вход, ожидаемый выход и важные исключения.
-- **Non-goals.** Что сознательно не делается, чтобы агент не расширял scope.
-- **Ограничения.** Совместимость, производительность, приватность, лицензии.
-- **Контракты данных.** Схемы, обязательные поля, ошибки, версии.
-- **Отказы.** Что происходит при таймауте, пустом вводе, недоступном сервисе.
-- **Права и безопасность.** Кто может вызвать операцию и что требует подтверждения.
-- **Наблюдаемость.** Какие события и метрики нужны для проверки поведения.
+- **User and scenario.** Who gets the value and in what situation.
+- **Acceptance criteria.** Observable behavior, not internal implementation.
+- **Examples.** Input, expected output, and important exceptions.
+- **Non-goals.** What is deliberately not done so the agent does not expand scope.
+- **Constraints.** Compatibility, performance, privacy, licenses.
+- **Data contracts.** Schemas, required fields, errors, versions.
+- **Failures.** What happens on timeout, empty input, or an unavailable service.
+- **Authority and security.** Who may invoke the operation and what requires confirmation.
+- **Observability.** Which events and metrics are needed to verify behavior.
 
-Формулировка «работает быстро и удобно» не является критерием. «p95 ответа меньше согласованного бюджета на целевом наборе» — является, если бюджет действительно измеряется.
+"The product works fast and is convenient" is not a criterion. "p95 response time is below the agreed budget on the target set" is a criterion, if the budget is actually measured.
 
-## Спецификация как eval
+## Specification as eval
 
-Критерий приёмки — это будущий тест. Полезно сразу связать:
+An acceptance criterion is a future test. It is useful to link them immediately:
 
-1. требование получает стабильный ID;
-2. для него формулируется проверка: unit, integration, eval или ручной сценарий;
-3. в отчёте фиксируется, чем именно подтверждено выполнение;
-4. непроверенное требование помечается как открытое, а не считается выполненным.
+1. the requirement gets a stable ID;
+2. a check is formulated for it: unit, integration, eval, or a manual scenario;
+3. the report records exactly what confirmed completion;
+4. an unverified requirement is marked open rather than considered done.
 
-Трассировка «требование → тест → evidence» защищает от типичной ошибки, когда агент реализовал похожее, но не то, и все тесты при этом зелёные.
+The trace "requirement → test → evidence" protects against the typical error where the agent implemented something similar but not the right thing, while all tests are green.
 
-## Работа с агентом
+## Working with the agent
 
-- Давайте один ограниченный шаг за раз и проверяйте результат до следующего.
-- Явно указывайте, какие файлы и области можно менять.
-- Требуйте план до реализации, если задача затрагивает архитектуру.
-- Не позволяйте агенту молча менять критерии приёмки под готовый код.
-- Фиксируйте допущения и открытые вопросы в спецификации, а не в чате.
-- Для неоднозначности останавливайтесь и спрашивайте, а не выбирайте удобный вариант.
-- Проверяйте diff на предмет лишних изменений и ослабленных проверок.
+- Give one bounded step at a time and verify the result before the next.
+- Explicitly state which files and areas may be changed.
+- Require a plan before implementation if the task affects architecture.
+- Do not let the agent silently change acceptance criteria to fit finished code.
+- Record assumptions and open questions in the specification, not in the chat.
+- For ambiguity, stop and ask rather than choosing the convenient option.
+- Check the diff for extra changes and weakened checks.
 
-Агент склонен оптимизировать под видимую формулировку. Чем точнее контракт, тем меньше пространства для правдоподобной, но неверной реализации.
+The agent tends to optimize for the visible wording. The more precise the contract, the less room there is for a plausible but incorrect implementation.
 
-## Изменение спецификации
+## Changing the specification
 
-- Спецификация версионируется вместе с кодом.
-- Изменение требования требует причины и повторной проверки затронутых тестов.
-- Устаревшая спецификация хуже отсутствующей: она создаёт ложное ощущение контракта.
-- При расхождении кода и спецификации сначала решается, что является источником истины.
-- Для больших изменений полезна отдельная сверка после реализации, а не только в начале.
+- The specification is versioned together with the code.
+- A requirement change needs a reason and a re-check of the affected tests.
+- An outdated specification is worse than a missing one: it creates a false sense of a contract.
+- When code and specification diverge, decide first what the source of truth is.
+- For large changes, a separate reconciliation after implementation is useful, not only at the start.
 
-## Антипаттерны
+## Anti-patterns
 
-- Спецификация ради процесса, которую никто не читает.
-- Гигантский документ без приоритетов и границ.
-- Требования, которые нельзя проверить.
-- Реализация, просочившаяся в спецификацию («сделать через конкретный класс»).
-- Критерии, переписанные после получения результата.
-- Отсутствие non-goals и открытых вопросов.
-- Автоматическое доверие отчёту агента «всё готово».
-- Спецификация без владельца и без обновления.
+- A specification for the sake of process that nobody reads.
+- A giant document without priorities and boundaries.
+- Requirements that cannot be verified.
+- Implementation leaking into the specification ("do it with a specific class").
+- Criteria rewritten after the result is obtained.
+- No non-goals and no open questions.
+- Automatic trust in the agent's report that "everything is done".
+- A specification without an owner and without updates.
 
-## Чек-лист
+## Checklist
 
-1. Определён пользователь, сценарий и ценность.
-2. Критерии приёмки проверяемы и не описывают реализацию.
-3. Есть примеры и граничные случаи.
-4. Зафиксированы non-goals и ограничения.
-5. Описаны контракты данных и поведение при отказах.
-6. Учтены права, подтверждения и чувствительные данные.
-7. Каждое требование связано с проверкой.
-8. План и задачи не расширяют scope.
-9. Изменения спецификации версионируются.
-10. Результат сверен с исходным контрактом, а не только с планом.
+1. The user, scenario, and value are defined.
+2. Acceptance criteria are verifiable and do not describe implementation.
+3. There are examples and edge cases.
+4. Non-goals and constraints are recorded.
+5. Data contracts and failure behavior are described.
+6. Authority, confirmations, and sensitive data are accounted for.
+7. Every requirement is linked to a check.
+8. The plan and tasks do not expand scope.
+9. Specification changes are versioned.
+10. The result is reconciled with the original contract, not only with the plan.
 
-## Ограничения
+## Limitations
 
-- Метод не гарантирует правильную спецификацию: неверное требование приведёт к неверному коду.
-- Полный набор артефактов избыточен для малых задач.
-- Инструменты и шаблоны меняются; конкретные команды и форматы не фиксируются.
-- SDD не заменяет code review, тесты и security review.
-- Для исследовательских задач граница между спецификацией и гипотезой размыта.
+- The method does not guarantee a correct specification: a wrong requirement leads to wrong code.
+- A full artifact set is excessive for small tasks.
+- Tools and templates change; specific commands and formats are not fixed here.
+- SDD does not replace code review, tests, and security review.
+- For research tasks, the boundary between specification and hypothesis is blurred.
 
-## Материалы для проверки
+## Material to verify
 
-- Процесс spec-driven development, шаблоны и расширения — источник `spec-kit`.
-- [Жизненный цикл AI-разработки](../sdlc/lifecycle.md) — intake, design, verification и release.
-- [Task contract](../sdlc/templates/task-contract.md) — минимальный контракт задачи.
-- [Subagent workflow](subagent-workflow.md) — brief, review package и fix loop.
-- [Оценка AI-систем](../ai-engineering/evaluation.md) — критерии, наборы и release gates.
+- The spec-driven development process, templates, and extensions — the `spec-kit` source.
+- [AI development lifecycle](../sdlc/lifecycle.md) — intake, design, verification, and release.
+- [Task contract](../sdlc/templates/task-contract.md) — the minimal task contract.
+- [Subagent workflow](subagent-workflow.md) — brief, review package, and fix loop.
+- [Evaluating AI systems](../ai-engineering/evaluation.md) — criteria, sets, and release gates.

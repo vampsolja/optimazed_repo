@@ -1,108 +1,108 @@
-# Небольшие модели и on-device inference
+# Small models and on-device inference
 
-**Срез:** 11.12.2026. Материал описывает, когда небольшая модель на устройстве лучше облачной, как считать её пригодность и что проверять до релиза; конкретные модели, форматы и флаги рантаймов сверяйте в первоисточниках `ollama`, `onnxruntime`, `huggingface-transformers`.
+**Snapshot:** 11.12.2026. This material describes when a small model on the device is better than a cloud model, how to assess its suitability and what to check before release; verify concrete models, formats and runtime flags in the primary sources `ollama`, `onnxruntime`, `huggingface-transformers`.
 
-Небольшая модель (SLM) — это относительное понятие: модель, которую можно запустить на целевом устройстве в приемлемое время и с приемлемым качеством. Порог задаётся задачей, железом и бюджетом, а не числом параметров само по себе.
+A small language model (SLM) is a relative concept: a model that can run on the target device in acceptable time and with acceptable quality. The threshold is set by the task, the hardware and the budget, not by the parameter count alone.
 
-## Когда on-device оправдан
+## When on-device is justified
 
-- Данные не должны покидать устройство или регион.
-- Нужна работа без сети: офлайн, в поле, в закрытом контуре.
-- Задержка критична, а сетевой круг добавляет неопределённость.
-- Нагрузка массовая и распределённая: инференс на клиенте снимает часть серверной ёмкости.
-- Нужна предсказуемая доступность без зависимости от стороннего API.
+- Data must not leave the device or the region.
+- Operation without a network is required: offline, in the field, in an isolated environment.
+- Latency is critical, and a network round trip adds uncertainty.
+- The load is high-volume and distributed: client-side inference relieves part of the server capacity.
+- Predictable availability is needed without dependence on a third-party API.
 
-Обратные случаи: задача требует сложного reasoning, длинного контекста, надёжного tool use или редких языков; тогда облачная модель может быть единственным разумным вариантом даже при наличии локальной.
+Counter-cases: the task requires complex reasoning, long context, reliable tool use or rare languages; then a cloud model may be the only reasonable option even when a local one is available.
 
-## Что определяет пригодность
+## What determines suitability
 
-| Фактор | Что проверить | Типичная ошибка |
+| Factor | What to check | Typical mistake |
 |---|---|---|
-| Память | Пиковое потребление весов, KV cache и рантайма | Считать только размер файла модели |
-| Квантование | Формат (например, 8- или 4-бит), потеря качества на целевых задачах | Выбирать самый агрессивный формат без eval |
-| Устройство | CPU, GPU, NPU, unified memory, доступные ускорители | Тестировать только на самой мощной машине |
-| Тепло и питание | Троттлинг, нагрев, расход батареи при длительной работе | Мерить один короткий запрос |
-| Диск и обновления | Размер поставки, скорость загрузки, checksum, откат | Скачивать модель без проверки источника |
-| Рантайм | Поддержка архитектуры, chat template, токенизатора | Ожидать совместимости «любой модели с любым рантаймом» |
-| Контекст | Реальный лимит и качество на длине | Путать максимальное окно с рабочим |
+| Memory | Peak consumption of weights, KV cache and runtime | Counting only the size of the model file |
+| Quantization | Format (for example, 8- or 4-bit), quality loss on target tasks | Choosing the most aggressive format without eval |
+| Device | CPU, GPU, NPU, unified memory, available accelerators | Testing only on the most powerful machine |
+| Heat and power | Throttling, heating, battery drain during long runs | Measuring a single short request |
+| Disk and updates | Delivery size, download speed, checksum, rollback | Downloading a model without verifying the source |
+| Runtime | Architecture support, chat template, tokenizer | Expecting "any model with any runtime" compatibility |
+| Context | Real limit and quality at that length | Confusing the maximum window with the working one |
 
-Квантование снижает память, но меняет распределение ответов. Проверяйте не «стало ли быстрее», а «осталось ли качество на критических сценариях».
+Quantization reduces memory but changes the distribution of answers. Check not "did it get faster" but "did quality hold on the critical scenarios".
 
-## Рантаймы и упаковка
+## Runtimes and packaging
 
-- Локальные рантаймы удобны для прототипа и настольных сценариев, но не гарантируют одинаковое поведение на мобильных платформах.
-- Кросс-платформенные рантаймы дают execution providers под конкретное железо; выбор провайдера влияет на скорость и совместимость операторов.
-- Формат модели и токенизатор должны совпадать с тем, что ожидает рантайм; chat template — часть контракта, а не деталь оформления.
-- Модель — это артефакт с версией, лицензией и checksum. Фиксируйте источник и проверяйте его при обновлении.
-- Для мобильных и встраиваемых сборок важен размер бинарника и набор операторов, а не только веса.
+- Local runtimes are convenient for a prototype and desktop scenarios, but they do not guarantee identical behavior on mobile platforms.
+- Cross-platform runtimes provide execution providers for specific hardware; the choice of provider affects speed and operator compatibility.
+- The model format and tokenizer must match what the runtime expects; the chat template is part of the contract, not a formatting detail.
+- A model is an artifact with a version, a license and a checksum. Record the source and verify it on update.
+- For mobile and embedded builds, the binary size and the set of operators matter, not just the weights.
 
-Модель из недоверенного источника может быть сконструирована так, чтобы расходовать память или вычисления. Проверяйте артефакт до запуска и тестируйте в изолированной среде.
+A model from an untrusted source can be constructed to consume memory or compute. Verify the artifact before running it and test in an isolated environment.
 
-## Приватность
+## Privacy
 
-«На устройстве» не означает «приватно» автоматически:
+"On the device" does not automatically mean "private":
 
-- проверьте телеметрию рантайма и приложения;
-- убедитесь, что нет молчаливого fallback в облако;
-- определите, где хранятся логи, кэш и история запросов;
-- проверьте, не отправляются ли промпты и файлы в сторонние сервисы;
-- предусмотрите удаление локальных данных по запросу пользователя.
+- check the telemetry of the runtime and the application;
+- make sure there is no silent fallback to the cloud;
+- determine where logs, cache and request history are stored;
+- check whether prompts and files are sent to third-party services;
+- provide for deletion of local data at the user's request.
 
-Если fallback в облако разрешён, он должен быть явным, с согласием и с теми же ограничениями на данные, что и основной путь.
+If cloud fallback is allowed, it must be explicit, with consent and with the same data restrictions as the primary path.
 
-## Eval на устройстве
+## On-device eval
 
-- Качество: тот же набор задач, что и для облачной модели, с отдельными критическими сегментами.
-- Задержка: время до первого токена и полный ответ на целевом устройстве, а не на сервере.
-- Память: пиковое потребление при максимальной длине контекста.
-- Стабильность: длительная сессия, повторные запуски, восстановление после нехватки памяти.
-- Тепло и питание: деградация после нескольких минут нагрузки, расход батареи.
-- Холодный старт: загрузка модели и первого ответа после перезапуска приложения.
-- Отказы: поведение при нехватке памяти, неподдерживаемом входе и повреждённом артефакте.
+- Quality: the same task set as for the cloud model, with separate critical segments.
+- Latency: time to first token and the full response on the target device, not on a server.
+- Memory: peak consumption at the maximum context length.
+- Stability: a long session, repeated launches, recovery from out-of-memory.
+- Heat and power: degradation after several minutes of load, battery drain.
+- Cold start: model loading and the first response after an application restart.
+- Failures: behavior on out-of-memory, unsupported input and a corrupted artifact.
 
-Замеры на эмуляторе не заменяют замеры на реальном устройстве: NPU, память и троттлинг ведут себя иначе.
+Measurements on an emulator do not replace measurements on a real device: NPU, memory and throttling behave differently.
 
-## Эксплуатация и обновления
+## Operation and updates
 
-- Версионируйте модель и рантайм отдельно; фиксируйте совместимую пару.
-- Обновление модели — это релиз: нужен eval, staged rollout и откат.
-- Не удаляйте предыдущую версию до подтверждения работоспособности новой.
-- Ограничивайте размер загрузки и предусмотрите докачку и проверку целостности.
-- Для парка устройств соберите телеметрию по версиям, ошибкам и деградации качества.
+- Version the model and the runtime separately; record the compatible pair.
+- A model update is a release: it needs eval, staged rollout and rollback.
+- Do not delete the previous version before the new one is confirmed to work.
+- Limit the download size and provide for resumption and integrity verification.
+- For a fleet of devices, collect telemetry by version, errors and quality degradation.
 
-## Когда оставить облако
+## When to keep the cloud
 
-- Нужна максимальная точность на сложных задачах.
-- Требуется длинный контекст или тяжёлый tool use.
-- Устройства слишком разнородны, чтобы поддерживать единый профиль.
-- Обновления модели должны доходить мгновенно и централизованно.
-- Нет ресурсов на eval по парку устройств.
+- Maximum accuracy is needed on complex tasks.
+- Long context or heavy tool use is required.
+- Devices are too heterogeneous to support a single profile.
+- Model updates must arrive instantly and centrally.
+- There are no resources for eval across the device fleet.
 
-Гибридный вариант — маршрутизация: простые запросы локально, сложные в облако с явным согласием. Такая схема требует измерения, а не предположения о том, какие запросы «простые».
+A hybrid option is routing: simple requests locally, complex ones in the cloud with explicit consent. Such a scheme requires measurement, not an assumption about which requests are "simple".
 
-## Чек-лист запуска
+## Launch checklist
 
-1. Задача и целевые устройства зафиксированы, включая минимальную конфигурацию.
-2. Выбран рантайм и формат, проверена совместимость токенизатора и chat template.
-3. Проведён eval полной и квантованной версии на одном наборе.
-4. Измерены задержка, память, холодный старт, тепло и питание на реальном устройстве.
-5. Проверена приватность: телеметрия, логи, кэш, fallback.
-6. Артефакт модели имеет checksum, лицензию и проверяемый источник.
-7. Есть staged rollout и откат на предыдущую версию.
-8. Определён fallback: облако с согласием или безопасный отказ.
+1. The task and the target devices are fixed, including the minimum configuration.
+2. The runtime and format are chosen, and tokenizer and chat template compatibility is verified.
+3. Eval of the full and the quantized version has been run on the same set.
+4. Latency, memory, cold start, heat and power are measured on a real device.
+5. Privacy is verified: telemetry, logs, cache, fallback.
+6. The model artifact has a checksum, a license and a verifiable source.
+7. There is a staged rollout and a rollback to the previous version.
+8. A fallback is defined: the cloud with consent or a safe refusal.
 
-## Ограничения
+## Limitations
 
-- Конкретные модели и их качество быстро меняются; в материале нет рейтингов и цен.
-- Поведение рантаймов различается по платформам и версиям; проверяйте на целевой сборке.
-- Небольшая модель обычно слабее на длинном контексте, редких языках и многошаговом tool use.
-- On-device inference не отменяет legal и privacy review.
+- Concrete models and their quality change quickly; this material contains no ratings and no prices.
+- Runtime behavior differs by platform and version; test on the target build.
+- A small model is usually weaker on long context, rare languages and multi-step tool use.
+- On-device inference does not remove the need for legal and privacy review.
 
-## Материалы для проверки
+## Materials to check
 
-- Локальный запуск моделей и API-совместимость — источник `ollama`.
-- Кросс-платформенный инференс, execution providers и квантование — источник `onnxruntime`.
-- Модели, токенизаторы и chat templates — источник `huggingface-transformers`.
-- [Serving и эксплуатация](serving-and-operations.md) — rollout, fallback и наблюдаемость.
-- [Оценка AI-систем](evaluation.md) — наборы, метрики и release gates.
-- [Стоимость и эффективность](cost-and-efficiency.md) — полный расход, а не только цена вызова.
+- Local model runs and API compatibility — the `ollama` source.
+- Cross-platform inference, execution providers and quantization — the `onnxruntime` source.
+- Models, tokenizers and chat templates — the `huggingface-transformers` source.
+- [Serving and operations](serving-and-operations.md) — rollout, fallback and observability.
+- [Evaluating AI systems](evaluation.md) — task sets, metrics and release gates.
+- [Cost and efficiency](cost-and-efficiency.md) — total expenditure, not just the price per call.

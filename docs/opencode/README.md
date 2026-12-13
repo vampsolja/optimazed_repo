@@ -1,15 +1,15 @@
-# OpenCode в этом репозитории
+# OpenCode in this repository
 
-Материалы по настройке и использованию OpenCode в контексте этого проекта. Конфигурацию и поля сверяйте с документацией установленной версии OpenCode.
+Material on configuring and using OpenCode in the context of this project. Verify the configuration and fields against the documentation for the installed OpenCode version.
 
-## Документы
+## Documents
 
-- [План оптимизации токенов](token-optimization-plan.md) — измерение, compaction, вывод инструментов и дисциплина контекста.
-- [Skills и агенты](skills-and-agents.md) — форматы, обнаружение, роли и проверка skills/agents.
+- [Token optimization plan](token-optimization-plan.md) — measurement, compaction, tool output and context discipline.
+- [Skills and agents](skills-and-agents.md) — formats, discovery, roles and verification of skills/agents.
 
-## Связанные материалы
+## Related material
 
-- [Агенты и стоимость](../agent-engineering/harnesses-and-costs.md) — выбор связки, allowance/бюджеты и безопасность.
-- [Рабочий цикл агента](../agent-engineering/workflow.md) — постановка задачи, проверка и отчёт.
-- [AI SDLC Control Plane](../sdlc/README.md) — gates, артефакты и пример полного цикла.
-- [Выбор MCP](../mcp/README.md) — когда подключать интеграции и как измерять overhead.
+- [Agents and cost](../agent-engineering/harnesses-and-costs.md) — choosing a stack, allowance/budgets and security.
+- [Agent workflow](../agent-engineering/workflow.md) — task framing, verification and report.
+- [AI SDLC Control Plane](../sdlc/README.md) — gates, artifacts and a full-cycle example.
+- [Choosing MCP](../mcp/README.md) — when to connect integrations and how to measure overhead.

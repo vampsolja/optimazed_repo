@@ -1,9 +1,9 @@
-# Правила репозитория
+# Repository rules
 
-- Пиши по-русски; сохраняй стандартные английские названия API и терминов.
-- В Markdown не добавляй внешние адреса и нумерованные цитаты; факты, зависящие от внешних источников, датируй и маркируй по правилам [QUALITY](docs/QUALITY.md).
-- Не включай меняющиеся цены, рейтинги и модельные таблицы без повторной проверки; если проверить нельзя — убери данные.
-- Для волатильных утверждений указывай дату последней проверки; дата старше 14 календарных дней — `stale`, отсутствие даты — `unverified`. Stale-утверждение блокирует release gate.
-- Сохраняй внутреннюю навигацию относительными ссылками.
-- После правок документации запускай `python3 scripts/check_docs.py`.
-- Не включай пользовательские секреты, локальные пути и содержимое чужих проектов.
+- Write in English. Keep standard English API and technical names; Russian is a secondary translation under `docs/ru/` and `*.ru.md`.
+- Do not add external URLs or numbered citations in Markdown; date and label facts that depend on external sources according to [QUALITY](docs/QUALITY.md).
+- Do not include changing prices, ratings, or model tables without re-verification; if you cannot verify them, remove the data.
+- For volatile claims, record the last verification date; older than 14 calendar days is `stale`, no date is `unverified`. A stale claim blocks the release gate.
+- Keep internal navigation as relative links.
+- Run `python3 scripts/check_docs.py` after documentation changes.
+- Do not include user secrets, local paths, or other projects' content.

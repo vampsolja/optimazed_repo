@@ -1,4 +1,4 @@
-# Risk register: Проверка длины входного значения
+# Risk register: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -9,10 +9,10 @@
 
 | ID | Risk | Impact | Likelihood | Control | Evidence | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| R-001 | Клиентская проверка обходится | Medium | Medium | Серверная проверка после `strip()` | n/a: синтетический пример | demo-owner | planned |
-| R-002 | Неоднозначная Unicode-длина | Low | Medium | Явно выбрать code points и покрыть тестами | design.md | demo-owner | planned |
-| R-003 | Новый отказ ломает клиентов | Medium | Low | Код ошибки, документация, staged rollout | release-checklist.md | demo-owner | planned |
+| R-001 | Client-side validation is bypassed | Medium | Medium | Server-side validation after `strip()` | n/a: synthetic example | demo-owner | planned |
+| R-002 | Ambiguous Unicode length | Low | Medium | Explicitly choose code points and cover them with tests | design.md | demo-owner | planned |
+| R-003 | A new rejection breaks clients | Medium | Low | Error code, documentation, staged rollout | release-checklist.md | demo-owner | planned |
 
 ## Open questions
 
-- Нужно ли отдельное ограничение для конкретных языков или письменностей? В текущем scope нет.
+- Is a separate limit needed for specific languages or scripts? Not in the current scope.

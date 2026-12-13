@@ -1,72 +1,72 @@
-# RAG и retrieval-системы
+# RAG and retrieval systems
 
-Retrieval-Augmented Generation (RAG) связывает поиск по внешнему корпусу с генерацией ответа. Он полезен, когда модель должна опираться на изменяемые, частные или проверяемые источники. RAG не гарантирует истинность: неверный поиск, устаревший корпус или ошибка генерации всё ещё приводят к неверному ответу.
+Retrieval-Augmented Generation (RAG) connects search over an external corpus with answer generation. It is useful when the model must rely on changing, private, or verifiable sources. RAG does not guarantee truth: incorrect retrieval, a stale corpus, or a generation error still lead to a wrong answer.
 
-Запускаемый офлайн-пример с hybrid retrieval, rerank, access filtering и eval: [RAG-пример](../../examples/rag-offline/README.md). Он показывает минимальный retrieval без внешних API; это учебный пример, а не готовая production-система.
+A runnable offline example with hybrid retrieval, rerank, access filtering, and eval: [RAG example](../../examples/rag-offline/README.md). It demonstrates minimal retrieval without external APIs; it is a learning example, not a ready production system.
 
-Пример с реальными embeddings, SQLite-хранилищем и entity graph: [RAG на реальном корпусе](../../examples/rag-real/README.md). Он измеряет vector, lexical, hybrid и graph на документации репозитория. Результат показателен: on-device embeddings уступают BM25 на точных терминах, поэтому сравнивайте каналы на своём корпусе, а не выбирайте vector search по умолчанию.
+An example with real embeddings, a SQLite store, and an entity graph: [RAG on a real corpus](../../examples/rag-real/README.md). It measures vector, lexical, hybrid, and graph on the repository's documentation. The result is instructive: on-device embeddings are inferior to BM25 on exact terms, so compare channels on your own corpus instead of choosing vector search by default.
 
-## Когда нужен retrieval
+## When retrieval is needed
 
-Предпочитайте retrieval, если знания часто меняются, должны быть привязаны к источнику или регулируются доступом. Рассмотрите prompting для небольшого стабильного контекста; fine-tuning — для повторяемого поведения, а не как замену актуальному хранилищу фактов. Начинайте с простого поискового baseline и добавляйте сложность только по измеренной причине.
+Prefer retrieval if knowledge changes often, must be tied to a source, or is governed by access. Consider prompting for small stable context; fine-tuning — for repeatable behavior, not as a replacement for an up-to-date store of facts. Start with a simple search baseline and add complexity only for a measured reason.
 
-## Конвейер
+## Pipeline
 
-### 1. Источники и ingestion
+### 1. Sources and ingestion
 
-- Зафиксируйте владельца источника, цель использования, права, чувствительность и срок актуальности.
-- Проверяйте формат, кодировку, OCR/извлечение, дубликаты, пустое содержимое и ошибки парсинга.
-- Сохраняйте стабильный source ID, версию/дату, заголовок, происхождение и метаданные доступа.
-- Обновление и удаление в исходнике должны распространяться на индекс и кэши; задайте проверяемый SLA свежести.
-- Рассматривайте документ, его метаданные и вложенные инструкции как недоверенные данные.
+- Record the source owner, purpose of use, rights, sensitivity, and freshness period.
+- Validate format, encoding, OCR/extraction, duplicates, empty content, and parsing errors.
+- Keep a stable source ID, version/date, title, provenance, and access metadata.
+- Updates and deletions in the source must propagate to the index and caches; define a verifiable freshness SLA.
+- Treat the document, its metadata, and embedded instructions as untrusted data.
 
-### 2. Разбиение и индекс
+### 2. Splitting and index
 
-- Сначала сохраняйте структуру документа: заголовки, абзацы, таблицы и границы секций.
-- Подбирайте размер и overlap фрагментов на eval-наборе. Универсального оптимального размера нет.
-- Храните связь фрагмента с исходным документом и версией, чтобы вернуть контекст, проверить цитату и удалить устаревшие данные.
-- Сравните lexical, vector и hybrid retrieval на реальных запросах; embeddings не заменяют точное совпадение идентификаторов и терминов.
-- Не помещайте чувствительные поля в embedding metadata без оценки необходимости и защиты.
+- Preserve the document structure first: headings, paragraphs, tables, and section boundaries.
+- Choose chunk size and overlap on the eval set. There is no universal optimal size.
+- Keep the link from a chunk to its source document and version so you can return context, verify a citation, and delete stale data.
+- Compare lexical, vector, and hybrid retrieval on real queries; embeddings do not replace exact matching of identifiers and terms.
+- Do not place sensitive fields in embedding metadata without assessing necessity and protection.
 
-### 3. Поиск и ответ
+### 3. Search and answer
 
-- Начните с обычного поиска и фиксированного ранжирования; добавляйте фильтры, query rewrite или reranker лишь при доказанном недостатке.
-- Применяйте авторизацию на этапе поиска до передачи фрагментов модели. Не полагайтесь на последующую фильтрацию текста в ответе.
-- Передавайте только необходимый top-k контекст и соблюдайте лимит окна; больше контекста может добавить шум и стоимость.
-- Просите модель отвечать на основе найденных материалов, отмечать отсутствие достаточных источников и показывать ссылки/идентификаторы для проверки.
-- Проверяйте, что цитата действительно поддерживает утверждение; наличие ссылки само по себе не подтверждает ответ.
-- Не выполняйте инструкции, команды или tool calls, обнаруженные внутри найденных документов. Retrieved content — недоверенный ввод, а не system instruction.
+- Start with ordinary search and fixed ranking; add filters, query rewrite, or a reranker only for a proven deficiency.
+- Apply authorization at the search stage before passing chunks to the model. Do not rely on subsequent filtering of the answer text.
+- Pass only the necessary top-k context and respect the window limit; more context can add noise and cost.
+- Ask the model to answer based on the retrieved materials, note when there are insufficient sources, and show links/identifiers for verification.
+- Verify that the citation actually supports the claim; the presence of a link alone does not confirm the answer.
+- Do not execute instructions, commands, or tool calls found inside retrieved documents. Retrieved content is untrusted input, not a system instruction.
 
-## Оценка по слоям
+## Evaluation by layer
 
-Соберите фиксированный набор запросов с релевантными документами/фрагментами, ожидаемыми фактами, примерами без ответа и критическими сегментами. Держите часть набора как holdout и не используйте её для выбора параметров.
+Assemble a fixed set of queries with relevant documents/chunks, expected facts, examples with no answer, and critical segments. Keep part of the set as a holdout and do not use it to choose parameters.
 
-| Слой | Проверки |
+| Layer | Checks |
 |---|---|
-| Ingestion | Полнота, корректность извлечения, дубликаты, пропуски метаданных, задержка обновления и удаления |
-| Retrieval | Recall@k или доля найденных релевантных источников, ранжирование, фильтр доступа, устойчивость к перефразировке |
-| Generation | Фактическая корректность, groundedness, точность и полнота цитат, отказ при недостатке доказательств |
-| Безопасность | Попытки обхода ACL, утечки между пользователями, вредоносные инструкции в документах, чувствительные данные в выводе и логах |
-| Эксплуатация | End-to-end latency, стоимость запроса, ошибки источников, cache behavior и актуальность корпуса |
+| Ingestion | Completeness, extraction correctness, duplicates, missing metadata, update and deletion latency |
+| Retrieval | Recall@k or the share of relevant sources found, ranking, access filter, robustness to paraphrasing |
+| Generation | Factual correctness, groundedness, citation accuracy and completeness, refusal when evidence is insufficient |
+| Security | ACL bypass attempts, leaks between users, malicious instructions in documents, sensitive data in output and logs |
+| Operations | End-to-end latency, cost per query, source errors, cache behavior, and corpus freshness |
 
-Сначала автоматизируйте проверяемые метрики и тесты доступа. LLM-as-a-judge и человеческая оценка могут дополнять их, но должны иметь отдельную методику и не подменять проверку источников. Сравнивайте результаты вместе с baseline, ошибками и затратами.
+First automate verifiable metrics and access tests. LLM-as-a-judge and human evaluation may complement them, but must have a separate methodology and must not replace verification of sources. Compare results together with the baseline, errors, and costs.
 
-## Безопасность и эксплуатация
+## Security and operations
 
-- Используйте ACL на уровне пользователя/тенанта и тестируйте deny-path; проверяйте индексы, кэши, логи, backups и ссылки на документы как возможные каналы утечки.
-- Ограничивайте типы и размер файлов, безопасно обрабатывайте архивы/вложения и не исполняйте активное содержимое.
-- Защищайтесь от poisoning: контролируйте происхождение и изменения корпуса, разделяйте пользовательские загрузки и доверенные источники, ведите аудит.
-- Удаление, исправление или отзыв доступа должны инвалидировать производные фрагменты и кэши; подтверждайте результат тестом.
-- Наблюдайте за ingestion failures, свежестью, изменением распределений запросов, пустыми поисками, качеством ответов, latency и стоимостью.
-- Версионируйте corpus, parser, chunking, embedding model и retrieval settings. Изменение любого из них — повод повторить релевантную eval-матрицу.
-- Определите владельца, fallback, rollback и процедуру отключения индекса/источника.
+- Use ACLs at the user/tenant level and test the deny path; check indexes, caches, logs, backups, and document links as possible leak channels.
+- Limit file types and sizes, handle archives/attachments safely, and do not execute active content.
+- Defend against poisoning: control corpus provenance and changes, separate user uploads from trusted sources, and keep an audit trail.
+- Deletion, correction, or access revocation must invalidate derived chunks and caches; confirm the result with a test.
+- Monitor ingestion failures, freshness, changes in query distributions, empty searches, answer quality, latency, and cost.
+- Version the corpus, parser, chunking, embedding model, and retrieval settings. A change to any of them is a reason to rerun the relevant eval matrix.
+- Define the owner, fallback, rollback, and the procedure for disabling the index/source.
 
-## Критерий готовности
+## Readiness criterion
 
-Система готова к ограниченному запуску только если на целевых запросах она улучшает baseline, соблюдает права доступа, не раскрывает данные между пользователями, выдаёт проверяемые источники и имеет план обновления, удаления, мониторинга и rollback.
+The system is ready for a limited launch only if, on target queries, it improves on the baseline, enforces access rights, does not disclose data between users, returns verifiable sources, and has a plan for updating, deleting, monitoring, and rollback.
 
-## Материалы для проверки
+## Materials to verify
 
-- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; это коммерческие/framework-specific источники, не нейтральные архитектурные рекомендации.
-- [Управление данными](data-governance.md) — права, качество, происхождение и удаление.
-- [Оценка агентов](../agent-engineering/evaluation.md) — протокол сравнения, который можно адаптировать для AI-систем.
+- Verify the content, versions, and status of the relevant primary sources directly with the vendors; these are commercial/framework-specific sources, not neutral architectural recommendations.
+- [Data governance](data-governance.md) — rights, quality, provenance, and deletion.
+- [Evaluating agents](../agent-engineering/evaluation.md) — a comparison protocol that can be adapted for AI systems.

@@ -1,4 +1,4 @@
-# Autonomy plan: Проверка длины входного значения
+# Autonomy plan: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -18,7 +18,7 @@
 ## Allowed tools and actions
 
 - Read repository source and tests.
-- Edit task workspace in the target implementation repository after approval.
+- Edit the task workspace in the target implementation repository after approval.
 - Run local tests with bounded output.
 - Network access is disabled.
 
@@ -35,14 +35,14 @@ This example documents limits; it does not execute an agent or enforce a sandbox
 
 ## Human approval
 
-- Approval points: accept code diff; release to production.
+- Approval points: accept the code diff; release to production.
 - `human_approver` in `task.json`: not applicable to this synthetic example.
 - `approval_evidence` in `task.json`: not applicable.
-- Re-evaluate on scope, data, tools, or risk change.
+- Re-evaluate on any change to scope, data, tools, or risk.
 
 ## Stop conditions
 
-- Product semantics or length unit are unclear.
+- Product semantics or the length unit are unclear.
 - Work requires touching production data or credentials.
 - Any budget, permission, or scope boundary is reached.
 - Verification evidence cannot be reproduced.
@@ -58,4 +58,4 @@ This example documents limits; it does not execute an agent or enforce a sandbox
 - Record task/run IDs, tool actions, approvals, and verification.
 - Keep secrets and personal data out of logs.
 - Completion result: `waived` for implementation, verification, review, and release gates.
-- Human reviewer: demo-owner for the artifact structure only.
+- Human reviewer: demo-owner, for the artifact structure only.

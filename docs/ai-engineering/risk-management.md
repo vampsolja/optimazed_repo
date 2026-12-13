@@ -1,33 +1,33 @@
-# Управление рисками AI-систем
+# Risk management for AI systems
 
-Безопасность AI-системы определяется не только моделью: важны данные, prompt, retrieval, инструменты, права, инфраструктура, пользователи и последствия ответа. Эта процедура помогает организовать работу; она не является юридическим заключением или заменой отраслевых требований.
+The safety of an AI system is determined not only by the model: data, prompt, retrieval, tools, permissions, infrastructure, users, and the consequences of an answer matter. This procedure helps organize the work; it is not a legal opinion or a substitute for industry requirements.
 
-## 1. Контекст и ответственность
+## 1. Context and responsibility
 
-До разработки назначьте:
+Before development, assign:
 
-- владельца продукта и технического владельца;
-- предполагаемые пользователей, affected parties и контекст применения;
-- пользу, ограничения и сценарии, в которых система не должна использоваться;
-- возможный вред, тяжесть последствий, обратимость и доступный человеку контроль;
-- требования к приватности, безопасности, сохранности данных и доступности;
-- лицо/команду, способных приостановить систему и принять решение об инциденте.
+- the product owner and the technical owner;
+- intended users, affected parties, and the context of use;
+- the benefit, limitations, and scenarios in which the system must not be used;
+- possible harm, severity of consequences, reversibility, and the human control available;
+- requirements for privacy, security, data integrity, and availability;
+- the person/team able to pause the system and make an incident decision.
 
-Уровень проверки должен соответствовать последствиям ошибки и степени автономии. Для высокорискового решения нужны более строгие проверки, специализированная экспертиза и человеческий надзор; само наличие модели или оценки benchmark не устанавливает приемлемость риска.
+The level of scrutiny must match the consequences of an error and the degree of autonomy. A high-risk decision needs stricter checks, specialized expertise, and human oversight; the mere presence of a model or a benchmark score does not establish acceptable risk.
 
-## 2. Модель угроз
+## 2. Threat model
 
-Опишите границы доверия и потоки данных:
+Describe trust boundaries and data flows:
 
-- откуда приходят запросы, документы, модели, пакеты и tool outputs;
-- какие данные и действия доступны системе, пользователю и каждому компоненту;
-- где обрабатываются, кэшируются и логируются входы и ответы;
-- какие внешние сервисы, MCP, модели и поставщики участвуют;
-- какие операции изменяют состояние, раскрывают данные или имеют реальные последствия.
+- where requests, documents, models, packages, and tool outputs come from;
+- which data and actions are available to the system, the user, and each component;
+- where inputs and answers are processed, cached, and logged;
+- which external services, MCP, models, and providers are involved;
+- which operations change state, disclose data, or have real consequences.
 
-Для каждой угрозы запишите актив, предпосылки, путь атаки/сбоя, последствия, существующие контроли, остаточный риск и владельца. Рассматривайте, как минимум, prompt injection, отравление источника/данных, утечку секретов/PII, обход авторизации, вредный или неверный вывод, tool misuse, denial of service, зависимости и сбои поставщиков.
+For each threat, record the asset, preconditions, attack/failure path, consequences, existing controls, residual risk, and owner. Consider at a minimum prompt injection, source/data poisoning, secret/PII leakage, authorization bypass, harmful or incorrect output, tool misuse, denial of service, dependencies, and provider failures.
 
-### Шаблон risk register
+### Risk register template
 
 ```text
 System / version:
@@ -46,56 +46,56 @@ Monitoring signal / stop condition:
 Status: open | mitigated | accepted | closed
 ```
 
-Отделяйте подтверждённый факт от предположения. «Accepted» требует явного владельца решения, основания и срока пересмотра; это не эквивалентно устранению риска.
+Separate a confirmed fact from an assumption. "Accepted" requires an explicit decision owner, rationale, and review date; it is not equivalent to eliminating the risk.
 
-## 3. Контроли по слоям
+## 3. Controls by layer
 
-- **Данные:** происхождение и права, минимизация, доступ по необходимости, сроки хранения и проверяемое удаление.
-- **Модель и prompt:** фиксированные версии, проверяемые правила, защита от раскрытия внутреннего контекста; prompt не является границей авторизации.
-- **Retrieval и память:** ACL до передачи контекста модели, изоляция tenant, управление stale/poisoned источниками и удаление производных данных.
-- **Инструменты:** allowlist возможностей, schema validation, least privilege, лимиты, sandbox для недоверенного ввода и подтверждение consequential actions.
-- **API и инфраструктура:** аутентификация, rate limit, изоляция сетей, защита секретов, patch management, quota и безопасные настройки логов.
-- **Вывод:** проверка формата и допустимых действий, обработка отказа, эскалация к человеку и запрет считать текст модели исполняемой инструкцией.
-- **Поставщики:** проверка авторства и обновлений, лицензии, доступа к данным, сроков поддержки и процедуры отключения/замены.
+- **Data:** provenance and rights, minimization, access on a need-to-know basis, retention periods, and verifiable deletion.
+- **Model and prompt:** pinned versions, verifiable rules, protection against disclosure of internal context; the prompt is not an authorization boundary.
+- **Retrieval and memory:** ACL before passing context to the model, tenant isolation, management of stale/poisoned sources, and deletion of derived data.
+- **Tools:** allowlist of capabilities, schema validation, least privilege, limits, sandbox for untrusted input, and confirmation of consequential actions.
+- **API and infrastructure:** authentication, rate limit, network isolation, secret protection, patch management, quota, and safe log settings.
+- **Output:** validation of format and permitted actions, failure handling, escalation to a human, and a ban on treating model text as an executable instruction.
+- **Providers:** verification of authorship and updates, licenses, data access, support periods, and the disable/replace procedure.
 
-Ни один отдельный фильтр или system prompt не заменяет эшелонированную защиту, тестирование и организационные контроли.
+No single filter or system prompt replaces defense in depth, testing, and organizational controls.
 
-## 4. Проверки до запуска
+## 4. Pre-launch checks
 
-Свяжите риск с наблюдаемой проверкой:
+Tie each risk to an observable check:
 
-1. Позитивные и негативные тесты на штатные сценарии, ошибки и отказ при нехватке данных.
-2. Security tests на injection, ACL bypass, межпользовательские утечки и небезопасные tool calls.
-3. Eval качества и вреда по критическим сегментам, языкам и форматам.
-4. Интеграционные тесты отказа провайдера, таймаута, перегрузки и удаления данных.
-5. Проверка прав/лицензий, конфигурации, зависимостей и логирования.
-6. Ограниченный rollout с владельцем, мониторингом, rollback и способом отключения.
+1. Positive and negative tests for normal scenarios, errors, and refusal when data is insufficient.
+2. Security tests for injection, ACL bypass, cross-user leaks, and unsafe tool calls.
+3. Quality and harm evals across critical segments, languages, and formats.
+4. Integration tests for provider failure, timeout, overload, and data deletion.
+5. Verification of rights/licenses, configuration, dependencies, and logging.
+6. Limited rollout with an owner, monitoring, rollback, and a way to disable.
 
-Записывайте результат, среду, версии, severity и принятые исключения. Исключение риска должно иметь владельца, обоснование и срок пересмотра; «тесты прошли» без перечня тестов и остаточного риска недостаточно.
+Record the result, environment, versions, severity, and accepted exceptions. A risk exception must have an owner, justification, and review date; "tests passed" without a list of tests and residual risk is not enough.
 
-## 5. Эксплуатация и инциденты
+## 5. Operations and incidents
 
-Мониторьте технические ошибки и рисковые сигналы: жалобы, неверные/вредные ответы, privacy/security события, попытки обхода контроля, аномальный расход, drift и недоступность. Сбор данных должен быть минимальным и соответствовать privacy policy.
+Monitor technical errors and risk signals: complaints, incorrect/harmful answers, privacy/security events, attempts to bypass controls, anomalous spend, drift, and unavailability. Data collection must be minimal and comply with the privacy policy.
 
-План реагирования должен определить:
+The response plan must define:
 
-- как обнаружить, классифицировать и эскалировать событие;
-- кто вправе ограничить доступ, переключить fallback или остановить систему;
-- как сохранить минимальные доказательства без неконтролируемого копирования чувствительных данных;
-- как уведомить владельцев и затронутых лиц, если это требуется применимыми правилами;
-- как устранить причину, проверить исправление и решить, когда возобновлять работу.
+- how to detect, classify, and escalate an event;
+- who is authorized to restrict access, switch to fallback, or stop the system;
+- how to preserve minimal evidence without uncontrolled copying of sensitive data;
+- how to notify owners and affected parties where required by applicable rules;
+- how to fix the cause, verify the fix, and decide when to resume operation.
 
-Повторно оценивайте риски при смене модели, данных, retrieval, prompt, tools, поставщика, региона, пользователей или назначения системы.
+Re-assess risks when the model, data, retrieval, prompt, tools, provider, region, users, or purpose of the system change.
 
-## 6. Governance и документация
+## 6. Governance and documentation
 
-Поддерживайте актуальную карточку системы: назначение, владелец, версии, источники данных, зависимости, область применения, ограничения, результаты eval, риски, контролы, retention, контакты и rollback. Для каждой модели/набора храните отдельное происхождение и условия использования.
+Maintain an up-to-date system card: purpose, owner, versions, data sources, dependencies, scope, limitations, eval results, risks, controls, retention, contacts, and rollback. Keep separate provenance and terms of use for each model/dataset.
 
-Проверяйте применимые законы, внутренние политики, договоры и отраслевые требования в нужной юрисдикции вместе с ответственными специалистами. Общий framework или публичный checklist сам по себе не подтверждает compliance.
+Review applicable laws, internal policies, contracts, and industry requirements in the relevant jurisdiction together with the responsible specialists. A general framework or a public checklist by itself does not confirm compliance.
 
-## Материалы для проверки
+## Materials to verify
 
-- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; статус, лицензию и применимость проверяйте непосредственно в первоисточниках.
-- [Оценка AI-систем](evaluation.md) — eval-наборы и release gates.
-- [Serving и эксплуатация](serving-and-operations.md) — production-controls, observability и rollback.
-- [RAG и retrieval-системы](rag-systems.md) — риски retrieval и внешних документов.
+- Check the content, versions, and status of the relevant primary sources directly with the producers; verify status, license, and applicability directly in the primary sources.
+- [Evaluation of AI systems](evaluation.md) — eval suites and release gates.
+- [Serving and operations](serving-and-operations.md) — production controls, observability, and rollback.
+- [RAG and retrieval systems](rag-systems.md) — risks of retrieval and external documents.

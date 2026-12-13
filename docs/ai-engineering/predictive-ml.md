@@ -1,65 +1,65 @@
-# Predictive и classical ML
+# Predictive and classical ML
 
-Не всякая AI-задача требует генеративной модели. Для табличной классификации, регрессии, ранжирования, прогноза, рекомендаций и обнаружения аномалий сравните понятный baseline с моделями, которые соответствуют данным и цене ошибки.
+Not every AI task requires a generative model. For tabular classification, regression, ranking, forecasting, recommendations, and anomaly detection, compare a clear baseline with models that match the data and the cost of errors.
 
-## 1. Задача и target
+## 1. Task and target
 
-Опишите, какое решение использует предсказание, когда оно доступно и какова цена каждого типа ошибки. Проверьте:
+Describe which decision uses the prediction, when it is available, and what the cost of each type of error is. Check:
 
-- однозначно ли определён target и доступен ли он в момент inference;
-- не является ли target следствием будущего события или действия пользователя;
-- какой горизонт прогноза и частота обновления нужны;
-- как система действует при неопределённости, missing inputs и новых объектах;
-- требуется ли score/ranking, класс, число, интервал или рекомендация.
+- whether the target is defined unambiguously and is available at inference time;
+- whether the target is a consequence of a future event or user action;
+- what forecast horizon and update frequency are needed;
+- how the system behaves under uncertainty, missing inputs, and new objects;
+- whether a score/ranking, class, number, interval, or recommendation is required.
 
-Сравните с простым baseline: частотой/средним, текущим процессом, rule-based логикой или простым модельным семейством. Более сложная модель должна оправдать стоимость поддержки и ошибок.
+Compare with a simple baseline: frequency/mean, the current process, rule-based logic, or a simple model family. A more complex model must justify the cost of maintenance and errors.
 
-## 2. Сплит и feature pipeline
+## 2. Split and feature pipeline
 
-- Сначала определите время события, время доступности признака, пользователя/объект и источник.
-- Делайте split по реальному сценарию использования: хронологически для будущего прогноза, группами для связанных объектов/пользователей, иначе — по независимой единице.
-- Удаляйте leakage: признаки, которых ещё нет в момент решения, derived копии target и дубли/связанные записи в разных split.
-- Все fit-преобразования (scaler, imputer, encoder, feature selection) обучайте только на train; одинаковый pipeline применяйте к validation/test/production.
-- Фиксируйте версии схемы, признаков, источников, preprocessing и split.
+- First define the event time, the feature availability time, the user/object, and the source.
+- Split by the real usage scenario: chronologically for a future forecast, by groups for related objects/users, otherwise by an independent unit.
+- Remove leakage: features that do not yet exist at decision time, derived copies of the target, and duplicates or related records across splits.
+- Train all fit transformations (scaler, imputer, encoder, feature selection) only on train; apply the same pipeline to validation/test/production.
+- Record the versions of the schema, features, sources, preprocessing, and split.
 
-Временное или групповое разделение может быть важнее случайного split; выбирайте его по deployment scenario, а не по привычке.
+A temporal or group split may be more important than a random split; choose it by deployment scenario, not by habit.
 
-## 3. Метрики по задаче
+## 3. Metrics by task
 
-| Задача | Возможные метрики и проверки |
+| Task | Possible metrics and checks |
 |---|---|
-| Classification | Confusion matrix, precision/recall, calibration и threshold под цену ошибок |
-| Regression | MAE/RMSE или доменная метрика, ошибки по диапазонам и остатки |
-| Ranking/search | NDCG/MAP/Recall@k, relevance и результаты важных запросов/сегментов |
-| Forecasting | Ошибка по горизонту/сезону, сравнение с наивным forecast и тест на временных сдвигах |
-| Recommendation | Coverage, ranking/engagement с guardrails на разнообразие, безопасность и unwanted feedback loops |
-| Anomaly detection | Recall при допустимом false-positive budget, скорость обнаружения и нагрузка на reviewer |
+| Classification | Confusion matrix, precision/recall, calibration, and a threshold matched to the cost of errors |
+| Regression | MAE/RMSE or a domain metric, errors by range, and residuals |
+| Ranking/search | NDCG/MAP/Recall@k, relevance, and results for important queries/segments |
+| Forecasting | Error by horizon/season, comparison with a naive forecast, and a test on temporal shifts |
+| Recommendation | Coverage, ranking/engagement with guardrails on diversity, safety, and unwanted feedback loops |
+| Anomaly detection | Recall within an acceptable false-positive budget, detection speed, and reviewer load |
 
-Не выбирайте метрику только потому, что её легко максимизировать. Threshold, calibration, class imbalance и стоимость false positive/negative должны соответствовать решению продукта. Для автоматического действия задавайте abstention/human review path при недостаточной уверенности.
+Do not choose a metric just because it is easy to maximize. The threshold, calibration, class imbalance, and the cost of false positives/negatives must match the product decision. For an automated action, define an abstention/human review path when confidence is insufficient.
 
-## 4. Обучение и решение о rollout
+## 4. Training and the rollout decision
 
-Сравнивайте модели на неизменном baseline и независимом holdout. Анализируйте ошибки по времени, важным cohorts, источникам и границам диапазона; общий score может скрыть системный провал.
+Compare models against an unchanged baseline and an independent holdout. Analyze errors by time, important cohorts, sources, and range boundaries; the overall score may hide a systematic failure.
 
-Фиксируйте training dataset/version, feature pipeline, код/окружение, параметры, модельный артефакт, критерии выбора и результат. Изменяйте по одному фактору; учитывайте разброс и человеческую проверку. Детали управления датасетами и обучения описаны в [управлении данными](data-governance.md) и [обучении/адаптации](training-and-adaptation.md).
+Record the training dataset/version, feature pipeline, code/environment, parameters, model artifact, selection criteria, and result. Change one factor at a time; account for variance and human review. Details of dataset management and training are described in [data governance](data-governance.md) and [training/adaptation](training-and-adaptation.md).
 
-Перед запуском подтвердите:
+Before launch, confirm:
 
-- входные признаки доступны и согласованы в batch и online путях;
-- serving latency/throughput и стоимость укладываются в бюджет;
-- есть fallback на baseline или ручной процесс;
-- пороги и actions прошли risk review;
-- предусмотрены rollout, rollback, владелец и срок пересмотра.
+- input features are available and consistent across batch and online paths;
+- serving latency/throughput and cost fit the budget;
+- there is a fallback to the baseline or a manual process;
+- thresholds and actions have passed risk review;
+- rollout, rollback, an owner, and a review date are in place.
 
-## 5. Monitoring и retraining
+## 5. Monitoring and retraining
 
-Следите за schema/missing values, задержкой и ошибками pipeline, изменением распределений признаков/score, качеством после появления ground truth, calibration и влиянием на конечный outcome. Drift signal сам по себе не доказывает деградацию и не должен без проверки запускать переобучение.
+Monitor schema/missing values, pipeline latency and errors, changes in feature/score distributions, quality once ground truth appears, calibration, and the impact on the final outcome. A drift signal alone does not prove degradation and must not trigger retraining without verification.
 
-Задайте понятные triggers для расследования и retraining. Перед новым релизом повторите метрики, safety/business constraints, сегментный анализ и rollback test. Храните связь между версией модели, данными, feature pipeline и deployment.
+Define clear triggers for investigation and retraining. Before a new release, repeat the metrics, safety/business constraints, segment analysis, and rollback test. Keep the link between the model version, data, feature pipeline, and deployment.
 
-## Связанные материалы
+## Related materials
 
-- [Постановка задачи и выбор модели](problem-framing-and-model-choice.md)
-- [Оценка AI-систем](evaluation.md)
-- [Обучение и адаптация](training-and-adaptation.md)
-- [Serving и эксплуатация](serving-and-operations.md)
+- [Problem framing and model choice](problem-framing-and-model-choice.md)
+- [AI system evaluation](evaluation.md)
+- [Training and adaptation](training-and-adaptation.md)
+- [Serving and operations](serving-and-operations.md)

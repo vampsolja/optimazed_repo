@@ -9,7 +9,7 @@ description: Verify an implementation against acceptance criteria and produce re
 2. Check each acceptance criterion separately; record pass, fail, or not verified.
 3. Run the narrowest relevant tests, then broader checks if the change is cross-cutting.
 4. Include negative, boundary, and failure cases; do not rely only on the happy path.
-5. Record exact commands, versions, results, and limitations. Mark unavailable metrics as `н/д`.
+5. Record exact commands, versions, results, and limitations. Mark unavailable metrics as `n/a`.
 6. Separate confirmed failures from uncertainty and from unrelated pre-existing issues.
 7. Update `eval-plan.md` with criteria, evidence, results, and limitations only when the evidence is real.
 

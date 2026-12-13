@@ -6,19 +6,19 @@
 
 ## Task
 
-Одна задача, один результат. Опишите, что должно измениться.
+One task, one result. Describe what must change.
 
 ## Context
 
-- Релевантные файлы и разделы:
-- Связанные решения:
-- Что не нужно читать:
+- Relevant files and sections:
+- Related decisions:
+- What does not need to be read:
 
 ## Constraints
 
-- Границы изменения:
-- Совместимость и стиль:
-- Permissions и запреты:
+- Change boundaries:
+- Compatibility and style:
+- Permissions and prohibitions:
 
 ## Acceptance criteria
 
@@ -26,8 +26,8 @@
 
 ## Verification
 
-- Команда или сценарий:
-- Ожидаемый результат:
+- Command or scenario:
+- Expected result:
 
 ## Stop conditions
 
@@ -35,4 +35,4 @@
 
 ## Report
 
-Что вернуть: изменённые файлы, проверки, фактический результат, ограничения и незакрытые вопросы. Не запускать других субагентов без разрешения.
+What to return: changed files, checks, actual result, limitations and open questions. Do not start other subagents without permission.

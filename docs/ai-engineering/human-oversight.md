@@ -1,85 +1,85 @@
-# Human oversight и UX проверки
+# Human oversight and review UX
 
-Human oversight — не финальная кнопка «одобрить», а распределение решений между системой и человеком: у кого есть полномочия, какая информация нужна для проверки, что происходит при неуверенности и как измеряется качество самого контроля. Формальное подтверждение без возможности понять и исправить результат не снижает риск.
+Human oversight is not a final "approve" button but a distribution of decisions between the system and a person: who has the authority, what information is needed for review, what happens under uncertainty, and how the quality of oversight itself is measured. A formal confirmation without the ability to understand and correct the result does not reduce risk.
 
-## 1. Определите обязательные человеческие решения
+## 1. Define the mandatory human decisions
 
-Для каждого сценария зафиксируйте:
+For each scenario, record:
 
-- последствия ошибки, обратимость и цену пропуска;
-- уровень автономии: `suggest`, `approve`, `act-with-audit`, `autonomous`;
-- кто принимает финальное решение и кто может остановить систему;
-- какие действия запрещены без явного подтверждения;
-- что происходит при отказе, низкой уверенности или конфликте источников.
+- the consequences of an error, reversibility, and the cost of a miss;
+- the autonomy level: `suggest`, `approve`, `act-with-audit`, `autonomous`;
+- who makes the final decision and who can stop the system;
+- which actions are prohibited without explicit confirmation;
+- what happens on refusal, low confidence, or conflicting sources.
 
-Не добавляйте human review как формальность. Если человек не может проверить основание решения, у него нет времени или информации, это не контроль, а перенос ответственности.
+Do not add human review as a formality. If a person cannot verify the basis of a decision, or lacks the time or information, that is not oversight but a transfer of responsibility.
 
-## 2. Спроектируйте интерфейс проверки
+## 2. Design the review interface
 
-Проверяющий должен видеть:
+The reviewer must see:
 
-- вход, результат и предлагаемое действие;
-- источники, версию данных, модели и конфигурации;
-- ограничения и известные условия, где результат ненадёжен;
-- отличие факта от предположения и оценку уверенности, если она откалибрована;
-- альтернативы или причину отказа;
-- способ исправить, отклонить и сохранить причину решения.
+- the input, the result, and the proposed action;
+- the sources, the version of data, model, and configuration;
+- limitations and known conditions under which the result is unreliable;
+- the difference between fact and assumption, and a confidence estimate if it is calibrated;
+- alternatives or the reason for refusal;
+- a way to correct, reject, and record the reason for the decision.
 
-Не показывайте ложную точность и не смешивайте оценку модели с доказательством. Для массовых решений используйте sampling и правила риска, но не скрывайте, какие записи проверены выборочно, а какие полностью.
+Do not show false precision and do not mix the model's estimate with evidence. For bulk decisions, use sampling and risk rules, but do not hide which records were reviewed by sampling and which were reviewed in full.
 
-## 3. Учитывайте automation bias и нагрузку
+## 3. Account for automation bias and workload
 
-Люди склонны соглашаться с автоматикой, особенно при усталости, спешке и большом потоке. Снижайте риск:
+People tend to agree with automation, especially when tired, rushed, and facing a large flow. Reduce the risk:
 
-- требуйте независимую проверку для критических решений;
-- меняйте порядок и состав проверок, чтобы снизить эффект ожидания;
-- показывайте evidence до итоговой рекомендации, а не только готовый ответ;
-- ограничивайте очередь и время непрерывной проверки;
-- фиксируйте, когда проверяющий не успел изучить материалы;
-- не используйте высокую скорость одобрения как доказательство качества.
+- require independent review for critical decisions;
+- vary the order and composition of reviews to reduce the expectation effect;
+- show evidence before the final recommendation, not just the finished answer;
+- limit the queue and the time of continuous review;
+- record when the reviewer did not have time to study the materials;
+- do not use a high approval rate as proof of quality.
 
-## 4. Эскалация и безопасный отказ
+## 4. Escalation and safe refusal
 
-Задайте явные триггеры эскалации: низкая уверенность, конфликт источников, запрещённый сценарий, высокая цена ошибки, неполные данные или техническая деградация. Для каждого триггера определите:
+Define explicit escalation triggers: low confidence, conflicting sources, a prohibited scenario, a high cost of error, incomplete data, or technical degradation. For each trigger, define:
 
-- кому эскалируется решение;
-- какой SLA и что видит человек;
-- какой fallback доступен: ручной workflow, другая модель, отказ;
-- как фиксируется и проверяется принятое решение.
+- who the decision is escalated to;
+- the SLA and what the person sees;
+- which fallback is available: a manual workflow, another model, refusal;
+- how the decision taken is recorded and verified.
 
-Safe default должен быть понятен пользователю. Молчаливое переключение на другой workflow или модель с иными privacy/quality условиями недопустимо.
+The safe default must be understandable to the user. Silent switching to another workflow or a model with different privacy/quality conditions is unacceptable.
 
-## 5. Измеряйте качество oversight
+## 5. Measure oversight quality
 
-Собирайте, где это допустимо и защищено:
+Collect, where permissible and protected:
 
-- override/correction rate и причины исправлений;
-- долю обнаруженных критических ошибок;
-- false escalation и время до решения;
-- время review, размер очереди и долю просроченных проверок;
-- согласие между проверяющими и расхождения в rubric;
-- покрытие audit trail и долю решений без достаточного evidence;
-- стоимость human review на принятый результат.
+- override/correction rate and the reasons for corrections;
+- the share of critical errors detected;
+- false escalation and time to decision;
+- review time, queue size, and the share of overdue reviews;
+- agreement between reviewers and discrepancies in the rubric;
+- audit trail coverage and the share of decisions without sufficient evidence;
+- the cost of human review per accepted result.
 
-Сравнивайте с baseline и сегментами. Очень высокая скорость при низкой доле исправлений может означать не качество, а поверхностное подтверждение. Не публикуйте метрики, которые можно связать с конкретным человеком, без необходимости и правовых оснований.
+Compare against a baseline and segments. A very high speed with a low correction rate may indicate not quality but superficial confirmation. Do not publish metrics that can be linked to a specific person without necessity and legal grounds.
 
-## 6. Доступность, объяснение и обратная связь
+## 6. Accessibility, explanation, and feedback
 
-- Используйте понятный язык и доступные форматы; не перегружайте интерфейс техническими деталями без необходимости.
-- Раскрывайте, что взаимодействие с AI и какие ограничения действуют.
-- Дайте пользователю канал оспаривания, исправления и обращения к человеку.
-- Не обещайте точность или безопасность, которые не подтверждены eval и эксплуатационными данными.
-- Для высокорисковых решений проверьте необходимость объяснения, appeal и human decision по применимым требованиям с профильным специалистом.
+- Use clear language and accessible formats; do not overload the interface with technical details unnecessarily.
+- Disclose that the interaction involves AI and which limitations apply.
+- Give the user a channel to contest, correct, and reach a person.
+- Do not promise accuracy or safety that is not confirmed by eval and operational data.
+- For high-risk decisions, verify the need for explanation, appeal, and human decision under applicable requirements with a specialist.
 
 ## 7. Release checklist
 
-- [ ] Для каждого сценария определён уровень автономии и владелец решения.
-- [ ] Проверяющий видит evidence, ограничения и способ исправления.
-- [ ] Критические решения требуют независимой проверки.
-- [ ] Триггеры эскалации и safe fallback проверены.
-- [ ] Метрики oversight и очередь review наблюдаемы.
-- [ ] Automation bias и усталость учтены в дизайне процесса.
-- [ ] Раскрытие AI-взаимодействия и канал обратной связи доступны.
-- [ ] Human review не используется как замена eval, security или legal review.
+- [ ] For each scenario, the autonomy level and the decision owner are defined.
+- [ ] The reviewer sees the evidence, the limitations, and a way to correct.
+- [ ] Critical decisions require independent review.
+- [ ] Escalation triggers and the safe fallback are verified.
+- [ ] Oversight metrics and the review queue are observable.
+- [ ] Automation bias and fatigue are accounted for in the process design.
+- [ ] Disclosure of AI interaction and a feedback channel are available.
+- [ ] Human review is not used as a replacement for eval, security, or legal review.
 
-Связанные материалы: [system card](system-card-template.md), [оценка AI-систем](evaluation.md), [управление рисками](risk-management.md), [privacy и инциденты](privacy-and-incidents.md), [InfoSec и legal readiness](infosec-and-legal.md).
+Related materials: [system card](system-card-template.md), [evaluating AI systems](evaluation.md), [risk management](risk-management.md), [privacy and incidents](privacy-and-incidents.md), [InfoSec and legal readiness](infosec-and-legal.md).

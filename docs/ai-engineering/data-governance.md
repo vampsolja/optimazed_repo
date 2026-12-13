@@ -1,83 +1,83 @@
-# Данные для AI-систем: подготовка и управление
+# Data for AI systems: preparation and governance
 
-Данные влияют на возможности и ограничения системы на всех этапах: обучение, retrieval, eval и production inference. Это руководство задаёт процесс, но не заменяет проверку законодательства, договоров и требований конкретной отрасли.
+Data affects the system's capabilities and limitations at every stage: training, retrieval, eval, and production inference. This guide defines a process but does not replace checking legislation, contracts, and industry-specific requirements.
 
-## 1. До сбора и импорта
+## 1. Before collection and import
 
-Зафиксируйте для каждого набора:
+Record for each dataset:
 
-- назначение и сценарии использования;
-- источник, владельца, дату получения и способ сбора;
-- лицензию, договорные ограничения и допустимые виды обработки;
-- наличие персональных, чувствительных, конфиденциальных или регулируемых данных;
-- географию хранения/обработки, круг доступа, срок хранения и способ удаления;
-- ограничения на передачу провайдерам, обучение, логирование и повторное использование.
+- purpose and use cases;
+- source, owner, date obtained, and collection method;
+- license, contractual restrictions, and permitted types of processing;
+- presence of personal, sensitive, confidential, or regulated data;
+- storage/processing geography, access scope, retention period, and deletion method;
+- restrictions on transfer to providers, training, logging, and reuse.
 
-Если происхождение, права или назначение неясны — не включайте данные в обучение, eval, prompt context или индекс до выяснения. Публичная доступность сама по себе не подтверждает разрешение на любое повторное использование.
+If provenance, rights, or purpose are unclear, do not include the data in training, eval, prompt context, or the index until clarified. Public availability alone does not confirm permission for any reuse.
 
-## 2. Минимизация и безопасность
+## 2. Minimization and security
 
-- Собирайте только поля, необходимые для определённого сценария; исключайте секреты и лишние идентификаторы.
-- Разделяйте данные по уровню чувствительности и предоставляйте доступ по принципу least privilege.
-- Определите безопасный путь для просмотра, экспорта, резервного копирования и удаления.
-- Не считайте маскирование или псевдонимизацию гарантией анонимности: оцените риск повторной идентификации в контексте доступных данных.
-- Ограничьте передачу провайдерам и внешним инструментам политикой, договором и техническими настройками; не помещайте чувствительные данные в демо и тестовые fixtures.
-- Защитите ingestion от вредоносных файлов и инструкций внутри содержимого. Данные из внешних источников — недоверенный ввод.
+- Collect only the fields needed for a defined use case; exclude secrets and unnecessary identifiers.
+- Separate data by sensitivity level and grant access on the least privilege principle.
+- Define a safe path for viewing, export, backup, and deletion.
+- Do not treat masking or pseudonymization as a guarantee of anonymity: assess the re-identification risk in the context of available data.
+- Restrict transfer to providers and external tools by policy, contract, and technical settings; do not put sensitive data in demos and test fixtures.
+- Protect ingestion from malicious files and instructions inside content. Data from external sources is untrusted input.
 
-Для каждого сценария укажите владельца решения и процедуру обработки запроса на исправление или удаление, если она применима.
+For each use case, specify the decision owner and the procedure for handling a correction or deletion request, if applicable.
 
-## 3. Качество и репрезентативность
+## 3. Quality and representativeness
 
-Перед использованием проверяйте:
+Before use, check:
 
-- схему, типы, обязательные поля, пропуски и неожиданные значения;
-- дубликаты, повреждённые записи и ошибки преобразования;
-- качество и согласованность разметки, включая спорные примеры;
-- покрытие целевых сценариев и важных групп пользователей;
-- временную актуальность и сдвиги между источником и целевой средой;
-- источник каждой записи и цепочку преобразований.
+- schema, types, required fields, missing values, and unexpected values;
+- duplicates, corrupted records, and transformation errors;
+- label quality and consistency, including disputed examples;
+- coverage of target use cases and important user groups;
+- temporal relevance and shifts between the source and the target environment;
+- the source of each record and the chain of transformations.
 
-Зафиксируйте критерии исключения и исправления записей. Не удаляйте неудобные примеры только потому, что они ухудшают метрику. Если данных недостаточно для надёжного вывода по сегменту, пометьте неопределённость вместо обобщения.
+Define criteria for excluding and correcting records. Do not delete inconvenient examples just because they worsen a metric. If data is insufficient for a reliable conclusion on a segment, mark the uncertainty instead of generalizing.
 
-## 4. Разделение данных и утечки
+## 4. Data splits and leaks
 
-Разделяйте train, validation и test до преобразований, способных переносить информацию между примерами. Для связанных записей используйте группировку по сущности или источнику; для временных задач — порядок времени. Не допускайте, чтобы одна и та же запись, near-duplicate или производная копия попали в train и held-out наборы.
+Split train, validation, and test before transformations that can transfer information between examples. For related records, group by entity or source; for temporal tasks, use time order. Do not let the same record, a near-duplicate, or a derived copy end up in both the train and held-out sets.
 
-Держите итоговый test-набор отдельно от процесса подбора параметров. Если результаты test повлияли на решение или настройку, набор больше не является независимой финальной проверкой: зафиксируйте это и подготовьте новый holdout для следующего цикла.
+Keep the final test set separate from the parameter-tuning process. If test results influenced a decision or a setting, the set is no longer an independent final check: record this and prepare a new holdout for the next cycle.
 
-Для RAG и retrieval отдельно проверяйте, что ответы и цитаты в eval основаны на версии корпуса, разрешённой для этого теста, а не случайно подсмотрены из эталонных ответов.
+For RAG and retrieval, separately verify that answers and citations in the eval are based on the corpus version allowed for that test, and were not accidentally peeked from reference answers.
 
-## 5. Воспроизводимость и изменения
+## 5. Reproducibility and changes
 
-Храните метаданные и код pipeline, а не копии закрытых данных в Git:
+Store metadata and pipeline code, not copies of closed data in Git:
 
-- ID/версию набора, источник и дату snapshot;
-- schema и версию преобразований;
-- параметры выборки и split, seed там, где он применим;
-- версию разметки и известные ограничения;
-- checksum или иной идентификатор артефакта без раскрытия содержимого;
-- метрики проверки качества и ответственного владельца.
+- the dataset ID/version, source, and snapshot date;
+- the schema and transformation version;
+- sampling and split parameters, and the seed where applicable;
+- the labeling version and known limitations;
+- a checksum or another artifact identifier without disclosing content;
+- quality check metrics and the responsible owner.
 
-Изменения данных версионируйте отдельно от изменений модели и кода, чтобы можно было установить, что именно повлияло на результат. После обновления набора повторяйте проверки качества, утечек и eval; не переиспользуйте прежние выводы автоматически.
+Version data changes separately from model and code changes so you can establish what exactly affected the result. After updating a dataset, rerun quality, leak, and eval checks; do not automatically reuse previous conclusions.
 
-## 6. Эксплуатация
+## 6. Operations
 
-Для входных данных и подключённых корпусов задайте ожидаемые диапазоны и проверки схемы. Наблюдайте за пропусками, ошибками ingestion, изменением распределений, актуальностью источника, стоимостью обработки и сигналами качества. Порог, владелец инцидента и реакция должны быть определены заранее; автоматическое обновление данных не означает автоматическое переобучение или публикацию модели.
+For input data and connected corpora, define expected ranges and schema checks. Monitor missing values, ingestion errors, distribution changes, source freshness, processing cost, and quality signals. The threshold, incident owner, and response must be defined in advance; automatic data updates do not mean automatic retraining or model publication.
 
-## Критерии готовности
+## Readiness criteria
 
-| Проверка | Условие продолжения |
+| Check | Condition to proceed |
 |---|---|
-| Происхождение и назначение | Понятны владелец, источник и сценарий использования |
-| Права и ограничения | Проверены применимые лицензии, договоры и внутренние политики |
-| Приватность и безопасность | Определены чувствительность, доступ, передача, хранение и удаление |
-| Качество | Пройдены schema/data checks; ограничения и сомнительная разметка отмечены |
-| Разделение | Нет известной утечки между train, validation и test |
-| Воспроизводимость | Зафиксированы версия данных и параметры pipeline |
-| Эксплуатация | Назначены мониторинг, владелец и действия при отклонениях |
+| Provenance and purpose | The owner, source, and use case are clear |
+| Rights and restrictions | Applicable licenses, contracts, and internal policies are verified |
+| Privacy and security | Sensitivity, access, transfer, storage, and deletion are defined |
+| Quality | Schema/data checks passed; limitations and questionable labels are noted |
+| Splits | No known leak between train, validation, and test |
+| Reproducibility | The data version and pipeline parameters are recorded |
+| Operations | Monitoring, owner, and actions on deviations are assigned |
 
-Если критерии не выполнены, ограничьте применение, соберите недостающие сведения или остановите использование набора.
+If the criteria are not met, limit use, gather the missing information, or stop using the dataset.
 
-## Материалы для проверки
+## Materials to verify
 
-- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; открывайте первоисточники и отдельно проверяйте права на каждый dataset.
+- Verify the content, versions, and status of the relevant primary sources directly with the vendors; open the primary sources and verify the rights for each dataset separately.

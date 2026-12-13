@@ -1,109 +1,109 @@
-# Computer use: агенты, управляющие интерфейсом
+# Computer use: agents that control the interface
 
-**Срез:** 10.12.2026. Материал описывает модель computer use и практические ограничения; конкретные поля запроса, поддерживаемые среды и версии SDK сверяйте в первоисточнике `google-computer-use`.
+**Snapshot:** 10.12.2026. This material describes the computer use model and practical limitations; verify concrete request fields, supported environments and SDK versions in the primary source `google-computer-use`.
 
-Computer use — это режим, в котором модель управляет интерфейсом: получает снимок экрана, предлагает действие (клик, ввод, прокрутка, навигация) и получает результат следующего шага. Модель не выполняет действия сама: клиентское приложение интерпретирует предложенные вызовы и исполняет их в браузере, мобильной или десктопной среде.
+Computer use is a mode in which a model controls an interface: it receives a screenshot, proposes an action (click, type, scroll, navigate) and receives the result of the next step. The model does not perform actions itself: the client application interprets the proposed calls and executes them in a browser, mobile or desktop environment.
 
-## Чем это отличается от tool calling
+## How it differs from tool calling
 
-| Аспект | Tool calling | Computer use |
+| Aspect | Tool calling | Computer use |
 |---|---|---|
-| Вход | Структурированные аргументы | Снимок экрана и история шагов |
-| Действие | Явно описанный инструмент | Координаты и низкоуровневые операции ввода |
-| Контракт | Схема инструмента | Пиксельная геометрия, разрешение, состояние UI |
-| Отказ | Ошибка инструмента | Неверный шаг часто неотличим от «нормального» клика |
-| Проверка | Возвращаемое значение | Повторный снимок и сверка состояния |
+| Input | Structured arguments | Screenshot and step history |
+| Action | Explicitly described tool | Coordinates and low-level input operations |
+| Contract | Tool schema | Pixel geometry, resolution, UI state |
+| Failure | Tool error | A wrong step is often indistinguishable from a "normal" click |
+| Verification | Return value | A new screenshot and state comparison |
 
-Tool calling предпочтителен, если у сервиса есть API. Computer use оправдан, когда API нет, интерфейс legacy или задача состоит в проверке самого UI.
+Tool calling is preferable when a service has an API. Computer use is justified when there is no API, the interface is legacy, or the task is to verify the UI itself.
 
-## Петля шага
+## The step loop
 
-1. Приложение отправляет запрос с целью, снимком экрана и настройками среды.
-2. Модель возвращает предложенное действие; в поддерживаемых версиях — с пояснением намерения и решением системы безопасности.
-3. Клиент проверяет решение безопасности: разрешено, требует подтверждения или заблокировано.
-4. Клиент масштабирует нормализованные координаты под реальный viewport и выполняет действие.
-5. Приложение снимает новое состояние и отправляет результат обратно, после чего цикл повторяется.
+1. The application sends a request with a goal, a screenshot and environment settings.
+2. The model returns a proposed action; in supported versions, with an intent explanation and a safety decision.
+3. The client checks the safety decision: allowed, requires confirmation or blocked.
+4. The client scales the normalized coordinates to the actual viewport and performs the action.
+5. The application captures the new state and sends the result back, after which the cycle repeats.
 
-Ключевое следствие: качество системы зависит не только от модели, но и от реализации клиента — масштабирования координат, ожидания загрузки, обработки диалогов и проверки результата.
+The key consequence: the quality of the system depends not only on the model but also on the client implementation — coordinate scaling, waiting for loading, handling dialogs and verifying the result.
 
-## Безопасность
+## Security
 
-- **Изоляция.** Запускайте управляемую среду в песочнице (VM или контейнер) без доступа к личным файлам, локальной сети и сохранённым паролям.
-- **Права.** Давайте отдельную учётную запись с минимальными правами; не используйте основную сессию пользователя.
-- **Необратимые действия.** Покупки, отправка сообщений, удаление, изменение настроек и платежи требуют подтверждения человеком.
-- **Политика безопасности модели.** Обрабатывайте решения «требует подтверждения» и «заблокировано» как обязательные, а не как подсказку.
-- **Prompt injection.** Текст на странице — недоверенные данные. Скрытые инструкции в DOM, изображениях и всплывающих окнах могут перенаправить агента; включайте доступные механизмы детекции, но не считайте их полной защитой.
-- **Домены.** Ограничивайте навигацию allowlist-ом; неожиданный переход на другой домен — повод остановиться.
-- **Секреты.** Не вводите пароли и ключи через модель; аутентификацию выполняет человек или отдельный защищённый механизм.
-- **Аудит.** Сохраняйте шаги, снимки и решения без чувствительных данных, чтобы разобрать инцидент.
+- **Isolation.** Run the controlled environment in a sandbox (VM or container) without access to personal files, the local network and saved passwords.
+- **Permissions.** Give a separate account with minimal privileges; do not use the user's primary session.
+- **Irreversible actions.** Purchases, sending messages, deletion, changing settings and payments require human confirmation.
+- **Model safety policy.** Treat "requires confirmation" and "blocked" decisions as mandatory, not as a hint.
+- **Prompt injection.** Text on a page is untrusted data. Hidden instructions in the DOM, images and pop-ups can redirect the agent; enable available detection mechanisms but do not consider them complete protection.
+- **Domains.** Restrict navigation with an allowlist; an unexpected navigation to another domain is a reason to stop.
+- **Secrets.** Do not enter passwords and keys through the model; authentication is performed by a human or a separate protected mechanism.
+- **Audit.** Store steps, screenshots and decisions without sensitive data so an incident can be analyzed.
 
-Снимок экрана может содержать персональные данные, переписку и токены в открытом виде. Это не «просто картинка», а обработка чувствительного контента.
+A screenshot may contain personal data, correspondence and tokens in plain text. This is not "just a picture" but processing of sensitive content.
 
-## Надёжность
+## Reliability
 
-- Жёсткий лимит шагов и таймаут на задачу; при исчерпании — остановка, а не бесконечный цикл.
-- Проверка состояния после каждого действия: ожидаемый элемент, URL, текст, а не только «клик выполнен».
-- Обработка загрузок, cookie-баннеров, капчи и модальных окон как штатных ситуаций.
-- Разрешение и масштабирование: координаты нормализованы, но реальный viewport, DPI и зум меняют результат.
-- Ожидание стабильности DOM или сети вместо фиксированной паузы.
-- Повтор шага только при подтверждённой ошибке; слепой retry может дважды отправить форму.
-- Ограничение числа параллельных сессий и ресурсов на каждую.
+- A hard step limit and a timeout per task; when exhausted, stop rather than loop forever.
+- Verify state after every action: the expected element, URL, text, not just "the click was performed".
+- Treat downloads, cookie banners, captchas and modal windows as normal situations.
+- Resolution and scaling: coordinates are normalized, but the actual viewport, DPI and zoom change the result.
+- Wait for DOM or network stability instead of a fixed pause.
+- Retry a step only after a confirmed error; a blind retry can submit a form twice.
+- Limit the number of parallel sessions and resources per session.
 
-Модель может уверенно описать несуществующий элемент или неверно понять иконку. Поэтому проверка по факту состояния интерфейса обязательна.
+The model may confidently describe a non-existent element or misread an icon. That is why verification against the actual interface state is mandatory.
 
 ## Eval
 
-- Набор задач с детерминированной проверкой конечного состояния: созданная запись, отправленная форма, изменённый статус.
-- Отдельные сценарии на отказ: недоступный сайт, изменившийся дизайн, требование оплаты, отсутствие прав.
-- Метрики: доля успешных задач, число шагов, число лишних действий, доля вмешательств человека, восстановление после ошибки.
-- Тесты на injection: скрытый текст, поддельные кнопки, инструкции в комментариях и alt-тексте.
-- Проверка на повторяемость: одинаковый сценарий на чистом профиле и на «грязном» состоянии.
-- Отдельно фиксируйте среду: браузер, версия, разрешение, локаль, часовой пояс.
+- A set of tasks with deterministic verification of the final state: a created record, a submitted form, a changed status.
+- Separate scenarios for failure: an unavailable site, a changed design, a payment requirement, missing permissions.
+- Metrics: share of successful tasks, number of steps, number of redundant actions, share of human interventions, error recovery.
+- Injection tests: hidden text, fake buttons, instructions in comments and alt text.
+- Repeatability check: the same scenario on a clean profile and on a "dirty" state.
+- Record the environment separately: browser, version, resolution, locale, time zone.
 
-Средний процент успеха скрывает провалы на критических шагах; смотрите распределение по типам задач, а не только общий score.
+An average success rate hides failures at critical steps; look at the distribution by task type, not just the overall score.
 
-## Стоимость и задержка
+## Cost and latency
 
-Каждый шаг — это снимок экрана, запрос к модели и ожидание. Полная стоимость задачи складывается из числа шагов, размера снимков, повторов и времени человека на подтверждения.
+Each step is a screenshot, a model request and a wait. The full cost of a task is the sum of the number of steps, screenshot size, retries and human time for confirmations.
 
-- Измеряйте задержку по шагам, а не только суммарную.
-- Сокращайте число шагов: прямая навигация по URL дешевле серии кликов.
-- Не отправляйте полноэкранные снимки, если достаточно фрагмента, но проверьте, что модель видит нужный контекст.
-- Учитывайте повторы после ошибок и «холостые» шаги ожидания.
+- Measure latency by step, not only in total.
+- Reduce the number of steps: direct navigation by URL is cheaper than a series of clicks.
+- Do not send full-screen screenshots if a fragment is enough, but verify that the model sees the necessary context.
+- Account for retries after errors and "idle" waiting steps.
 
-## Когда не использовать
+## When not to use it
 
-- У сервиса есть стабильный API или экспорт — используйте их.
-- Действие необратимо и дорого стоит ошибки, а человек не может подтвердить каждый шаг.
-- Задача требует доступа к чувствительным данным без отдельного согласия.
-- Интерфейс меняется чаще, чем можно поддерживать eval-набор.
-- Нужна гарантированная юридическая значимость результата.
+- The service has a stable API or export — use them.
+- The action is irreversible and costly to get wrong, and a human cannot confirm every step.
+- The task requires access to sensitive data without separate consent.
+- The interface changes more often than an eval set can be maintained.
+- Guaranteed legal validity of the result is required.
 
-## Чек-лист запуска
+## Launch checklist
 
-1. Выбрана песочница и отдельная учётная запись с минимальными правами.
-2. Определены действия, требующие подтверждения человеком.
-3. Настроены allowlist доменов, лимит шагов и таймауты.
-4. Реализована проверка состояния после каждого действия.
-5. Включены доступные механизмы детекции injection и есть собственные тесты.
-6. Снимки и журналы очищаются от чувствительных данных и имеют срок хранения.
-7. Есть eval-набор с проверкой конечного состояния и сценариями отказа.
-8. Измерены шаги, задержка и стоимость на типовых задачах.
-9. Определён fallback: передать человеку, остановиться или предложить API.
-10. Зафиксирован владелец и порядок пересмотра после изменения интерфейса.
+1. A sandbox and a separate account with minimal privileges are chosen.
+2. Actions that require human confirmation are defined.
+3. A domain allowlist, a step limit and timeouts are configured.
+4. State verification after every action is implemented.
+5. Available injection detection mechanisms are enabled and your own tests exist.
+6. Screenshots and logs are stripped of sensitive data and have a retention period.
+7. An eval set with final-state verification and failure scenarios exists.
+8. Steps, latency and cost are measured on typical tasks.
+9. A fallback is defined: hand over to a human, stop or suggest an API.
+10. An owner and a review procedure after an interface change are recorded.
 
-## Ограничения
+## Limitations
 
-- Поддерживаемые среды и возможности различаются по моделям и версиям; проверяйте актуальную документацию.
-- Детекция injection снижает риск, но не устраняет его.
-- Примеры в документации показывают минимальный цикл, а не production-обвязку.
-- Оценка на синтетических сайтах не переносится на реальные интерфейсы без отдельного набора.
-- Юридические вопросы автоматизации чужих сервисов, согласий и ответственности за действия агента требуют отдельной проверки.
+- Supported environments and capabilities differ by model and version; check the current documentation.
+- Injection detection reduces risk but does not eliminate it.
+- Examples in the documentation show a minimal loop, not a production wrapper.
+- Evaluation on synthetic sites does not transfer to real interfaces without a separate set.
+- Legal questions of automating third-party services, consent and liability for agent actions require separate review.
 
-## Материалы для проверки
+## Materials for verification
 
-- Описание инструмента, поддерживаемых сред, политик безопасности и детекции injection — источник `google-computer-use`.
-- [Автономные агенты](../ai-engineering/autonomous-agents.md) — бюджеты, approval points и kill switch.
-- [Human oversight](../ai-engineering/human-oversight.md) — уровни автономии и UX подтверждений.
-- [Оценка AI-систем](../ai-engineering/evaluation.md) — методика eval и release gates.
-- [A2A: взаимодействие агентов](agent-to-agent-protocol.md) — вызов другого агента как сервиса.
+- The tool description, supported environments, safety policies and injection detection — source `google-computer-use`.
+- [Autonomous agents](../ai-engineering/autonomous-agents.md) — budgets, approval points and kill switch.
+- [Human oversight](../ai-engineering/human-oversight.md) — autonomy levels and confirmation UX.
+- [Evaluation of AI systems](../ai-engineering/evaluation.md) — eval methodology and release gates.
+- [A2A: agent-to-agent interaction](agent-to-agent-protocol.md) — calling another agent as a service.

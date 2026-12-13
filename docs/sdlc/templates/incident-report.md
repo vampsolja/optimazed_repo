@@ -9,46 +9,46 @@
 
 ## Impact
 
-- Затронутые пользователи, данные и системы:
-- Начало и длительность:
-- Текущий статус:
+- Affected users, data and systems:
+- Start and duration:
+- Current status:
 
 ## Detection
 
-- Как обнаружен инцидент:
-- Сработавшие сигналы и пропущенные сигналы:
+- How the incident was detected:
+- Signals that fired and signals that were missed:
 
 ## Timeline
 
-| Время | Событие | Владелец |
+| Time | Event | Owner |
 |---|---|---|
 |  |  |  |
 
 ## Containment
 
-- Что остановлено или изолировано:
-- Kill switch и fallback:
-- Кто принял решение:
+- What was stopped or isolated:
+- Kill switch and fallback:
+- Who made the decision:
 
 ## Root cause
 
-- Непосредственная причина:
-- Способствовавшие факторы:
-- Почему контроли не сработали:
+- Immediate cause:
+- Contributing factors:
+- Why the controls did not work:
 
 ## Recovery
 
-- Как восстановлено:
-- Проверка после восстановления:
-- Остаточные ограничения:
+- How recovery was performed:
+- Post-recovery verification:
+- Residual limitations:
 
 ## Follow-up
 
-- [ ] Исправление с владельцем и сроком.
-- [ ] Обновление eval, теста или монитора.
-- [ ] Обновление guidance или skill.
-- [ ] Проверка, что контроль не стал формальным.
+- [ ] Fix with an owner and a due date.
+- [ ] Update to eval, test or monitor.
+- [ ] Update to guidance or skill.
+- [ ] Verification that the control has not become formal.
 
 ## Evidence
 
-- Логи, метрики, ссылки на артефакты и решения:
+- Logs, metrics, links to artifacts and decisions:

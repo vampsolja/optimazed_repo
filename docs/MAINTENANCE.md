@@ -1,23 +1,23 @@
-# Поддержка актуальности
+# Keeping content current
 
-Страницы ниже содержат сведения, которые зависят от версии продукта, условий поставщика, законодательства или внешних источников. Дата означает последнюю проверку, а не гарантию бессрочной актуальности.
+The pages below contain information that depends on the product version, provider terms, legislation, or external sources. The date means the last verification, not a guarantee of indefinite accuracy.
 
-| Материал | Что устаревает | Последняя проверка | Триггер перепроверки |
+| Material | What becomes stale | Last verified | Re-verification trigger |
 |---|---|---|---|
-| [Skills и агенты OpenCode](opencode/skills-and-agents.md) | Обнаружение, поля конфигурации и поведение OpenCode V2 | 24.11.2026 | Обновление OpenCode; перед миграцией |
-| [MCP и интеграции](mcp/README.md) | Статус серверов, права и overhead | 26.11.2026 | Изменение конфигурации или версии сервера |
-| [Практики репозиториев](ecosystem/repository-patterns.md) | Структура и механизмы сторонних проектов | 24.11.2026 | Ежеквартально или при существенном изменении проекта |
-| [Агенты и стоимость](agent-engineering/harnesses-and-costs.md) | Условия поставщиков, allowance, лимиты | 30.11.2026 | Перед покупкой, настройкой или сменой провайдера |
-| [AI SDLC Control Plane](sdlc/README.md) | CLI, gates, autonomy policy, шаблоны и пример | 02.12.2026 | При изменении `scripts/sdlc.py` или шаблонов |
-| [Порог coverage](../scripts/coverage_report.py) | Значение `--min` и состав замеров | 11.12.2026 (порог 85%) | При добавлении нового tooling или примера |
-| [Английское резюме](../README.en.md) | Версия, команды, статус и ссылки на русские руководства | 11.12.2026 | При изменении README, версии или статуса релиза |
-| [Project MCP tools](mcp/README.md) | Graphify/Headroom package versions, локальная конфигурация и egress settings | 07.12.2026 | Перед upgrade или изменением MCP config |
-| [InfoSec и legal readiness](ai-engineering/infosec-and-legal.md) | Применимые требования и формулировки | 30.11.2026 (intake) | Перед релизом, при смене юрисдикции или продукта |
-| [Legal review tracker](ai-engineering/legal-review-tracker.md) | Статус вопросов юристу, evidence и ограничение релиза | 09.12.2026 (структура расширена; ответов counsel нет) | При каждом изменении scope или ответе counsel |
+| [OpenCode skills and agents](opencode/skills-and-agents.md) | Discovery, configuration fields and behavior of OpenCode V2 | 24.11.2026 | OpenCode update; before migration |
+| [MCP and integrations](mcp/README.md) | Server status, permissions and overhead | 26.11.2026 | Configuration or server version change |
+| [Repository practices](ecosystem/repository-patterns.md) | Structure and mechanisms of third-party projects | 24.11.2026 | Quarterly, or on a substantial project change |
+| [Agents and cost](agent-engineering/harnesses-and-costs.md) | Provider terms, allowance, limits | 30.11.2026 | Before purchase, setup or provider change |
+| [AI SDLC Control Plane](sdlc/README.md) | CLI, gates, autonomy policy, templates and example | 02.12.2026 | On changes to `scripts/sdlc.py` or templates |
+| [Coverage threshold](../scripts/coverage_report.py) | `--min` value and measurement scope | 11.12.2026 (threshold 85%) | When adding new tooling or an example |
+| [Translation policy](TRANSLATION.md) | Canonical language, Russian layout, parity checker | 12.12.2026 | On changes to the translation rules, script or CI step |
+| [Project MCP tools](mcp/README.md) | Graphify/Headroom package versions, local configuration and egress settings | 07.12.2026 | Before an upgrade or MCP config change |
+| [InfoSec and legal readiness](ai-engineering/infosec-and-legal.md) | Applicable requirements and wording | 30.11.2026 (intake) | Before release, on a jurisdiction or product change |
+| [Legal review tracker](ai-engineering/legal-review-tracker.md) | Status of counsel questions, evidence and release limitation | 09.12.2026 (structure expanded; no counsel answers) | On every scope change or counsel answer |
 
-## Правила
+## Rules
 
-- Не храните в руководствах текущие цены, рейтинги и таблицы моделей; указывайте, где и когда проверять.
-- Датируйте проверку и фиксируйте версию/область; не переносите дату без повторной проверки.
-- При изменении источника сначала проверьте первоисточник, затем обновите авторский текст и только после этого отмечайте review.
-- Юридические и отраслевые требования проверяет профильный специалист; репозиторий готовит вопросы и evidence.
+- Do not keep current prices, ratings or model tables in guides; state where and when to verify them.
+- Date the verification and record the version/scope; do not move the date without re-verification.
+- When a source changes, verify the primary source first, then update the authored text, and only after that mark the review.
+- Legal and industry requirements are verified by a qualified specialist; the repository prepares questions and evidence.

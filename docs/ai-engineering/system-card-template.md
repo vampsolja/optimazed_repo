@@ -1,120 +1,120 @@
-# System card: шаблон
+# System card: template
 
-System card — краткая проверяемая карточка AI-системы для release review, эксплуатации и ответа на вопросы пользователей, аудита и профильных специалистов. Заполняйте её фактами; неизвестное отмечайте как `неизвестно`, а не предполагаемым значением.
+A system card is a short, verifiable card about an AI system for release review, operations, and answers to users, audits, and specialists. Fill it in with facts; mark the unknown as `unknown` rather than an assumed value.
 
-Карточка не заменяет eval, threat model, risk register, юридическое заключение или security assessment. Она связывает эти артефакты и показывает, что известно о системе на конкретной версии.
+The card does not replace an eval, threat model, risk register, legal opinion, or security assessment. It links these artifacts and shows what is known about the system at a specific version.
 
-## 1. Идентификация
+## 1. Identification
 
-- Название и версия системы:
-- Владелец продукта:
-- Технический владелец:
-- Статус: `pilot` | `limited` | `production` | `retired`
-- Дата и версия карточки:
-- Ссылка на risk register:
-- Ссылка на legal review tracker:
+- System name and version:
+- Product owner:
+- Technical owner:
+- Status: `pilot` | `limited` | `production` | `retired`
+- Card date and version:
+- Risk register link:
+- Legal review tracker link:
 
-## 2. Назначение и границы
+## 2. Purpose and boundaries
 
-- Пользовательская задача и ожидаемая ценность:
-- Какое решение или действие поддерживает система:
-- Кто принимает финальное решение:
-- Уровень автономии и разрешённые действия:
-- Явно вне scope:
-- Основной baseline без ИИ:
+- User task and expected value:
+- Which decision or action the system supports:
+- Who makes the final decision:
+- Autonomy level and permitted actions:
+- Explicitly out of scope:
+- Primary baseline without AI:
 
-## 3. Пользователи и затронутые лица
+## 3. Users and affected persons
 
-- Основные пользователи:
-- Люди, на которых влияет вывод или решение:
-- Критические сегменты и языки:
-- Доступность, объяснимость и каналы обратной связи:
-- Как человек может оспорить или исправить результат:
+- Primary users:
+- People affected by the output or decision:
+- Critical segments and languages:
+- Accessibility, explainability, and feedback channels:
+- How a person can contest or correct a result:
 
-## 4. Данные
+## 4. Data
 
-- Категории входных данных и источники:
-- Персональные, конфиденциальные или регулируемые данные:
-- Основание и ограничения обработки:
-- Хранение, retention, удаление и backups:
-- Регионы обработки и получатели:
-- Качество, разметка, происхождение и известные смещения:
-- Запрещённые данные и способы их обнаружения:
+- Input data categories and sources:
+- Personal, confidential, or regulated data:
+- Basis and restrictions for processing:
+- Storage, retention, deletion, and backups:
+- Processing regions and recipients:
+- Quality, labeling, provenance, and known biases:
+- Prohibited data and how it is detected:
 
-## 5. Модель, retrieval и tools
+## 5. Model, retrieval, and tools
 
-- Модель/версия/провайдер или локальный artifact:
-- Лицензия и условия использования:
-- Retrieval-источники, индексы и порядок обновления:
-- Tools, permissions и внешние side effects:
-- Ограничения контекста, форматов и модальностей:
-- Fallback при отказе, недоступности или исчерпании лимита:
+- Model/version/provider or local artifact:
+- License and terms of use:
+- Retrieval sources, indexes, and update procedure:
+- Tools, permissions, and external side effects:
+- Limits on context, formats, and modalities:
+- Fallback on refusal, unavailability, or limit exhaustion:
 
-## 6. Оценка и ограничения
+## 6. Evaluation
 
-- Критерии pass/fail и критические ошибки:
-- Eval-наборы, версии и дата прогона:
-- Результаты по сегментам, а не только среднее:
-- Safety, privacy и abuse-тесты:
-- Известные ограничения и условия, где система не проверена:
-- Метрики latency, стоимости и human review:
-- Ссылка на запись измерений:
+- Pass/fail criteria and critical errors:
+- Eval sets, versions, and run date:
+- Results by segment, not only the average:
+- Safety, privacy, and abuse tests:
+- Known limitations and conditions where the system has not been verified:
+- Latency, cost, and human review metrics:
+- Link to the measurement record:
 
 ## 7. Human oversight
 
-Подробнее о дизайне проверки и метриках: [human oversight](human-oversight.md).
-Runtime полномочия, бюджеты и kill switch зафиксированы в [autonomy plan](../sdlc/templates/autonomy-plan.md).
+More on review design and metrics: [human oversight](human-oversight.md).
+Runtime authority, budgets, and the kill switch are recorded in the [autonomy plan](../sdlc/templates/autonomy-plan.md).
 
-- Где требуется подтверждение человека:
-- Какая информация показывается проверяющему: источники, confidence, альтернативы:
-- Правила эскалации и безопасного отказа:
-- Как измеряются override rate, обнаружение ошибок и время review:
-- Кто имеет право остановить систему и как это делается:
-- Как предотвращается automation bias при массовом принятии вывода:
+- Where human confirmation is required:
+- What information is shown to the reviewer: sources, confidence, alternatives:
+- Escalation and safe-refusal rules:
+- How override rate, error detection, and review time are measured:
+- Who has the authority to stop the system and how it is done:
+- How automation bias is prevented when output is accepted at scale:
 
-## 8. Security и privacy
+## 8. Security and privacy
 
-- Trust boundaries и data flows:
-- Аутентификация, авторизация и tenant isolation:
-- Секреты, service identities и ротация:
-- Prompt injection, tool misuse и недоверенный retrieval:
-- Логи, redaction и доступ к traces:
-- Incident owner, kill switch и rollback:
-- Ссылка на threat model и privacy-проверку:
+- Trust boundaries and data flows:
+- Authentication, authorization, and tenant isolation:
+- Secrets, service identities, and rotation:
+- Prompt injection, tool misuse, and untrusted retrieval:
+- Logs, redaction, and access to traces:
+- Incident owner, kill switch, and rollback:
+- Link to the threat model and privacy review:
 
-## 9. Legal и compliance
+## 9. Legal and compliance
 
-- Юрисдикции и рынки запуска:
-- Применимые требования, подтверждённые специалистом:
-- Открытые вопросы и ограничения применения:
-- Лицензии данных, модели и outputs:
-- Публичные заявления о возможностях и раскрытие AI-взаимодействия:
-- Дата и область юридического review:
+- Jurisdictions and launch markets:
+- Applicable requirements confirmed by a specialist:
+- Open questions and restrictions on use:
+- Licenses for data, model, and outputs:
+- Public statements about capabilities and disclosure of AI interaction:
+- Date and scope of the legal review:
 
-## 10. Эксплуатация
+## 10. Operations
 
-- SLO и режимы деградации:
-- Мониторинг качества, drift, latency и стоимости:
-- Версионирование модели, prompt, индекса и конфигурации:
-- Rollout, canary и rollback:
-- On-call, escalation и порядок инцидентов:
-- План обновления и повторной оценки:
+- SLOs and degradation modes:
+- Quality, drift, latency, and cost monitoring:
+- Versioning of the model, prompt, index, and configuration:
+- Rollout, canary, and rollback:
+- On-call, escalation, and incident procedure:
+- Update and reassessment plan:
 
-## 11. Изменения
+## 11. Changes
 
-| Дата | Версия | Что изменено | Проверки | Владелец |
+| Date | Version | What changed | Checks | Owner |
 |---|---|---|---|---|
 |  |  |  |  |  |
 
-## Минимальный release gate
+## Minimum release gate
 
-- [ ] Назначение, границы и владельцы зафиксированы.
-- [ ] Критические данные и запрещённые сценарии описаны.
-- [ ] Eval и safety-проверки пройдены на целевой версии.
-- [ ] Остаточные риски приняты владельцем с датой пересмотра.
-- [ ] Human oversight и safe fallback проверены.
-- [ ] Security/privacy controls и incident path готовы.
-- [ ] Юридические вопросы с высоким риском закрыты или явно вынесены на review.
-- [ ] Rollback и мониторинг работают в целевом окружении.
+- [ ] Purpose, boundaries, and owners are recorded.
+- [ ] Critical data and prohibited scenarios are described.
+- [ ] Eval and safety checks have passed on the target version.
+- [ ] Residual risks are accepted by the owner with a review date.
+- [ ] Human oversight and safe fallback have been verified.
+- [ ] Security/privacy controls and the incident path are ready.
+- [ ] High-risk legal questions are closed or explicitly escalated for review.
+- [ ] Rollback and monitoring work in the target environment.
 
-Связанные материалы: [управление рисками](risk-management.md), [оценка AI-систем](evaluation.md), [privacy и инциденты](privacy-and-incidents.md), [InfoSec и legal readiness](infosec-and-legal.md), [serving и эксплуатация](serving-and-operations.md), [управление данными](data-governance.md).
+Related materials: [risk management](risk-management.md), [evaluating AI systems](evaluation.md), [privacy and incidents](privacy-and-incidents.md), [InfoSec and legal readiness](infosec-and-legal.md), [serving and operations](serving-and-operations.md), [data governance](data-governance.md).

@@ -1,64 +1,67 @@
 # Changelog
 
-Все заметные изменения проекта. Формат основан на Keep a Changelog; версии следуют SemVer.
+All notable changes to the project. The format is based on Keep a Changelog; versions follow SemVer.
 
 ## [Unreleased]
 
 ### Added
 
-- Порог coverage поднят до 85% (факт 89.8%): тесты для `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py` и RAG-примеров.
-- Английский summary в `docs/sdlc/README.md`: назначение, CLI-контракт, коды выхода и ссылки на артефакты.
-- Skill `claim-freshness` и read-only subagent `freshness-reviewer`: проверка достоверности и 14-дневного окна свежести волатильных утверждений; stale блокирует release gate.
-- Инструменты качества: ruff 0.17.7, pyright 1.1.410, stdlib-coverage `scripts/coverage_report.py` с настраиваемым порогом; шаги в CI.
-- Статический docs site: `scripts/build_site.py` (99 страниц, nav, client-side search), workflow `docs-site.yml` с деплоем в GitHub Pages.
-- Позиционирование продукта: `docs/POSITIONING.md` (методология + CLI, не SaaS).
-- Self-review `v1.0.0` вместо внешнего reviewer: `docs/plans/self-review-1.0.0.md`, labels и good-first-issue issues #2 и #3.
-- Английское резюме `README.en.md` со scope note: глубокие руководства остаются русскими.
-- Все P0/P1/P2 задачи реестра закрыты; `v1.0.0` фиксирует контракт CLI и формат `task.json` schema v2.
+- Coverage threshold raised to 85% (actual 89.8%): tests for `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py`, and the RAG examples.
+- English summary in `docs/sdlc/README.md`: purpose, CLI contract, exit codes, and links to artifacts.
+- `claim-freshness` skill and read-only `freshness-reviewer` subagent: reliability checks and a 14-day freshness window for volatile claims; stale content blocks the release gate.
+- Quality tools: ruff 0.17.7, pyright 1.1.410, stdlib coverage `scripts/coverage_report.py` with a configurable threshold; CI steps.
+- Static docs site: `scripts/build_site.py` (99 pages, navigation, client-side search), `docs-site.yml` workflow with GitHub Pages deployment.
+- Product positioning: `docs/POSITIONING.md` (methodology + CLI, not SaaS).
+- `v1.0.0` self-review instead of an external reviewer: `docs/plans/self-review-1.0.0.md`, labels, and good-first-issue issues #2 and #3.
+- All P0/P1/P2 tasks in the register are closed; `v1.0.0` fixes the CLI contract and `task.json` schema v2.
+- English-canonical migration: all canonical Markdown, examples, skills, and agents are in English; complete Russian translations live under `docs/ru/`, `*.ru.md`, and `examples/ru/`.
+- Translation policy in `docs/TRANSLATION.md`, parity checker `scripts/check_translations.py`, tests, and a CI step.
+- The docs site builds English and Russian pages with a language switch.
 
 ### Changed
 
-- `docs/QUALITY.md`: правила работы с первоисточниками без реестра; `docs/ecosystem/repository-patterns.md` анонимизирован без потери выводов.
+- `docs/QUALITY.md`: rules for working with primary sources without a registry; `docs/ecosystem/repository-patterns.md` is anonymized without losing conclusions.
+- The RAG example corpus, questions, output, and tests are in English; the lexer keeps optional Russian ending normalization.
 
 ### Removed
 
-- Удалён реестр внешних источников, fingerprints, синхронизирующие скрипты и workflow; упоминания сторонних репозиториев убраны из документации, выводы сохранены.
+- The external-source registry, fingerprints, synchronization scripts, and workflow were removed; references to third-party repositories were removed from the documentation, while the conclusions were preserved.
 
 ## [1.0.0] - 2026-12-11
 
 ### Added
 
-- Реестр ремедиации и журнал выполнения в `docs/plans/`.
-- Supply chain: actions закреплены по SHA, добавлены Dependabot и CodeQL, локальный `scripts/secret_scan.py`.
-- `markdownlint-cli2` с правилами в `.markdownlint-cli2.yaml`; проверка запускается локально и в CI.
-- Case study покрытия quality gates с воспроизводимым скриптом и артефактом метрик.
-- Офлайн RAG-пример: hybrid retrieval, rerank, access filtering, graph expansion, eval-набор и тесты без runtime-зависимостей.
-- Офлайн agent/eval-пример: fake read-only tools, allowlist, трассировка, отказ и eval harness на синтетических сценариях.
-- Cost harness: разбор JSONL-трасс с токенами, временем и retries без цен и валют.
-- Углублено руководство по обучению: PEFT/LoRA, preference optimization и RLHF, synthetic data, distillation и speculative decoding; добавлены источники `huggingface-peft` и `huggingface-trl`.
-- Углублены мультимодальные материалы: понимание и генерация, последовательности кадров, голос и real-time, privacy и происхождение.
-- Добавлены материалы по A2A и computer use; источники `a2a-protocol` и `google-computer-use`.
-- Добавлены материалы по небольшим моделям на устройстве и по long context/памяти; источники `ollama` и `onnxruntime` проверены.
-- Добавлены материалы по наблюдаемости AI-систем и по guardrails/red team; источники `opentelemetry-genai` и `owasp-genai`.
-- Добавлены материалы по spec-driven разработке и AI product UX; источники `spec-kit` и `microsoft-hax`.
-- Добавлена JSON Schema `task.json` и структурная валидация в `scripts/sdlc.py`; миграция v1 проверяется тестами.
-- CLI получил `init` (алиас `new`), `--json` для `init`, `status`, `learn` и `migrate`, единые коды выхода и документированный контракт.
-- Добавлен RAG-пример на реальном корпусе: on-device embeddings, SQLite-векторы, BM25, entity graph и eval на документации.
+- Remediation register and execution log in `docs/plans/`.
+- Supply chain: actions pinned by SHA, Dependabot and CodeQL added, local `scripts/secret_scan.py`.
+- `markdownlint-cli2` with rules in `.markdownlint-cli2.yaml`; the check runs locally and in CI.
+- A case study of quality-gate coverage with a reproducible script and a metrics artifact.
+- An offline RAG example: hybrid retrieval, rerank, access filtering, graph expansion, an eval set, and tests without runtime dependencies.
+- An offline agent/eval example: fake read-only tools, allowlist, tracing, refusal, and an eval harness on synthetic scenarios.
+- A cost harness: parsing JSONL traces with tokens, time, and retries, without prices or currencies.
+- A deeper training guide: PEFT/LoRA, preference optimization and RLHF, synthetic data, distillation, and speculative decoding; sources `huggingface-peft` and `huggingface-trl` added.
+- Deeper multimodal material: understanding and generation, frame sequences, voice and real-time, privacy and provenance.
+- Material on A2A and computer use; sources `a2a-protocol` and `google-computer-use`.
+- Material on small on-device models and long context/memory; sources `ollama` and `onnxruntime` verified.
+- Material on AI system observability and guardrails/red team; sources `opentelemetry-genai` and `owasp-genai`.
+- Material on spec-driven development and AI product UX; sources `spec-kit` and `microsoft-hax`.
+- JSON Schema for `task.json` and structural validation in `scripts/sdlc.py`; v1 migration is covered by tests.
+- The CLI gained `init` (alias `new`), `--json` for `init`, `status`, `learn`, and `migrate`, consistent exit codes, and a documented contract.
+- A RAG example on a real corpus: on-device embeddings, SQLite vectors, BM25, an entity graph, and eval on the documentation.
 
 ### Fixed
 
-- Packaging smoke в CI проверяет документированный код выхода `3` для открытых gates и код `1` для `check`.
+- The packaging smoke test in CI checks the documented exit code `3` for open gates and code `1` for `check`.
 
 ## [0.1.0] - 2026-12-09
 
 ### Added
 
-- Лицензия MIT для кода и документации.
-- Инвентаризация сторонних материалов в `docs/reference/third-party.md`.
-- Упаковка `pyproject.toml` и console entry point `sdlc`.
-- Флаг `sdlc --version`.
-- Раздел установки CLI в README.
+- MIT license for code and documentation.
+- Inventory of third-party material in `docs/reference/third-party.md`.
+- `pyproject.toml` packaging and the `sdlc` console entry point.
+- The `sdlc --version` flag.
+- A CLI installation section in the README.
 
 ### Changed
 
-- Baseline reference review обновлён после проверки четырёх изменившихся источников.
+- The baseline reference review was updated after checking four changed sources.

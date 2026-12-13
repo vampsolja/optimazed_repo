@@ -1,107 +1,107 @@
-# LLM: практическая база
+# LLM: practical foundations
 
-Краткое объяснение технических понятий для локальных и облачных языковых моделей: токены, контекст, инференс, сжатие и архитектура. Выбор workflow, agent harness, стоимости задачи и permissions вынесен отдельно в [руководство о coding agents](../agent-engineering/harnesses-and-costs.md). Здесь намеренно нет рейтингов, цен, списка актуальных моделей и обещаний по скорости: эти сведения быстро устаревают и зависят от конкретного провайдера, версии и оборудования.
+A brief explanation of technical concepts for local and cloud language models: tokens, context, inference, compression and architecture. The choice of workflow, agent harness, task cost and permissions is covered separately in the [guide to coding agents](../agent-engineering/harnesses-and-costs.md). Deliberately absent here: rankings, prices, a list of current models and speed promises — this information ages quickly and depends on the specific provider, version and hardware.
 
-## 1. Генерация и токены
+## 1. Generation and tokens
 
-Языковая модель получает последовательность токенов и вычисляет вероятности следующего токена. Генерация повторяет этот шаг, добавляя выбранный токен к последовательности.
+A language model receives a sequence of tokens and computes the probabilities of the next token. Generation repeats this step, appending the chosen token to the sequence.
 
-- **Токен** — элемент словаря конкретной модели. Это может быть часть слова, слово, знак или пробел вместе с текстом.
-- Разные токенизаторы кодируют один и тот же текст по-разному. Поэтому число токенов нельзя точно вывести из числа слов или символов.
-- **Chat template** задаёт представление ролей и служебных маркеров. Несовместимый шаблон может ухудшить работу модели.
-- Вход и ответ обычно считаются раздельно; провайдер может также отдельно учитывать повторно используемый контекст и дополнительные режимы генерации.
+- **Token** — an element of a specific model's vocabulary. It can be part of a word, a word, a sign, or a space together with text.
+- Different tokenizers encode the same text differently. That is why the number of tokens cannot be derived exactly from the number of words or characters.
+- **Chat template** defines the representation of roles and special markers. An incompatible template can degrade model performance.
+- Input and response are usually counted separately; the provider may also account separately for reused context and additional generation modes.
 
-Практический вывод: для оценки контекста, скорости и расходов используйте токенизатор и телеметрию конкретной модели, если они доступны.
+Practical conclusion: to estimate context, speed and cost, use the tokenizer and telemetry of the specific model, if they are available.
 
-## 2. Что модель знает и чего не гарантирует
+## 2. What the model knows and what it does not guarantee
 
-Во время обычного инференса параметры модели не обновляются. Модель может учитывать примеры и инструкции внутри текущего контекста, но это не означает долговременного обучения.
+During ordinary inference the model parameters are not updated. The model can take into account examples and instructions within the current context, but that does not mean long-term learning.
 
-Правдоподобный ответ не гарантирует истинность. Модель может уверенно ошибаться, пропустить требование или неверно интерпретировать инструментальный вывод. Для фактов, вычислений и изменений кода используйте независимую проверку: исходные данные, тесты, калькулятор или специализированный инструмент.
+A plausible answer does not guarantee truth. The model can be confidently wrong, miss a requirement or misinterpret tool output. For facts, calculations and code changes, use independent verification: source data, tests, a calculator or a specialized tool.
 
-## 3. Упрощённо об архитектуре
+## 3. Architecture in brief
 
-Многие языковые модели используют Transformer-подобные блоки:
+Many language models use Transformer-like blocks:
 
-- **Self-attention** связывает представления токенов в доступном контексте.
-- **Feed-forward сеть** преобразует представление внутри каждого блока.
-- **Остаточные связи и нормализация** помогают обучать и применять глубокие сети.
-- **Causal mask** не позволяет авторегрессионной модели использовать будущие токены при генерации.
-- Позиционные механизмы сообщают модели порядок элементов.
+- **Self-attention** links token representations within the available context.
+- **Feed-forward network** transforms the representation inside each block.
+- **Residual connections and normalization** help train and apply deep networks.
+- **Causal mask** prevents an autoregressive model from using future tokens during generation.
+- Positional mechanisms tell the model the order of elements.
 
-Архитектуры и реализации отличаются. Термины в карточке модели не заменяют теста на нужной задаче.
+Architectures and implementations differ. The terms on a model card do not replace a test on the task you need.
 
-## 4. Обучение и адаптация
+## 4. Training and adaptation
 
-- **Pretraining** формирует базовые параметры на обучающих данных.
-- **Post-training** адаптирует поведение к инструкциям, диалогам и предпочтениям.
-- **Inference** — использование уже обученных параметров для ответа.
-- **Fine-tuning** меняет параметры модели; это не то же самое, что дать ей инструкцию или подключить поиск по документам.
-- **In-context learning** — следование примерам в текущем запросе без обновления параметров.
+- **Pretraining** forms the base parameters on training data.
+- **Post-training** adapts behavior to instructions, dialogues and preferences.
+- **Inference** — using already trained parameters to produce an answer.
+- **Fine-tuning** changes the model parameters; it is not the same as giving the model an instruction or connecting document retrieval.
+- **In-context learning** — following examples in the current request without updating parameters.
 
-Качество зависит не только от размера модели, но также от данных, метода обучения, архитектуры, шаблона чата, рантайма и конкретной задачи.
+Quality depends not only on model size but also on the data, training method, architecture, chat template, runtime and the specific task.
 
-## 5. Контекст и память инференса
+## 5. Context and inference memory
 
-**Контекстное окно** — количество токенов, доступных модели в рамках одного запроса или сессии согласно возможностям модели и конфигурации рантайма. Это не долговременная память и не гарантия, что модель одинаково хорошо использует весь объём.
+**Context window** — the number of tokens available to the model within a single request or session according to the model's capabilities and the runtime configuration. It is not long-term memory and not a guarantee that the model uses the whole volume equally well.
 
-При генерации рантайм часто хранит **KV-кэш** для уже обработанных токенов. Он уменьшает повторные вычисления, но расходует память; фактический размер зависит от архитектуры, длины контекста, точности представления и реализации.
+During generation the runtime often keeps a **KV cache** for tokens already processed. It reduces recomputation but consumes memory; the actual size depends on the architecture, context length, representation precision and implementation.
 
-Упрощённая схема вычислений:
+Simplified computation scheme:
 
-1. **Prefill** обрабатывает входной контекст.
-2. **Decode** генерирует ответ последовательно.
-3. При параллельных запросах сервер может группировать работу в батчи.
+1. **Prefill** processes the input context.
+2. **Decode** generates the answer sequentially.
+3. With parallel requests the server can group work into batches.
 
-Длинный контекст увеличивает расход памяти и может увеличивать задержку. Важные ограничения и данные лучше ставить явно и структурированно, а не загружать весь проект «на всякий случай».
+Long context increases memory consumption and can increase latency. Important constraints and data are better placed explicitly and structurally, rather than loading the whole project "just in case".
 
-## 6. Выбор следующего токена
+## 6. Choosing the next token
 
-Модель выдаёт распределение вероятностей, а алгоритм генерации выбирает следующий элемент:
+The model outputs a probability distribution, and the generation algorithm selects the next element:
 
-- **Greedy** выбирает самый вероятный токен.
-- **Temperature** меняет степень случайности распределения.
-- **Top-k** ограничивает выбор наиболее вероятными вариантами.
-- **Top-p** ограничивает набор вариантов по накопленной вероятности.
+- **Greedy** picks the most probable token.
+- **Temperature** changes the degree of randomness of the distribution.
+- **Top-k** restricts the choice to the most probable options.
+- **Top-p** restricts the set of options by cumulative probability.
 
-Настройки влияют на повторяемость и разнообразие, но сами по себе не исправляют ошибки знаний и понимания. Поведение при одинаковых настройках может различаться между рантаймами и аппаратными средами.
+Settings affect reproducibility and diversity, but by themselves do not fix errors of knowledge and understanding. Behavior under identical settings may differ between runtimes and hardware environments.
 
-## 7. Сжатие и семейства моделей
+## 7. Compression and model families
 
-**Квантование** хранит параметры в представлении меньшей точности или меньшего размера. Это может уменьшить требования к памяти и изменить скорость, но результат зависит от формата, аппаратуры и рантайма; снижение точности может повлиять на качество.
+**Quantization** stores parameters in a lower-precision or smaller representation. It can reduce memory requirements and change speed, but the result depends on the format, hardware and runtime; lower precision can affect quality.
 
-Приближённая оценка памяти только под веса:
+Approximate memory estimate for weights only:
 
 ```text
-размер весов ≈ число параметров × среднее число бит на параметр / 8
+weight size ≈ number of parameters × average bits per parameter / 8
 ```
 
-Это не полная оценка запуска: дополнительно нужны память под KV-кэш, рабочие буферы, рантайм и операционную систему. Для планирования используйте размер конкретного файла и замер на целевом окружении.
+This is not a complete estimate of a deployment: memory is also needed for the KV cache, working buffers, the runtime and the operating system. For planning, use the size of the specific file and a measurement on the target environment.
 
-В модели **Mixture of Experts (MoE)** маршрутизатор выбирает часть экспертов для обработки токена. Общее число параметров и число активных параметров — разные характеристики: первое связано с хранением весов, второе — с вычислениями. Реальная экономия зависит от реализации и размещения модели.
+In a **Mixture of Experts (MoE)** model, a router selects a subset of experts to process a token. The total number of parameters and the number of active parameters are different characteristics: the first relates to storing weights, the second to computation. The real savings depend on the implementation and the placement of the model.
 
-## 8. Как оценивать модель или рантайм
+## 8. How to evaluate a model or runtime
 
-Сравнивайте на одинаковых задачах, версии окружения, доступе к инструментам и критериях проверки. Записывайте:
+Compare on identical tasks, environment version, tool access and verification criteria. Record:
 
-- долю задач, завершённых с нужным качеством;
-- токены или стоимость по категориям, если доступны;
-- время до первого ответа и полное время задачи;
-- пиковую память и ограничения оборудования;
-- число обращений к инструментам, повторов и исправлений человеком;
-- сбои, отказы и нарушения ограничений.
+- the share of tasks completed at the required quality;
+- tokens or cost by category, if available;
+- time to first response and total task time;
+- peak memory and hardware constraints;
+- the number of tool calls, retries and human corrections;
+- failures, refusals and violations of constraints.
 
-Средний публичный рейтинг не заменяет теста на задачах команды. Не меняйте одновременно модель, prompt, harness и разрешения: иначе будет непонятно, что повлияло на результат.
+An average public ranking does not replace a test on the team's tasks. Do not change the model, prompt, harness and permissions at the same time: otherwise it will be unclear what affected the result.
 
-## 9. Краткий словарь
+## 9. Brief glossary
 
-| Термин | Значение |
+| Term | Meaning |
 |---|---|
-| Инференс | Использование обученной модели для генерации |
-| Токенизатор | Преобразователь текста в токены модели и обратно |
-| Контекст | Доступная модели последовательность входных и ранее сгенерированных токенов |
-| KV-кэш | Сохранённые ключи и значения для ускорения последовательной генерации |
-| Квантование | Представление весов меньшей точностью или размером |
-| MoE | Архитектура с несколькими экспертами и механизмом маршрутизации |
-| Prefill / decode | Обработка входа / пошаговая генерация |
-| Fine-tuning | Дополнительное обучение параметров модели |
+| Inference | Using a trained model for generation |
+| Tokenizer | Converter of text into model tokens and back |
+| Context | The sequence of input and previously generated tokens available to the model |
+| KV cache | Stored keys and values to speed up sequential generation |
+| Quantization | Representing weights with lower precision or size |
+| MoE | An architecture with several experts and a routing mechanism |
+| Prefill / decode | Processing the input / step-by-step generation |
+| Fine-tuning | Additional training of model parameters |

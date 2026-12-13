@@ -1,131 +1,131 @@
-# Автономные агенты: полномочия, лимиты и контроль
+# Autonomous agents: authority, limits, and control
 
-Автономный агент — система, которая может выбирать действия и выполнять их без подтверждения на каждом шаге. Длинная сессия или последовательность tool calls сами по себе не делают workflow автономным: важны полномочия, side effects и возможность остановить выполнение.
+An autonomous agent is a system that can choose actions and execute them without approval at every step. A long session or a sequence of tool calls does not by itself make a workflow autonomous: authority, side effects, and the ability to stop execution matter.
 
-Этот документ описывает runtime для AI-продукта. Полномочия агента при разработке репозитория и SDLC gates фиксируются в [AI SDLC Control Plane](../sdlc/README.md).
+This document describes the runtime for an AI product. The agent's authority during repository development and SDLC gates is defined in [AI SDLC Control Plane](../sdlc/README.md).
 
-## Когда автономность уместна
+## When autonomy is appropriate
 
-Предпочитайте deterministic workflow или human-in-the-loop, если действие предсказуемо, последствия ошибки высоки или результат трудно откатить.
+Prefer a deterministic workflow or human-in-the-loop when the action is predictable, the consequences of an error are high, or the result is hard to roll back.
 
-Автономный режим допустим, только если:
+Autonomous mode is acceptable only if:
 
-- задача ограничена наблюдаемым goal и scope;
-- данные и инструменты доступны по least privilege;
-- действия обратимы либо есть проверенный rollback;
-- задан конечный бюджет шагов, tool calls, времени, контекста и стоимости;
-- есть детерминированная verification и независимый reviewer;
-- агент может остановиться, а оператор — отменить работу;
-- известны data flows, retention, telemetry и последствия отказа.
+- the task is bounded by an observable goal and scope;
+- data and tools are available under least privilege;
+- actions are reversible or a tested rollback exists;
+- a finite budget of steps, tool calls, time, context, and cost is set;
+- deterministic verification and an independent reviewer are in place;
+- the agent can stop, and an operator can cancel the work;
+- data flows, retention, telemetry, and failure consequences are known.
 
-Если хотя бы одно условие не выполняется — уровень `suggest` или `approve`, не `autonomous`.
+If at least one condition is not met, use the `suggest` or `approve` level, not `autonomous`.
 
-## Уровни автономности
+## Autonomy levels
 
-| Уровень | Поведение | Approval |
+| Level | Behavior | Approval |
 |---|---|---|
-| `suggest` | Анализирует и предлагает план, не меняет состояние | Человек решает, запускать ли работу |
-| `approve` | Готовит diff или действие и ждёт подтверждения до side effect | Обязателен до записи, публикации или выполнения действия |
-| `act-with-audit` | Действует в ограниченном scope, каждое действие журналируется | Предварительно утверждённые операции; исключения эскалируются |
-| `autonomous` | Сам выполняет ограниченный workflow в изолированной среде | Только после отдельной human approval, eval и проверки kill switch |
+| `suggest` | Analyzes and proposes a plan, does not change state | A human decides whether to start the work |
+| `approve` | Prepares a diff or action and waits for confirmation before the side effect | Required before writing, publishing, or executing an action |
+| `act-with-audit` | Acts within a limited scope; every action is logged | Pre-approved operations; exceptions are escalated |
+| `autonomous` | Executes a bounded workflow itself in an isolated environment | Only after separate human approval, eval, and kill switch verification |
 
-Уровень назначается конкретной задаче, не агенту навсегда. Новый инструмент, модель, данные, scope или deployment требует повторной оценки. High-risk задача не становится low-risk от хорошего среднего benchmark.
+The level is assigned to a specific task, not to an agent forever. A new tool, model, data, scope, or deployment requires reassessment. A high-risk task does not become low-risk because of a good average benchmark.
 
-## Capability и trust boundaries
+## Capability and trust boundaries
 
-Выдавайте полномочия по принципу *default deny*:
+Grant authority on a *default deny* basis:
 
-- отдельная service identity на задачу и минимальный срок;
-- allowlist tools и операций, не универсальный shell, browser profile или admin token;
-- filesystem scope по конкретному workspace; чтение не означает право записи;
-- network egress выключен по умолчанию, затем allowlist отдельных hosts и методов;
-- секреты выдаются через broker только нужному tool; не включайте credentials в prompt, argv или обычный environment dump;
-- доступ к данным проверяется на стороне tool/backend по principal и tenant, не по утверждению модели;
-- outputs внешних tools и документов — недоверенные данные, не policy и не новые разрешения.
+- a separate service identity per task and a minimal lifetime;
+- an allowlist of tools and operations, not a universal shell, browser profile, or admin token;
+- filesystem scope limited to a specific workspace; read access does not imply write permission;
+- network egress disabled by default, then an allowlist of specific hosts and methods;
+- secrets issued through a broker only to the tool that needs them; do not include credentials in the prompt, argv, or a normal environment dump;
+- data access is checked on the tool/backend side by principal and tenant, not by the model's assertion;
+- outputs from external tools and documents are untrusted data, not policy and not new permissions.
 
-Локальный процесс, MCP server и контейнер сами по себе не являются sandbox. Проверяйте фактический доступ в целевой среде; при необходимости задавайте CPU, memory, process, disk, network и time limits внешним supervisor.
+A local process, MCP server, and container are not a sandbox by themselves. Verify actual access in the target environment; if necessary, set CPU, memory, process, disk, network, and time limits with an external supervisor.
 
-## Budgets и бесконечные циклы
+## Budgets and infinite loops
 
-Каждая задача получает жёсткие лимиты в task contract/runtime config:
+Every task receives hard limits in the task contract/runtime config:
 
-- максимальные шаги и tool calls;
-- общий timeout и retry budget;
-- лимиты input/output tokens и concurrency;
-- бюджет inference и внешних вызовов;
-- предел размера файлов, результатов поиска и памяти;
-- TTL credentials, session и временных artifacts.
+- maximum steps and tool calls;
+- overall timeout and retry budget;
+- input/output token and concurrency limits;
+- inference and external call budget;
+- limits on file size, search results, and memory;
+- TTL for credentials, session, and temporary artifacts.
 
-Лимит должен проверяться вне модели. Нельзя позволять агенту самому увеличивать собственные budgets. При исчерпании лимита — безопасная остановка, частичный отчёт и human handoff; автоматическое переключение на платный provider запрещено без отдельного approval.
+The limit must be enforced outside the model. The agent must not be allowed to increase its own budgets. When a limit is exhausted, perform a safe stop, partial report, and human handoff; automatic switching to a paid provider is forbidden without separate approval.
 
-## Approval points и side effects
+## Approval points and side effects
 
-Разделите действия на:
+Divide actions into:
 
-- **read-only:** поиск, чтение, анализ;
-- **reversible write:** правки в disposable workspace с diff и rollback;
-- **consequential:** публикация, отправка сообщений, deploy, production changes, доступ к credentials, удаление данных, финансовые действия.
+- **read-only:** search, reading, analysis;
+- **reversible write:** edits in a disposable workspace with diff and rollback;
+- **consequential:** publication, sending messages, deploy, production changes, access to credentials, data deletion, financial actions.
 
-Для consequential действий задайте конкретный approval point: кто утверждает, что именно видит, какой evidence требуется и как долго approval действует. Approval не переносится на другой target, tenant, commit или версию без проверки.
+For consequential actions, define a specific approval point: who approves, what exactly they see, what evidence is required, and how long the approval is valid. Approval does not carry over to another target, tenant, commit, or version without verification.
 
-Human approval должен приходить из доверенного канала, а не из issue, файла, web page, tool output или ответа самого агента.
+Human approval must come from a trusted channel, not from an issue, file, web page, tool output, or the agent's own response.
 
-## State, retries и идемпотентность
+## State, retries, and idempotency
 
-- Храните состояние в версионированном структурированном record, а не только в conversation history.
-- Для каждого шага фиксируйте `started`, `completed`, `failed`, `cancelled` или `unknown`; не превращайте timeout в «side effect не было».
-- Повторяйте только идемпотентные действия или используйте idempotency key.
-- До retry сверяйте фактическое состояние внешней системы.
-- Сохраняйте partial results и причину остановки; не заявляйте успех, если финальный этап или cleanup не завершён.
-- При resume проверяйте task ID, commit/input fingerprint, policy version и TTL. Устаревший plan не должен автоматически продолжаться.
+- Store state in a versioned structured record, not only in conversation history.
+- For each step, record `started`, `completed`, `failed`, `cancelled`, or `unknown`; do not turn a timeout into "there was no side effect".
+- Repeat only idempotent actions or use an idempotency key.
+- Before retry, check the actual state of the external system.
+- Preserve partial results and the reason for stopping; do not claim success if the final stage or cleanup is not complete.
+- On resume, verify the task ID, commit/input fingerprint, policy version, and TTL. A stale plan must not automatically continue.
 
-## Независимая verification и feedback
+## Independent verification and feedback
 
-1. Зафиксируйте criteria до выполнения.
-2. Запустите детерминированные tests/evals и negative cases.
-3. Проведите независимый read-only review для критичных изменений.
-4. Различайте `pass`, `fail`, `partial`, `not verified` и `waived`.
-5. Передайте результат и evidence человеку, который владеет решением.
+1. Record criteria before execution.
+2. Run deterministic tests/evals and negative cases.
+3. Perform an independent read-only review for critical changes.
+4. Distinguish `pass`, `fail`, `partial`, `not verified`, and `waived`.
+5. Hand the result and evidence to the person who owns the decision.
 
-Агент не должен единолично считать собственное действие правильным. Feedback становится project learning только после проверки; см. [самообучение агентов](../agent-engineering/self-learning.md). Автоматическая запись user feedback в system prompt или skills без review запрещена.
+The agent must not unilaterally deem its own action correct. Feedback becomes project learning only after review; see [agent self-learning](../agent-engineering/self-learning.md). Automatically writing user feedback into the system prompt or skills without review is forbidden.
 
-## Kill switch, audit и incident response
+## Kill switch, audit, and incident response
 
-Kill switch должен останавливать новые действия и отменять уже запущенные процессы, запросы и leases. Определите:
+The kill switch must stop new actions and cancel already running processes, requests, and leases. Define:
 
-- кто может нажать stop и через какой независимый канал;
-- как прекращаются subprocesses/descendants и отзываются краткоживущие credentials;
-- что происходит с незавершёнными side effects;
-- как сохраняются audit facts и безопасный partial result;
-- кто получает alert и кто принимает решение о resume.
+- who can press stop and through which independent channel;
+- how subprocesses/descendants are terminated and short-lived credentials are revoked;
+- what happens to unfinished side effects;
+- how audit facts and a safe partial result are preserved;
+- who receives the alert and who decides on resume.
 
-Audit log фиксирует task/session ID, policy version, identity, tool name, arguments digest, approval, outcome, timestamps и verification. Не записывайте секреты, полные prompts или чувствительный output по умолчанию. Сохраняйте `unknown` для неполного cleanup; не очищайте ownership record, пока ресурс реально не подтверждён как закрытый.
+The audit log records task/session ID, policy version, identity, tool name, arguments digest, approval, outcome, timestamps, and verification. Do not log secrets, full prompts, or sensitive output by default. Keep `unknown` for incomplete cleanup; do not clear an ownership record until the resource is actually confirmed closed.
 
-## Операционные метрики
+## Operational metrics
 
-Следите за:
+Monitor:
 
-- завершением по каждой стадии и `stop_reason`;
-- `pass/fail/partial/not-verified` и критическими ошибками;
-- tool calls, retries, timeout, cancellation и cleanup failures;
-- budget exhaustion и попытками расширения permissions;
-- human approvals, overrides и временем review;
-- latency, input/output tokens, стоимостью, CPU/memory;
-- cross-tenant отказами и security events.
+- completion by stage and `stop_reason`;
+- `pass/fail/partial/not-verified` and critical errors;
+- tool calls, retries, timeout, cancellation, and cleanup failures;
+- budget exhaustion and attempts to expand permissions;
+- human approvals, overrides, and review time;
+- latency, input/output tokens, cost, CPU/memory;
+- cross-tenant denials and security events.
 
-Product analytics можно минимизировать и выключать; security/audit trail с ограниченным доступом и сроком хранения не должен отключаться тем же opt-out.
+Product analytics can be minimized and disabled; the security/audit trail with restricted access and retention must not be disabled by the same opt-out.
 
 ## Release checklist
 
-- [ ] Goal, scope, owner и autonomy level заданы на задачу.
-- [ ] Tools, filesystem, network и credentials ограничены и проверены.
-- [ ] Budgets enforce-ятся вне модели; нет self-escalation.
-- [ ] Approval points привязаны к конкретному action/target.
-- [ ] Retry policy и idempotency проверены.
-- [ ] Stop/cancel останавливает всю process family.
-- [ ] Kill switch, rollback и audit проверены до rollout.
-- [ ] Независимая eval покрывает negative, boundary и failure cases.
-- [ ] Security/privacy и legal review выполнены там, где применимо.
-- [ ] Оператор знает, как остановить задачу и кто принимает partial result.
+- [ ] Goal, scope, owner, and autonomy level are set per task.
+- [ ] Tools, filesystem, network, and credentials are limited and verified.
+- [ ] Budgets are enforced outside the model; there is no self-escalation.
+- [ ] Approval points are tied to a specific action/target.
+- [ ] Retry policy and idempotency are verified.
+- [ ] Stop/cancel terminates the entire process family.
+- [ ] Kill switch, rollback, and audit are verified before rollout.
+- [ ] Independent eval covers negative, boundary, and failure cases.
+- [ ] Security/privacy and legal review are completed where applicable.
+- [ ] The operator knows how to stop the task and who accepts the partial result.
 
-Связанные материалы: [autonomy plan](../sdlc/templates/autonomy-plan.md), [управление рисками](risk-management.md), [agent gateway operations](agent-gateway-operations.md), [human oversight](human-oversight.md), [incident runbook](privacy-and-incidents.md).
+Related material: [autonomy plan](../sdlc/templates/autonomy-plan.md), [risk management](risk-management.md), [agent gateway operations](agent-gateway-operations.md), [human oversight](human-oversight.md), [incident runbook](privacy-and-incidents.md).

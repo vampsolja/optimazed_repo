@@ -1,15 +1,15 @@
-# Архитектура «Ласточки»
+# Swallow architecture
 
-«Ласточка» — синтетический внутренний ассистент для ответов по регламентам. Все документы в этом каталоге вымышлены и не описывают реальную систему.
+Swallow is a synthetic internal assistant for answering questions about policies. All documents in this directory are fictional and do not describe a real system.
 
-## Компоненты
+## Components
 
-Gateway принимает вопрос, проверяет права, вызывает retriever и generator. Retriever использует локальный индекс, а generator формирует ответ только из найденных фрагментов.
+The gateway accepts a question, checks permissions, and calls the retriever and generator. The retriever uses a local index, and the generator builds an answer only from retrieved fragments.
 
-## Поток данных
+## Data flow
 
-Перед индексацией документ проходит проверку владельца. В индекс попадают текст, идентификатор версии и метка доступа. Логи содержат идентификатор запроса и оценки, но не текст вопроса.
+Before indexing, a document is checked by its owner. The index contains the text, version identifier, and access label. Logs contain the request identifier and scores, but not the question text.
 
-## Отказ компонента
+## Component failure
 
-Если generator недоступен, gateway возвращает найденные фрагменты без сгенерированного ответа. Если недоступен retriever, ассистент отвечает отказом и предлагает обратиться к дежурному.
+If the generator is unavailable, the gateway returns the retrieved fragments without a generated answer. If the retriever is unavailable, the assistant refuses and suggests contacting the on-call engineer.

@@ -1,42 +1,42 @@
-# Поддержка
+# Support
 
-## Куда обращаться
+## Where to ask
 
-| Вопрос | Канал |
+| Question | Channel |
 |---|---|
-| Ошибка в документации, скрипте или шаблоне | issue по шаблону `bug_report.yml` |
-| Предложение раздела, skill или улучшения | issue по шаблону `feature_request.yml` |
-| Вопрос по применению материалов | issue с пометкой `question` |
-| Уязвимость или утечка секрета | [политика безопасности](SECURITY.md), приватно |
-| Нарушение кодекса поведения | [кодекс поведения](CODE_OF_CONDUCT.md), приватно |
+| A bug in documentation, a script, or a template | an issue using `bug_report.yml` |
+| A proposal for a section, skill, or improvement | an issue using `feature_request.yml` |
+| A question about applying the material | an issue labeled `question` |
+| A vulnerability or secret leak | [security policy](SECURITY.md), privately |
+| A code of conduct violation | [code of conduct](CODE_OF_CONDUCT.md), privately |
 
-## Перед обращением
+## Before you ask
 
-1. Прочитайте [карту документации](docs/README.md) и [принципы качества](docs/QUALITY.md).
-2. Проверьте, нет ли ответа в issue и в [реестре ремедиации](docs/plans/remediation.md).
-3. Воспроизведите проблему на текущем checkout и сохраните вывод команды.
+1. Read the [documentation map](docs/README.md) and [quality principles](docs/QUALITY.md).
+2. Check whether the answer already exists in an issue or the [remediation register](docs/plans/remediation.md).
+3. Reproduce the problem on the current checkout and save the command output.
 
-## Что приложить
+## What to include
 
-- версию Python и ОС;
-- команду целиком и её вывод, включая код возврата;
-- ожидаемое и фактическое поведение;
-- минимальный воспроизводимый пример без секретов, локальных путей и чужих данных;
-- ссылку на затронутый файл и раздел, если проблема в документации.
+- the Python version and operating system;
+- the full command and its output, including the exit code;
+- expected and actual behavior;
+- a minimal reproducible example without secrets, local paths, or other people's data;
+- a link to the affected file and section if the problem is in the documentation.
 
-## Чего ждать
+## What to expect
 
-Проект поддерживается на добровольной основе в режиме best effort. Гарантированного времени ответа и SLA нет. Приоритет — воспроизводимые проблемы с понятным критерием приёмки и исправления безопасности.
+The project is maintained on a voluntary, best-effort basis. There is no guaranteed response time or SLA. Priority goes to reproducible problems with a clear acceptance criterion and to security fixes.
 
-## Что не поддерживается
+## What is not supported
 
-- индивидуальные консультации, аудит и юридические заключения;
-- разбор production-инцидентов и восстановление данных пользователя;
-- поддержка сторонних моделей, провайдеров, харнесов и пакетов;
-- гарантии совместимости с будущими версиями инструментов.
+- individual consulting, audits, and legal opinions;
+- production incident response and recovery of user data;
+- support for third-party models, providers, harnesses, and packages;
+- compatibility guarantees with future versions of tools.
 
-Материалы репозитория не заменяют проверку локальных требований и решение профильного специалиста.
+The repository material does not replace checking local requirements or advice from a qualified specialist.
 
-## Как помочь с ответом
+## How to help with an answer
 
-Ответы других участников приветствуются: если вы воспроизвели проблему или нашли причину, добавьте это в issue. Не публикуйте предположения как факт — помечайте статус evidence по правилам [качества](docs/QUALITY.md).
+Answers from other participants are welcome: if you reproduced the problem or found the cause, add it to the issue. Do not publish assumptions as facts — label evidence according to the [quality rules](docs/QUALITY.md).

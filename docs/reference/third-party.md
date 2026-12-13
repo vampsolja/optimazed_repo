@@ -1,28 +1,28 @@
-# Сторонние материалы и лицензии
+# Third-party materials and licenses
 
-Репозиторий распространяется по лицензии MIT. Этот файл фиксирует сторонние материалы, которые могут требовать отдельного указания лицензии.
+The repository is distributed under the MIT license. This file records third-party materials that may require separate license attribution.
 
-## Текущее состояние
+## Current state
 
-- Vendored-код третьих сторон отсутствует.
-- Полные тексты внешних страниц не копируются; репозиторий не хранит снимки или fingerprints сторонних материалов (реестр источников удалён 2026-12-11).
-- Примеры в `examples/` синтетические.
-- Упоминания продуктов, проектов и стандартов не означают перераспространение их материалов; их лицензии действуют в оригинальных проектах.
-- Пакеты, которые упоминаются в конфигурации инструментов, не входят в репозиторий; пользователь устанавливает их отдельно и принимает их лицензии.
+- There is no vendored third-party code.
+- Full texts of external pages are not copied; the repository does not store snapshots or fingerprints of third-party materials (the source registry was removed on 2026-12-11).
+- The examples in `examples/` are synthetic.
+- Mentions of products, projects and standards do not mean their materials are redistributed; their licenses apply in the original projects.
+- Packages mentioned in tool configuration are not part of the repository; the user installs them separately and accepts their licenses.
 
-## Если добавляется сторонний материал
+## If third-party material is added
 
-До коммита зафиксируйте:
+Before committing, record:
 
-- источник и версию или commit;
-- лицензию;
-- что именно используется: код, текст, данные, изображение или схема;
-- совместимость с MIT;
-- требуется ли сохранение copyright notice;
-- ссылку на локальный файл с лицензией, если она требуется.
+- the source and version or commit;
+- the license;
+- what exactly is used: code, text, data, image or schema;
+- compatibility with MIT;
+- whether a copyright notice must be retained;
+- a link to the local license file, if one is required.
 
-Не добавляйте материал, лицензия которого несовместима с MIT или не подтверждена.
+Do not add material whose license is incompatible with MIT or unconfirmed.
 
-## Границы
+## Boundaries
 
-Этот файл — инвентаризация, а не юридическое заключение. Спорные случаи проверяет профильный специалист.
+This file is an inventory, not a legal opinion. Ambiguous cases are reviewed by a qualified specialist.

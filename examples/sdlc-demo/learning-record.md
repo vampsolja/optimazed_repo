@@ -1,4 +1,4 @@
-# Learning record: Проверка длины входного значения
+# Learning record: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -7,46 +7,46 @@
 
 ## Trigger
 
-Ревью демонстрационного примера показало, что синтетическую задачу легко принять за production evidence.
+Review of the demo example showed that a synthetic task can easily be mistaken for production evidence.
 
 ## Observation
 
-В первой версии `task.json` гейты `implementation`, `verification` и `release` были закрыты как `pass`, хотя кода, eval и релиза не было.
+In the first version of `task.json`, the `implementation`, `verification`, and `release` gates were closed as `pass`, even though there was no code, eval, or release.
 
 ## Evidence
 
-- Коммит `9dc821c`: пример добавлен с `pass` для гейтов без реализации.
-- `git show 9dc821c:examples/sdlc-demo/task.json` — воспроизводимая первая версия.
-- Текущий `task.json` — `pass` заменён на `waived` с причиной.
-- `python3 scripts/sdlc.py check --all` — структурная проверка.
+- Commit `9dc821c`: the example was added with `pass` for gates that had no implementation.
+- `git show 9dc821c:examples/sdlc-demo/task.json` — the reproducible first version.
+- The current `task.json` — `pass` replaced with `waived` and a reason.
+- `python3 scripts/sdlc.py check --all` — structural check.
 
 ## Lesson
 
-Для non-applicable gates правильный статус — `waived` с причиной, а не `pass`. `pass` означает, что evidence существует и воспроизводится.
+For non-applicable gates, the correct status is `waived` with a reason, not `pass`. `pass` means the evidence exists and is reproducible.
 
 ## Proposed change
 
-- Target: пример, шаблон и skill `sdlc-release`.
-- Минимальное изменение: заменить ложные `pass` на `waived`, добавить причину и проверку, что release не закрывается без evidence.
-- Почему выбран этот уровень: правило относится к процессу SDLC, а не к одной задаче.
+- Target: the example, the template, and the `sdlc-release` skill.
+- Minimal change: replace false `pass` values with `waived`, add a reason, and check that release cannot close without evidence.
+- Why this level: the rule concerns the SDLC process, not a single task.
 
 ## Scope and expiry
 
-- Где применяется: задачи AI SDLC Control Plane и демонстрационные workspace.
-- Где не применяется: реальные задачи, где evidence существует.
-- Когда пересмотреть: после изменения модели gates или шаблонов.
+- Applies to: AI SDLC Control Plane tasks and demo workspaces.
+- Does not apply to: real tasks where evidence exists.
+- Review when: the gate model or templates change.
 
 ## Verification
 
-- Структурная проверка: `python3 scripts/sdlc.py check --all`.
-- Сравнение: `git show 9dc821c:examples/sdlc-demo/task.json` и текущий `task.json`.
-- Что считать regression: `pass` без evidence или `waived` без причины.
-- Эффект на будущие задачи: `н/д`, отдельных измерений не проводилось.
+- Structural check: `python3 scripts/sdlc.py check --all`.
+- Comparison: `git show 9dc821c:examples/sdlc-demo/task.json` and the current `task.json`.
+- Regression criterion: `pass` without evidence or `waived` without a reason.
+- Effect on future tasks: `n/a`; no separate measurements were performed.
 
 ## Decision
 
-- Статус: accepted для документации и примера.
-- Владелец решения: demo-owner.
-- Причина: пример должен показывать границу evidence, а не имитировать релиз.
-- Дата пересмотра: 2027-02-28.
-- Ограничение: эффект правила на реальные задачи не измерен.
+- Status: accepted for the documentation and example.
+- Decision owner: demo-owner.
+- Reason: the example must show the evidence boundary, not imitate a release.
+- Review date: 2027-02-28.
+- Limitation: the rule's effect on real tasks has not been measured.

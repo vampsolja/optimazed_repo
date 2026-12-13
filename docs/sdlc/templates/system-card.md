@@ -5,18 +5,18 @@
 - Risk: {{risk}}
 - Date: {{date}}
 
-## Идентификация
+## Identification
 
-## Назначение и границы
+## Purpose and boundaries
 
-## Данные
+## Data
 
-## Модель и tools
+## Model and tools
 
-## Оценка
+## Evaluation
 
 ## Human oversight
 
-## Security и privacy
+## Security and privacy
 
-## Эксплуатация
+## Operations

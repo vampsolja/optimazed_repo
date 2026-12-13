@@ -1,142 +1,142 @@
-# План развития
+# Roadmap
 
-Цель — создать практический, проверяемый справочник по полному ML lifecycle: от постановки задачи и данных до обучения, интеграции, оценки, эксплуатации и governance AI-систем. Coding agents и оптимизация ресурсов — одна из областей, а не весь предмет репозитория.
+The goal is to create a practical, verifiable reference on the full ML lifecycle: from problem framing and data to training, integration, evaluation, operations and governance of AI systems. Coding agents and resource optimization are one of the areas, not the entire subject of the repository.
 
-## Этапы
+## Stages
 
-### 1. Основа репозитория
+### 1. Repository foundation
 
-- [x] Добавить навигацию и определить область проекта.
-- [x] Разнести имеющиеся заметки по тематическим разделам, сохранив их содержание.
-- [x] Разделить технические основы LLM и практику выбора agent workflow.
-- [x] Разметить быстро устаревающие сведения и проверить ссылки: реестр актуальности и проверка якорей.
-- [x] Расширить карту проекта до полного цикла разработки и эксплуатации ИИ-систем.
-- [x] Добавить базовый процесс управления данными для AI-систем.
-- [x] Добавить процесс выбора и проверки обучения/адаптации моделей.
-- [x] Углубить обучение: PEFT/LoRA, preference optimization и RLHF, synthetic data, distillation и speculative decoding без цен.
-- [x] Добавить архитектурный и эксплуатационный цикл RAG/retrieval-систем.
-- [x] Добавить руководство по model serving, rollout, observability и production-эксплуатации.
-- [x] Добавить методику eval AI-систем, отдельно от coding-agent benchmark.
-- [x] Добавить риск-ориентированное руководство по безопасности и governance AI-систем.
-- [x] Добавить единый шаблон risk register для угроз, controls, evidence и остаточного риска.
-- [x] Добавить шаблон system card для release review и эксплуатации.
-- [x] Добавить руководство по human oversight и UX проверки.
-- [x] Добавить критерии постановки AI-задачи и выбора модели/архитектуры.
-- [x] Описать измеряемый model routing/escalation с budget и сохранением safety/privacy gates.
-- [x] Описать контроль allowance подписки/Go и безопасный fallback без обхода privacy/safety gates.
-- [x] Добавить общие практики prompting, context engineering и измеряемой оптимизации prompt.
-- [x] Описать agentic orchestration, границы tool use, state и human handoff в AI-продуктах.
-- [x] Добавить проверки и operational considerations для мультимодальных AI-систем.
-- [x] Углубить мультимодальные материалы: понимание vs генерация, последовательности кадров, голос и real-time, privacy и типовые ограничения.
-- [x] Добавить базовый predictive/classical ML workflow, чтобы охват не ограничивался генеративными моделями.
-- [x] Описать оценку полной стоимости и защиту от runaway cost для AI-систем.
-- [x] Добавить privacy-проверки и runbook реагирования на AI-инциденты.
-- [x] Сформировать InfoSec controls и legal/compliance checklist для профильного review.
-- [x] Подготовить legal intake и tracker для вопросов профильному специалисту.
-- [ ] Получить review применимых отраслевых и региональных compliance-требований у профильного специалиста.
+- [x] Add navigation and define the project scope.
+- [x] Distribute existing notes across topical sections while preserving their content.
+- [x] Separate LLM technical fundamentals from the practice of choosing an agent workflow.
+- [x] Mark rapidly aging information and check links: currency registry and anchor check.
+- [x] Expand the project map to the full AI system development and operations cycle.
+- [x] Add a baseline data governance process for AI systems.
+- [x] Add a process for choosing and verifying model training/adaptation.
+- [x] Deepen training: PEFT/LoRA, preference optimization and RLHF, synthetic data, distillation and speculative decoding without prices.
+- [x] Add the architectural and operational cycle of RAG/retrieval systems.
+- [x] Add a guide on model serving, rollout, observability and production operations.
+- [x] Add an eval methodology for AI systems, separate from coding-agent benchmarks.
+- [x] Add a risk-oriented guide on AI system security and governance.
+- [x] Add a unified risk register template for threats, controls, evidence and residual risk.
+- [x] Add a system card template for release review and operations.
+- [x] Add a guide on human oversight and review UX.
+- [x] Add criteria for framing an AI task and choosing a model/architecture.
+- [x] Describe measurable model routing/escalation with a budget and preservation of safety/privacy gates.
+- [x] Describe subscription/Go allowance control and safe fallback without bypassing privacy/safety gates.
+- [x] Add shared practices for prompting, context engineering and measurable prompt optimization.
+- [x] Describe agentic orchestration, tool use boundaries, state and human handoff in AI products.
+- [x] Add checks and operational considerations for multimodal AI systems.
+- [x] Deepen multimodal material: understanding vs generation, frame sequences, voice and real-time, privacy and typical limitations.
+- [x] Add a baseline predictive/classical ML workflow so coverage is not limited to generative models.
+- [x] Describe full cost estimation and protection against runaway cost for AI systems.
+- [x] Add privacy checks and a runbook for responding to AI incidents.
+- [x] Assemble InfoSec controls and a legal/compliance checklist for specialist review.
+- [x] Prepare legal intake and a tracker for questions to a specialist.
+- [ ] Obtain review of applicable industry and regional compliance requirements from a specialist.
 
-### 2. Рабочий цикл агента
+### 2. Agent workflow
 
-- [x] Задача и критерии готовности: план, минимальный diff, проверки.
-- [x] Выбор модели и харнеса по типу задачи.
-- [x] Работа с Git, review и восстановление после неудачных попыток.
-- [x] Безопасность: песочница, минимальные права, секреты и недоверенный код.
-- [x] Добавить read-only code-review agent с явными запретами edit и shell.
+- [x] Task and acceptance criteria: plan, minimal diff, checks.
+- [x] Choose a model and harness by task type.
+- [x] Working with Git, review and recovery from failed attempts.
+- [x] Security: sandbox, least privilege, secrets and untrusted code.
+- [x] Add a read-only code-review agent with explicit edit and shell prohibitions.
 
-### 3. Измерение токенов и ресурсов
+### 3. Measuring tokens and resources
 
-- [x] Описать воспроизводимый baseline и формат набора задач.
-- [x] Считать стоимость завершённой задачи, включая cache read/write, reasoning и повторы.
-- [x] Учитывать время, качество, память, CPU/GPU и сетевые вызовы в оценке эффективности AI-систем.
-- [x] Добавить шаблон записи прогона и правила сравнения «до/после».
+- [x] Describe a reproducible baseline and task set format.
+- [x] Count the cost of a completed task, including cache read/write, reasoning and retries.
+- [x] Account for time, quality, memory, CPU/GPU and network calls in AI system efficiency evaluation.
+- [x] Add a run record template and before/after comparison rules.
 
-### 4. Skills и инструкции
+### 4. Skills and instructions
 
-- [x] Определить критерии хорошего skill: узкая задача, явный вход/выход, проверяемые шаги.
-- [x] Добавить первый набор skills для исследования, курации знаний, оценки эффективности и MCP.
-- [x] Описать сравнение общего `AGENTS.md` с подключаемыми по требованию процедурами.
-- [x] Зафиксировать eval повторяемости и полной стоимости skills.
-- [x] Добавить custom skills для bounded code change и security-focused review.
-- [x] Добавить custom skill для legal intake без юридических заключений.
-- [x] Добавить skill agent-learning и процесс самообучения в проекте.
+- [x] Define criteria for a good skill: narrow task, explicit input/output, verifiable steps.
+- [x] Add the first set of skills for research, knowledge curation, efficiency evaluation and MCP.
+- [x] Describe comparing a shared `AGENTS.md` with procedures loaded on demand.
+- [x] Record eval of skill repeatability and full cost.
+- [x] Add custom skills for bounded code change and security-focused review.
+- [x] Add a custom skill for legal intake without legal opinions.
+- [x] Add the agent-learning skill and a self-learning process in the project.
 
-### 5. MCP и интеграции
+### 5. MCP and integrations
 
-- [x] Разделить MCP, CLI и встроенные инструменты; сравнивать полную стоимость владения.
-- [x] Описать права доступа, сетевые границы, обработку секретов и доверие к результатам.
-- [x] Описать добавление интеграций только под конкретный сценарий и измеряемую пользу.
-- [x] Поддерживать реестр интеграций с датой проверки, рисками и способом удаления.
+- [x] Separate MCP, CLI and built-in tools; compare total cost of ownership.
+- [x] Describe access rights, network boundaries, secret handling and trust in results.
+- [x] Describe adding integrations only for a specific scenario and measurable benefit.
+- [x] Maintain an integration registry with verification date, risks and removal method.
 
 ### 6. AI SDLC Control Plane
 
-- [x] Описать этапы, gates и критерии остановки для полного цикла.
-- [x] Закрыть карту слабостей ИИ контролями и evidence.
-- [x] Добавить шаблоны task contract, design, system card, risk register, eval plan, release checklist и decision log.
-- [x] Добавить CLI для создания workspace, status и проверки gates.
-- [x] Добавить skills intake/verify/release и read-only release reviewer.
-- [x] Добавить демонстрационный пример артефактов, pass/waived gates и CI-проверку.
-- [x] Добавить optional learning record и CLI `learn` для самообучения.
-- [x] Добавить autonomy plan, structured autonomy policy и high-risk release approval check.
-- [x] Описать runtime safety для автономных агентов и проверять autonomy policy в CLI.
+- [x] Describe stages, gates and stop criteria for the full cycle.
+- [x] Close the AI weakness map with controls and evidence.
+- [x] Add templates for task contract, design, system card, risk register, eval plan, release checklist and decision log.
+- [x] Add a CLI for creating a workspace, status and gate checks.
+- [x] Add intake/verify/release skills and a read-only release reviewer.
+- [x] Add a demo example of artifacts, pass/waived gates and a CI check.
+- [x] Add an optional learning record and the `learn` CLI command for self-learning.
+- [x] Add an autonomy plan, structured autonomy policy and high-risk release approval check.
+- [x] Describe runtime safety for autonomous agents and verify the autonomy policy in the CLI.
 
 ### 7. Agent tooling patterns
 
-- [x] Добавить subagent workflow с task brief, review package и fix loop.
-- [x] Добавить verification-before-completion и cannot-verify правила.
-- [x] Добавить локальную repo map без LLM и внешнего индекса.
-- [x] Описать MCP tool contract, lifecycle, bounds и evidence.
-- [x] Описать agent gateway: сессии, tenant, capacity, metering и borders.
-- [x] Добавить research pipeline с source status, relevance и citations.
-- [x] Усилить provenance и source coverage в QUALITY.
-- [x] Добавить безопасное сжатие контекста и измерение savings в token plan.
-- [x] Автоматизировать сводный отчёт, weekly CI audit и human review queue.
-- [x] Описать автономных агентов: capability boundaries, budgets, approval points, kill switch и audit.
-- [x] Добавить RED/GREEN методику behavioral eval skills с учетом model allowance и human approval.
+- [x] Add a subagent workflow with task brief, review package and fix loop.
+- [x] Add verification-before-completion and cannot-verify rules.
+- [x] Add a local repo map without LLM or an external index.
+- [x] Describe the MCP tool contract, lifecycle, bounds and evidence.
+- [x] Describe the agent gateway: sessions, tenant, capacity, metering and borders.
+- [x] Add a research pipeline with source status, relevance and citations.
+- [x] Strengthen provenance and source coverage in QUALITY.
+- [x] Add safe context compression and savings measurement in the token plan.
+- [x] Automate the summary report, weekly CI audit and human review queue.
+- [x] Describe autonomous agents: capability boundaries, budgets, approval points, kill switch and audit.
+- [x] Add a RED/GREEN methodology for behavioral eval of skills, accounting for model allowance and human approval.
 
-### 8. Поддержка актуальности
+### 8. Maintaining currency
 
-- [x] Ввести единый формат проверки фактов и дат актуализации.
-- [x] Настроить еженедельную синхронизацию первичных источников в отдельные generated-файлы.
-- [x] Провести review источников и обновить авторские руководства: все 14 текущих sources проверены 02.12.2026; OWASP registry направлен на страницу 2026, version-specific API claims отсутствуют.
-- [x] Удалить остатки неподтверждённых исторических данных из актуальных страниц: аудит 30.11.2026 не нашёл цен, рейтингов и исторических таблиц; даты в README/MCP — даты проверки.
-- [x] Настроить лёгкую проверку Markdown, ссылок и структуры.
-- [x] Запускать документационные проверки и unit tests в CI на push/pull request.
-- [x] Публиковать изменения с кратким обоснованием и результатами измерений: PR template и раздел в QUALITY.
-- [x] Сравнить практики в близких репозиториях и перенести только проверяемые подходы.
+- [x] Introduce a unified format for fact checking and update dates.
+- [x] Set up weekly synchronization of primary sources into separate generated files.
+- [x] Review sources and update authored guides: all 14 current sources verified on 02.12.2026; the OWASP registry points to the 2026 page, no version-specific API claims.
+- [x] Remove remnants of unconfirmed historical data from current pages: the audit of 30.11.2026 found no prices, rankings or historical tables; dates in README/MCP are verification dates.
+- [x] Set up lightweight checking of Markdown, links and structure.
+- [x] Run documentation checks and unit tests in CI on push/pull request.
+- [x] Publish changes with a brief rationale and measurement results: PR template and a section in QUALITY.
+- [x] Compare practices in similar repositories and transfer only verifiable approaches.
 
-### 9. Публикация preview 0.1.0 и релиза 1.0.0
+### 9. Publishing preview 0.1.0 and release 1.0.0
 
-- [x] Зафиксировать позиционирование и статус: preview, без обещания обратной совместимости до `1.0.0`.
-- [x] Упаковать CLI: `pyproject.toml`, entry point `sdlc`, `--version`, `CHANGELOG.md`.
-- [x] Добавить обязательные документы репозитория: лицензия, участие, безопасность, поддержка, governance, шаблоны issue.
-- [x] Проверять установку CLI отдельным CI job.
-- [ ] Опубликовать тег и release после явного разрешения владельца.
-- [ ] Привлечь внешнего reviewer и второго maintainer.
-- [ ] Закрыть legal review или явно ограничить scope материалов.
+- [x] Fix the positioning and status: preview, without a backward compatibility promise until `1.0.0`.
+- [x] Package the CLI: `pyproject.toml`, entry point `sdlc`, `--version`, `CHANGELOG.md`.
+- [x] Add required repository documents: license, contributing, security, support, governance, issue templates.
+- [x] Verify CLI installation in a separate CI job.
+- [ ] Publish the tag and release after explicit owner permission.
+- [ ] Attract an external reviewer and a second maintainer.
+- [ ] Close legal review or explicitly limit the scope of the materials.
 
-### 10. Доказательства и case studies
+### 10. Evidence and case studies
 
-- [x] Воспроизводимый case study покрытия локальных quality gates: метрики, ограничения и сохранённый артефакт.
-- [ ] Измерить эффект AI SDLC gates на реальной задаче: before/after по времени, дефектам и стоимости.
+- [x] Reproducible case study of local quality gate coverage: metrics, limitations and a saved artifact.
+- [ ] Measure the effect of AI SDLC gates on a real task: before/after by time, defects and cost.
 
-### 11. Запускаемые примеры
+### 11. Runnable examples
 
-- [x] Офлайн RAG-пример: hybrid retrieval, rerank, access filtering, graph expansion по явным связям, eval и тесты.
-- [ ] Добавить реальные embeddings/vector DB и entity GraphRAG вместо toy-proxy.
-- [x] Офлайн agent/eval-пример: fake read-only tools, allowlist, отказ, prompt injection и harness с метриками.
-- [x] Добавить harness измерения tokens/time/retries по JSONL-трассам без цен и валют.
+- [x] Offline RAG example: hybrid retrieval, rerank, access filtering, graph expansion over explicit links, eval and tests.
+- [ ] Add real embeddings/vector DB and entity GraphRAG instead of a toy proxy.
+- [x] Offline agent/eval example: fake read-only tools, allowlist, refusal, prompt injection and a harness with metrics.
+- [x] Add a harness for measuring tokens/time/retries from JSONL traces without prices or currencies.
 
-### 12. Тренды и протоколы
+### 12. Trends and protocols
 
-- [x] A2A: обнаружение, задачи, аутентификация, мультиарендность и наблюдаемость.
-- [x] Computer use: петля шага, песочница, injection, eval и стоимость.
-- [x] SLM/on-device: квантование, рантаймы, память, приватность и eval на устройстве.
-- [x] Long context и память: окно, память, сжатие и безопасность.
-- [x] Observability: traces, метрики, приватность телеметрии и SLO.
-- [x] Guardrails и red team: слои защиты, injection и процесс проверки.
-- [x] Spec-driven разработка: спецификация, критерии приёмки и трассировка.
-- [x] AI product UX: доверие, контроль, отказы и метрики взаимодействия.
+- [x] A2A: discovery, tasks, authentication, multi-tenancy and observability.
+- [x] Computer use: step loop, sandbox, injection, eval and cost.
+- [x] SLM/on-device: quantization, runtimes, memory, privacy and on-device eval.
+- [x] Long context and memory: window, memory, compression and security.
+- [x] Observability: traces, metrics, telemetry privacy and SLO.
+- [x] Guardrails and red team: defense layers, injection and the verification process.
+- [x] Spec-driven development: specification, acceptance criteria and traceability.
+- [x] AI product UX: trust, control, refusals and interaction metrics.
 
-## Правило приоритета
+## Priority rule
 
-Сначала воспроизводимость и безопасность, затем качество результата, после — стоимость и скорость. Снижение токенов, приводящее к ошибкам или повторной работе, не считается оптимизацией.
+Reproducibility and security first, then result quality, then cost and speed. Reducing tokens that leads to errors or rework is not considered optimization.

@@ -1,50 +1,50 @@
-# Task contract: Проверка длины входного значения
+# Task contract: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
 - Risk: low
 - Created: 2026-11-30
 
-Синтетический пример: критерии показывают формат, но не подтверждают поведение реального API.
+Synthetic example: the criteria show the format but do not confirm the behavior of a real API.
 
 ## Goal
 
-Не пропускать в API имена пользователя короче 1 и длиннее 80 символов и возвращать понятную ошибку.
+Reject API user names shorter than 1 or longer than 80 characters and return a clear error.
 
 ## Users
 
-Клиенты API и support-команда.
+API clients and the support team.
 
 ## Acceptance criteria
 
-- [ ] Пустая строка и строка только из пробелов отклоняются с 400.
-- [ ] Строка длиной 1 и 80 символов проходит проверку длины.
-- [ ] Строка длиной 81 символ отклоняется с 400.
-- [ ] Ошибка содержит код `invalid_name_length` и не раскрывает внутренние детали.
-- [ ] Существующие тесты проекта проходят.
+- [ ] An empty string and a whitespace-only string are rejected with 400.
+- [ ] Strings of 1 and 80 characters pass the length check.
+- [ ] A string of 81 characters is rejected with 400.
+- [ ] The error contains the code `invalid_name_length` and does not expose internal details.
+- [ ] Existing project tests pass.
 
 ## Non-goals
 
-- Не менять формат хранения имени.
-- Не добавлять ML-проверку качества имени.
-- Не менять политику Unicode за пределами длины.
+- Do not change the stored name format.
+- Do not add an ML check for name quality.
+- Do not change the Unicode policy beyond length.
 
 ## Risks
 
-- Клиентская проверка обходится прямым запросом.
-- Разные определения длины: байты, code units или code points.
-- Новый отказ ломает существующих клиентов.
+- Client-side validation can be bypassed with a direct request.
+- Different definitions of length: bytes, code units, or code points.
+- A new rejection breaks existing clients.
 
 ## Plan
 
-1. Найти текущую валидацию и связанные тесты.
-2. Добавить серверную проверку длины и код ошибки.
-3. Добавить тесты для границ и пробельных строк.
-4. Проверить обратную совместимость и документацию API.
-5. Провести review и release check.
+1. Find the current validation and related tests.
+2. Add server-side length validation and the error code.
+3. Add tests for boundaries and whitespace-only strings.
+4. Check backward compatibility and API documentation.
+5. Run review and release check.
 
 ## Stop conditions
 
-- Если semantics длины не определены, остановиться и согласовать их.
-- Если изменение затрагивает больше одного API, остановиться.
-- Если тесты не воспроизводятся, не закрывать verification.
+- If length semantics are undefined, stop and agree on them.
+- If the change affects more than one API, stop.
+- If the tests cannot be reproduced, do not close verification.

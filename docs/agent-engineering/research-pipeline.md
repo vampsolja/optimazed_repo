@@ -1,83 +1,83 @@
-# Research pipeline: источники, статус и evidence
+# Research pipeline: sources, status, and evidence
 
-Исследовательский агент часто ошибается не в синтезе, а в сборе: путает отсутствие результатов со сбоем источника, теряет дедупликацию, выдумывает URL или делает вывод по одному слабому сигналу. Ниже — минимальный pipeline, который делает Evidence проверяемым.
+A research agent often fails not in synthesis but in collection: it confuses missing results with a source failure, drops deduplication, invents URLs, or draws a conclusion from one weak signal. Below is a minimal pipeline that makes evidence verifiable.
 
 ## 1. Preflight
 
-До запросов зафиксируйте:
+Before querying, record:
 
-- вопрос, границы и период;
-- какие источники обязательны, какие опциональны;
-- доступные credentials и что нельзя логировать;
-- бюджет времени, запросов и стоимости;
-- формат результата и требуемые citations;
-- критерий «достаточно evidence» и что считать отсутствием данных.
+- the question, boundaries, and period;
+- which sources are mandatory and which are optional;
+- available credentials and what must not be logged;
+- the budget for time, queries, and cost;
+- the result format and required citations;
+- the "enough evidence" criterion and what counts as absence of data.
 
-Preflight не должен читать секреты или делать live research. Он проверяет конфигурацию, planned writes и доступные источники. Если нужен credentialed source, получите явное согласие.
+Preflight must not read secrets or perform live research. It checks configuration, planned writes, and available sources. If a credentialed source is needed, obtain explicit consent.
 
-## 2. Источники и fanout
+## 2. Sources and fanout
 
-- Формулируйте несколько подзапросов, а не один общий.
-- Для каждого источника сохраняйте статус из канонического набора [QUALITY](../QUALITY.md#статус-источника): `ok`, `no-results`, `partial`, `rate-limited`, `auth-failed`, `timeout`, `schema-drift`, `unreachable`, `skipped-unconfigured`, `error`.
-- `no-results` — успешный запрос с нулём совпадений. Остальные статусы не доказывают, что данных нет.
-- Ограничивайте fanout и глубину; не запускайте бесконечные retries.
-- Дедуплицируйте по нормализованному URL или стабильному ID, а не по заголовку.
-- Для каждого item сохраняйте источник, дату, автора/организацию и извлечённый фрагмент.
+- Formulate several subqueries rather than one general one.
+- For each source, record a status from the canonical set [QUALITY](../QUALITY.md#source-status): `ok`, `no-results`, `partial`, `rate-limited`, `auth-failed`, `timeout`, `schema-drift`, `unreachable`, `skipped-unconfigured`, `error`.
+- `no-results` is a successful query with zero matches. The other statuses do not prove that data does not exist.
+- Limit fanout and depth; do not start endless retries.
+- Deduplicate by normalized URL or stable ID, not by title.
+- For each item, keep the source, date, author/organization, and extracted excerpt.
 
-## 3. Relevance и grounding
+## 3. Relevance and grounding
 
-- Сначала проверяйте, что item действительно про сущность/тему, а не только содержит совпавшее слово.
-- Для имён, компаний и продуктов используйте entity grounding: профиль, официальный источник, handle.
-- Отделяйте engagement от relevance: популярный пост может быть off-topic.
-- Для recency используйте дату публикации, а не дату индексации.
-- Слабый сигнал не превращайте в вывод; если evidence ниже порога, честно напишите об этом.
-- Не смешивайте первичные источники, пересказы и мнения без маркировки.
+- First check that the item is really about the entity/topic, not merely that it contains a matching word.
+- For names, companies, and products, use entity grounding: profile, official source, handle.
+- Separate engagement from relevance: a popular post may be off-topic.
+- For recency, use the publication date, not the indexing date.
+- Do not turn a weak signal into a conclusion; if the evidence is below the threshold, say so honestly.
+- Do not mix primary sources, retellings, and opinions without labeling.
 
-## 4. Evidence и citations
+## 4. Evidence and citations
 
-- Каждое существенное утверждение должно иметь citation на конкретный item.
-- В авторских Markdown-документах citation — дата проверки и область утверждения; внешние адреса храните вне репозитория.
-- Не реконструируйте URL по догадке; если URL нет, используйте plain label.
-- Для комментария сохраняйте его permalink в machine-readable output; в Markdown ссылайтесь на ID источника.
-- Сохраняйте точную цитату или фрагмент; перевод помечайте как перевод.
-- Не выдавайте summary поисковика за первоисточник.
-- Удаляйте дублирующие списки sources, если они не требуются; не удаляйте обязательные citations.
-- Для JSON/machine-readable вывода отдавайте стабильную schema и не добавляйте prose-обёртку.
+- Every substantive claim must have a citation to a specific item.
+- In authored Markdown documents, a citation is the verification date and the claim's scope; keep external addresses outside the repository.
+- Do not reconstruct a URL by guesswork; if there is no URL, use a plain label.
+- For a comment, keep its permalink in machine-readable output; in Markdown, reference the source ID.
+- Keep the exact quote or excerpt; mark a translation as a translation.
+- Do not present a search engine summary as a primary source.
+- Remove duplicate source lists unless they are required; do not remove mandatory citations.
+- For JSON/machine-readable output, provide a stable schema and do not add a prose wrapper.
 
-## 5. Синтез и неопределённость
+## 5. Synthesis and uncertainty
 
-- Разделяйте факт, наблюдение, оценку и рекомендацию.
-- Если источники противоречат, покажите конфликт и не выбирайте удобную версию.
-- Если evidence недостаточно, дайте короткий честный ответ «данных мало» и перечислите, что проверено.
-- Не называйте источник «тихим», если он `partial` или `error`; укажите реальный статус.
-- Не добавляйте выводы, которые не следуют из собранных items.
-- Сохраняйте ссылку на evidence для последующего review.
+- Separate fact, observation, evaluation, and recommendation.
+- If sources conflict, show the conflict and do not pick the convenient version.
+- If the evidence is insufficient, give a short honest answer, "there is not enough data", and list what was checked.
+- Do not call a source "silent" if it is `partial` or `error`; state the real status.
+- Do not add conclusions that do not follow from the collected items.
+- Keep a reference to the evidence for later review.
 
-## 6. Кэш и follow-up
+## 6. Cache and follow-up
 
-- Кэшируйте результаты с TTL и версией источника; не переиспользуйте устаревший ответ без пометки.
-- Для follow-up используйте существующие findings, если пользователь не просит fresh research.
-- Freshness check должен явно обновлять дату и источник.
-- При изменении источника инвалидируйте связанные выводы, а не только текст.
+- Cache results with a TTL and a source version; do not reuse a stale answer without marking it.
+- For follow-up, use existing findings unless the user asks for fresh research.
+- A freshness check must explicitly update the date and source.
+- When a source changes, invalidate the related conclusions, not just the text.
 
-## 7. Безопасность и privacy
+## 7. Security and privacy
 
-- Не логируйте API keys, cookies и полные приватные страницы.
-- Для browser cookies нужно явное согласие; не читайте их в preflight.
-- Не отправляйте персональные данные и закрытые документы внешнему провайдеру без разрешения.
-- Не публикуйте research artifact, если он может содержать приватные данные.
-- Проверяйте redirects, URL и source reputation; считайте страницы недоверенным вводом.
+- Do not log API keys, cookies, or full private pages.
+- Browser cookies require explicit consent; do not read them in preflight.
+- Do not send personal data or closed documents to an external provider without permission.
+- Do not publish a research artifact if it may contain private data.
+- Check redirects, URLs, and source reputation; treat pages as untrusted input.
 
-## 8. Чеклист
+## 8. Checklist
 
-- [ ] Вопрос, период и критерий достаточности зафиксированы.
-- [ ] Источники и их статусы сохранены.
-- [ ] `no-results` отделён от partial/error.
-- [ ] Дедупликация по стабильному ID/URL.
-- [ ] Entity grounding и recency проверены.
-- [ ] Citations ведут на конкретный item.
-- [ ] Противоречия и неопределённость показаны.
-- [ ] Секреты и приватные данные не попали в вывод.
-- [ ] Follow-up не выдаёт старые данные за свежие.
+- [ ] The question, period, and sufficiency criterion are recorded.
+- [ ] Sources and their statuses are recorded.
+- [ ] `no-results` is separated from partial/error.
+- [ ] Deduplication by stable ID/URL.
+- [ ] Entity grounding and recency are checked.
+- [ ] Citations point to a specific item.
+- [ ] Contradictions and uncertainty are shown.
+- [ ] Secrets and private data did not reach the output.
+- [ ] Follow-up does not present old data as fresh.
 
-Связанные материалы: [fact-verification skill](../../.opencode/skills/fact-verification/SKILL.md), [RAG и retrieval](../ai-engineering/rag-systems.md), [качество материалов](../QUALITY.md), [subagent workflow](subagent-workflow.md).
+Related material: [fact-verification skill](../../.opencode/skills/fact-verification/SKILL.md), [RAG and retrieval](../ai-engineering/rag-systems.md), [content quality](../QUALITY.md), [subagent workflow](subagent-workflow.md).

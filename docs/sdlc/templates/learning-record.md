@@ -7,44 +7,44 @@
 
 ## Trigger
 
-Что запустило обучение: correction, повтор, failure, инцидент или изменение источника.
+What started the learning: a correction, retry, failure, incident or source change.
 
 ## Observation
 
-Что произошло и в каких условиях. Отделите факт от предположения.
+What happened and under what conditions. Separate fact from assumption.
 
 ## Evidence
 
-- Команда, diff, лог, review или измерение:
-- Ссылка на артефакт:
-- Независимые task/run IDs:
+- Command, diff, log, review or measurement:
+- Link to the artifact:
+- Independent task/run IDs:
 
 ## Lesson
 
-Какое правило или паттерн можно обобщить. Если обобщить нельзя, зафиксируйте это.
+Which rule or pattern can be generalized. If it cannot be generalized, record that.
 
 ## Proposed change
 
-- Target: `AGENTS.md`, skill, docs, test/eval, template или decision log.
-- Минимальное изменение:
-- Почему выбран этот уровень:
+- Target: `AGENTS.md`, skill, docs, test/eval, template or decision log.
+- Minimal change:
+- Why this level was chosen:
 
 ## Scope and expiry
 
-- Где применяется:
-- Где не применяется:
-- Когда пересмотреть или удалить:
-- Target version/commit/fingerprint, если применимо:
+- Where it applies:
+- Where it does not apply:
+- When to review or remove:
+- Target version/commit/fingerprint, if applicable:
 
 ## Verification
 
-- Как проверить эффект:
-- Какие задачи сравнить:
-- Что считать regression:
+- How to verify the effect:
+- Which tasks to compare:
+- What counts as a regression:
 
 ## Decision
 
-- Статус: proposed | accepted | rejected | retired.
-- Владелец решения:
-- Причина:
-- Дата пересмотра:
+- Status: proposed | accepted | rejected | retired.
+- Decision owner:
+- Reason:
+- Review date:

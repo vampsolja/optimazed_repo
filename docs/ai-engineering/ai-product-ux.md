@@ -1,157 +1,157 @@
 # AI product UX
 
-**Срез:** 11.12.2026. Материал описывает принципы проектирования взаимодействия; формулировки guidelines и примеры паттернов сверяйте в первоисточнике `microsoft-hax`.
+**Snapshot:** 11.12.2026. The material describes interaction design principles; verify the wording of the guidelines and pattern examples in the `microsoft-hax` primary source.
 
-AI product UX — это не оформление ответа модели, а способ сделать поведение системы понятным и управляемым. Пользователь должен понимать, что система умеет, где она ошибается, как исправить результат и что произойдёт дальше. Ошибка UX здесь равна ошибке продукта: неверная уверенность, скрытое действие или отсутствие отмены превращают техническую неточность в ущерб.
+AI product UX is not the styling of a model's response but a way to make system behavior understandable and controllable. The user must understand what the system can do, where it makes mistakes, how to correct the result and what will happen next. A UX error here equals a product error: false confidence, a hidden action or the absence of undo turn a technical inaccuracy into harm.
 
-## Доверие должно быть калиброванным
+## Trust must be calibrated
 
-Доверие калибровано, когда совпадает с реальной надёжностью:
+Trust is calibrated when it matches actual reliability:
 
-- система не выглядит увереннее, чем есть;
-- пользователь видит границы применимости;
-- ошибка обнаруживается до необратимого действия;
-- успех не создаёт ложного ожидания для сложных случаев.
+- the system does not look more confident than it is;
+- the user sees the limits of applicability;
+- an error is detected before an irreversible action;
+- success does not create a false expectation for difficult cases.
 
-Чрезмерное доверие опаснее явного отказа: пользователь перестаёт проверять. Недостаточное доверие убивает продукт, даже если модель работает хорошо. Задача UX — дать честные сигналы, а не максимизировать ощущение интеллекта.
+Over-trust is more dangerous than an explicit refusal: the user stops checking. Under-trust kills the product even if the model works well. The UX task is to give honest signals, not to maximize the feeling of intelligence.
 
-## Раскрытие возможностей
+## Capability disclosure
 
-- Что система делает и для кого.
-- На каких данных училась и какие данные использует сейчас, если это важно.
-- Какие ограничения существенны для задачи.
-- Где заканчивается автоматизация и начинается человек.
-- Сколько времени и какие действия потребуются.
-- Что происходит с введёнными данными.
+- What the system does and for whom.
+- What data it was trained on and what data it uses now, if this matters.
+- Which limitations are significant for the task.
+- Where automation ends and a human begins.
+- How much time and what actions will be required.
+- What happens to the data entered.
 
-Раскрытие должно быть в момент решения, а не только в документации. Пользователь не обязан читать политику, чтобы понять, можно ли доверять ответу о лекарстве или платеже.
+Disclosure must happen at the moment of decision, not only in the documentation. The user is not obliged to read a policy to understand whether a response about a medicine or a payment can be trusted.
 
-## Уверенность и неопределённость
+## Confidence and uncertainty
 
-- Не показывайте ложную точность: «97,3%» без калибровки вводит в заблуждение.
-- Отделяйте факт, вывод и предположение.
-- Показывайте источник или основание, когда это возможно.
-- Для неизвестного используйте явное «недостаточно данных».
-- Не превращайте вероятность в рекомендацию без порога и объяснения.
-- Учитывайте, что пользователи по-разному читают проценты и формулировки.
+- Do not show false precision: "97.3%" without calibration is misleading.
+- Separate fact, inference and assumption.
+- Show the source or basis when possible.
+- For the unknown, use an explicit "not enough data".
+- Do not turn a probability into a recommendation without a threshold and explanation.
+- Bear in mind that users read percentages and wording differently.
 
-Уверенный тон модели не является сигналом качества. UX должен опираться на измеренную надёжность, а не на стиль ответа.
+The model's confident tone is not a signal of quality. UX must rely on measured reliability, not on the style of the response.
 
-## Контроль и исправление
+## Control and correction
 
-- **Вызов.** Пользователь понимает, когда запускается AI и сколько это стоит по времени.
-- **Отмена.** Долгую операцию можно остановить.
-- **Исправление.** Результат можно поправить без повторного ввода всего.
-- **Отмена действия.** Необратимое действие требует подтверждения и, где возможно, отката.
-- **Гранулярность.** Пользователь может принять часть результата и отклонить остальное.
-- **Глобальные настройки.** Автоматизацию, память и передачу данных можно выключить.
+- **Invocation.** The user understands when AI starts and how much time it takes.
+- **Cancellation.** A long operation can be stopped.
+- **Correction.** The result can be fixed without re-entering everything.
+- **Undoing an action.** An irreversible action requires confirmation and, where possible, rollback.
+- **Granularity.** The user can accept part of the result and reject the rest.
+- **Global settings.** Automation, memory and data transfer can be turned off.
 
-Чем выше автономность, тем важнее пауза перед действием и понятное объяснение последствий.
+The higher the autonomy, the more important the pause before an action and a clear explanation of the consequences.
 
-## Обратная связь
+## Feedback
 
-- Собирайте сигнал в контексте задачи, а не только общую оценку.
-- Различайте «неверно», «неполно», «не по задаче» и «небезопасно».
-- Не заставляйте пользователя писать длинный отзыв ради исправления.
-- Показывайте, что произошло с обратной связью.
-- Не используйте отзывы как метки без проверки и согласия.
-- Учитывайте, что недовольные пользователи пишут чаще довольных.
+- Collect the signal in the context of the task, not only a general rating.
+- Distinguish "wrong", "incomplete", "off-task" and "unsafe".
+- Do not make the user write a long review just to get a correction.
+- Show what happened to the feedback.
+- Do not use feedback as labels without verification and consent.
+- Bear in mind that dissatisfied users write more often than satisfied ones.
 
-## Состояния и отказы
+## States and failures
 
-Продумайте заранее:
+Think through in advance:
 
-- пустой результат и отсутствие совпадений;
-- частичный ответ и обрыв стрима;
-- таймаут и повтор;
-- отказ модели и отказ политики;
-- недоступность инструмента или источника;
-- превышение лимита или бюджета;
-- переход на другую модель или ручной режим.
+- an empty result and no matches;
+- a partial answer and a broken stream;
+- a timeout and retry;
+- a model refusal and a policy refusal;
+- unavailability of a tool or source;
+- exceeding a limit or budget;
+- switching to another model or manual mode.
 
-Молчаливый fallback на другой провайдер с иными условиями обработки данных недопустим. Пользователь должен знать, что изменилось, или получить безопасный отказ.
+A silent fallback to another provider with different data-processing terms is unacceptable. The user must know what changed or receive a safe refusal.
 
-## Задержка и прогресс
+## Latency and progress
 
-- Показывайте, что система работает, а не только спиннер.
-- Для длинных задач давайте этапы и промежуточный результат.
-- Не начинайте стриминг, если ответ нельзя отменить.
-- Объясняйте, почему операция долгая, если это влияет на решение.
-- Не скрывайте повторные попытки и их причину.
-- Для пакетных операций показывайте прогресс и возможность остановки.
+- Show that the system is working, not just a spinner.
+- For long tasks, give stages and an intermediate result.
+- Do not start streaming if the response cannot be cancelled.
+- Explain why an operation is long if it affects the decision.
+- Do not hide retries and their reason.
+- For batch operations, show progress and the ability to stop.
 
-Ожидание без обратной связи воспринимается как зависание. Ложный прогресс хуже честного ожидания.
+Waiting without feedback is perceived as a hang. False progress is worse than honest waiting.
 
-## Человеческий контроль
+## Human control
 
-Для действий с последствиями:
+For actions with consequences:
 
-- покажите, что именно будет сделано, до выполнения;
-- дайте diff или предпросмотр;
-- запросите подтверждение на необратимые шаги;
-- объясните, кто несёт ответственность;
-- предусмотрите эскалацию к человеку;
-- не прячьте управление в глубине настроек.
+- show exactly what will be done before execution;
+- provide a diff or preview;
+- request confirmation for irreversible steps;
+- explain who is responsible;
+- provide for escalation to a human;
+- do not hide controls deep in settings.
 
-Подтверждение должно быть осмысленным: «Вы уверены?» без описания последствий не помогает.
+Confirmation must be meaningful: "Are you sure?" without describing the consequences does not help.
 
-## Доступность и язык
+## Accessibility and language
 
-- Не полагайтесь только на цвет и иконку.
-- Обеспечьте работу с клавиатурой и экранным диктором.
-- Избегайте жаргона и ложной персонализации.
-- Учитывайте разные языки и культурные нормы.
-- Давайте альтернативу текстовому вводу, если задача этого требует.
-- Проверяйте, что отказ и ошибка понятны без технического контекста.
+- Do not rely on color and icon alone.
+- Ensure keyboard and screen-reader support.
+- Avoid jargon and false personalization.
+- Account for different languages and cultural norms.
+- Provide an alternative to text input if the task requires it.
+- Verify that a refusal and an error are understandable without technical context.
 
-## Метрики UX
+## UX metrics
 
-- Доля задач, завершённых без вмешательства человека.
-- Доля исправлений и повторных попыток.
-- Время до обнаружения и исправления ошибки.
-- Частота отмены и отказа от результата.
-- Доля обращений в поддержку и жалоб на поведение.
-- Калибровка доверия: совпадает ли оценка пользователя с фактической надёжностью.
-- Доступность ключевых сценариев для разных групп.
+- Share of tasks completed without human intervention.
+- Share of corrections and retries.
+- Time to detect and correct an error.
+- Frequency of cancellation and rejection of the result.
+- Share of support requests and complaints about behavior.
+- Trust calibration: whether the user's assessment matches actual reliability.
+- Accessibility of key scenarios for different groups.
 
-Высокая вовлечённость не равна пользе. Если пользователь вынужден перепроверять каждый ответ, продукт не решает задачу.
+High engagement is not the same as benefit. If the user is forced to re-check every answer, the product does not solve the task.
 
-## Антипаттерны
+## Antipatterns
 
-- Антропоморфизм, скрывающий ограничения.
-- Уверенный ответ без источника и возможности проверить.
-- Скрытая автоматизация и действия без подтверждения.
-- Тёмные паттерны: сложно отключить, легко согласиться.
-- Бесконечный стриминг без отмены.
-- Одна кнопка «нравится» вместо понятной обратной связи.
-- Молчаливая смена модели или политики данных.
-- Требование оценить ответ до того, как его можно проверить.
+- Anthropomorphism that hides limitations.
+- A confident answer without a source and the ability to verify.
+- Hidden automation and actions without confirmation.
+- Dark patterns: hard to turn off, easy to agree.
+- Endless streaming without cancellation.
+- A single "like" button instead of clear feedback.
+- A silent change of model or data policy.
+- Requiring a rating before the answer can be checked.
 
-## Чек-лист
+## Checklist
 
-1. Пользователь понимает возможности и ограничения до начала работы.
-2. Неопределённость показана честно и без ложной точности.
-3. Есть отмена, исправление и, где возможно, откат.
-4. Необратимые действия требуют понятного подтверждения.
-5. Состояния ошибки, пустоты и таймаута спроектированы.
-6. Fallback явный и не меняет условия обработки данных молча.
-7. Обратная связь гранулярная и связана с исправлением.
-8. Интерфейс доступен с клавиатуры и экранного диктора.
-9. Метрики UX включают исправления и восстановление, а не только успех.
-10. Поведение и ограничения пересматриваются после инцидентов.
+1. The user understands the capabilities and limitations before starting work.
+2. Uncertainty is shown honestly and without false precision.
+3. There is cancellation, correction and, where possible, rollback.
+4. Irreversible actions require clear confirmation.
+5. Error, empty and timeout states are designed.
+6. Fallback is explicit and does not silently change data-processing terms.
+7. Feedback is granular and tied to correction.
+8. The interface is accessible from a keyboard and a screen reader.
+9. UX metrics include corrections and recovery, not only success.
+10. Behavior and limitations are revisited after incidents.
 
-## Ограничения
+## Limitations
 
-- Материал не заменяет usability-тестирование с реальными пользователями.
-- Культурные и юридические нормы различаются; глобальные guidelines требуют адаптации.
-- Влияние конкретных паттернов на доверие зависит от домена и аудитории.
-- Нет собственных измерений калибровки доверия и UX-метрик продукта.
+- The material does not replace usability testing with real users.
+- Cultural and legal norms differ; global guidelines require adaptation.
+- The impact of specific patterns on trust depends on the domain and audience.
+- There are no in-house measurements of trust calibration and the product's UX metrics.
 
-## Материалы для проверки
+## Materials to verify
 
-- Guidelines for human-AI interaction и паттерны проектирования — источник `microsoft-hax`.
-- Риск-менеджмент и человеческий надзор — источник `nist-ai-rmf`.
-- [Human oversight](../ai-engineering/human-oversight.md) — уровни автономии, review UX и automation bias.
-- [Постановка задачи и выбор модели](../ai-engineering/problem-framing-and-model-choice.md) — ценность, baseline и цена ошибки.
-- [Guardrails и red team](../ai-engineering/guardrails-and-red-team.md) — защита от нежелательного поведения.
-- [Наблюдаемость](../ai-engineering/observability.md) — метрики качества и инцидентов.
+- Guidelines for human-AI interaction and design patterns — `microsoft-hax` source.
+- Risk management and human oversight — `nist-ai-rmf` source.
+- [Human oversight](../ai-engineering/human-oversight.md) — autonomy levels, review UX and automation bias.
+- [Problem framing and model choice](../ai-engineering/problem-framing-and-model-choice.md) — value, baseline and cost of error.
+- [Guardrails and red team](../ai-engineering/guardrails-and-red-team.md) — protection against undesirable behavior.
+- [Observability](../ai-engineering/observability.md) — quality and incident metrics.

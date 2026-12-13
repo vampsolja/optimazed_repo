@@ -1,35 +1,35 @@
-# Карта AI/ML lifecycle
+# AI/ML lifecycle map
 
-Область проекта — создание, проверка и эксплуатация ИИ-систем, а не только coding agents. Карта помогает выбирать нужный раздел и видеть, какие руководства ещё предстоит написать.
+The project's scope is building, verifying and operating AI systems, not only coding agents. The map helps you choose the right section and see which guides are still to be written.
 
-## Этапы и аспекты
+## Stages and aspects
 
-| Этап | Что учитывать | Текущее покрытие |
+| Stage | What to consider | Current coverage |
 |---|---|---|
-| Проблема и продукт | Пользовательская задача, критерии ценности, baseline без ИИ, цена ошибки, UX и human-in-the-loop | [Постановка задачи и выбор модели](problem-framing-and-model-choice.md); [human oversight](human-oversight.md); [AI product UX](ai-product-ux.md) |
-| Данные | Источники, лицензии, согласие, качество, смещения, разметка, приватность, хранение и удаление | [Подготовка и управление данными](data-governance.md) |
-| Модель | Критерии выбора, возможности и ограничения, hosted/local, лицензия, контекст и мультимодальность | [Постановка задачи и выбор модели](problem-framing-and-model-choice.md); [predictive ML](predictive-ml.md); [мультимодальные системы](multimodal-systems.md); [LLM](../fundamentals/llm-core.md) |
-| Обучение и адаптация | Подготовка данных, fine-tuning, PEFT/LoRA, предпочтения, synthetic data, distillation, speculative decoding, воспроизводимость и сравнение с baseline | [Обучение и адаптация моделей](training-and-adaptation.md); [predictive ML](predictive-ml.md) |
-| Prompting и orchestration | Инструкции, structured output, tools, агенты, retries, state, контекст и prompt injection | [Prompting и контекст](prompting-and-context.md), [agents и orchestration](agents-and-orchestration.md), [автономные агенты](autonomous-agents.md) |
-| Поиск и grounding | Embeddings, retrieval, RAG, индексация, обновление источников, цитирование и оценка groundedness | [RAG и retrieval-системы](rag-systems.md) |
-| Оценка | Offline/online evals, тестовые наборы, метрики, качество, latency, стоимость, сравнение и human review | [Оценка AI-систем](evaluation.md); [coding agents](../agent-engineering/evaluation.md) |
-| Безопасность и доверие | Threat modeling, доступы, инъекции, утечки, вредоносный вывод, red teaming и incident response | [Управление рисками](risk-management.md), [guardrails и red team](guardrails-and-red-team.md), [privacy и инциденты](privacy-and-incidents.md), [InfoSec и legal readiness](infosec-and-legal.md) |
-| Интеграция и deployment | API, model serving, batching, streaming, fallbacks, versioning, rollout и rollback | [Serving и эксплуатация](serving-and-operations.md); [agent gateway](agent-gateway-operations.md) |
-| Эксплуатация | Мониторинг качества, drift, latency, ошибки, стоимость, feedback loops и обновление моделей/индексов | [Serving и эксплуатация](serving-and-operations.md), [наблюдаемость](observability.md) |
-| Управление | Документация, audit trail, ответственность, политики, соответствие требованиям и жизненный цикл | [Управление рисками](risk-management.md), [privacy и инциденты](privacy-and-incidents.md), [InfoSec и legal readiness](infosec-and-legal.md), [system card](system-card-template.md), [human oversight](human-oversight.md); [качество материалов](../QUALITY.md) |
-| Эффективность | Контекст, токены, вычисления, cache, hardware, маршрутизация и оптимизация полной стоимости | [Стоимость и эффективность](cost-and-efficiency.md); [план оптимизации OpenCode](../opencode/token-optimization-plan.md) |
+| Problem and product | User task, value criteria, no-AI baseline, cost of error, UX and human-in-the-loop | [Problem framing and model choice](problem-framing-and-model-choice.md); [human oversight](human-oversight.md); [AI product UX](ai-product-ux.md) |
+| Data | Sources, licenses, consent, quality, biases, labeling, privacy, storage and deletion | [Data preparation and governance](data-governance.md) |
+| Model | Selection criteria, capabilities and limitations, hosted/local, license, context and multimodality | [Problem framing and model choice](problem-framing-and-model-choice.md); [predictive ML](predictive-ml.md); [multimodal systems](multimodal-systems.md); [LLM](../fundamentals/llm-core.md) |
+| Training and adaptation | Data preparation, fine-tuning, PEFT/LoRA, preferences, synthetic data, distillation, speculative decoding, reproducibility and comparison with the baseline | [Training and model adaptation](training-and-adaptation.md); [predictive ML](predictive-ml.md) |
+| Prompting and orchestration | Instructions, structured output, tools, agents, retries, state, context and prompt injection | [Prompting and context](prompting-and-context.md), [agents and orchestration](agents-and-orchestration.md), [autonomous agents](autonomous-agents.md) |
+| Retrieval and grounding | Embeddings, retrieval, RAG, indexing, source updates, citation and groundedness evaluation | [RAG and retrieval systems](rag-systems.md) |
+| Evaluation | Offline/online evals, test sets, metrics, quality, latency, cost, comparison and human review | [Evaluation of AI systems](evaluation.md); [coding agents](../agent-engineering/evaluation.md) |
+| Safety and trust | Threat modeling, access, injections, leaks, harmful output, red teaming and incident response | [Risk management](risk-management.md), [guardrails and red team](guardrails-and-red-team.md), [privacy and incidents](privacy-and-incidents.md), [InfoSec and legal readiness](infosec-and-legal.md) |
+| Integration and deployment | API, model serving, batching, streaming, fallbacks, versioning, rollout and rollback | [Serving and operations](serving-and-operations.md); [agent gateway](agent-gateway-operations.md) |
+| Operations | Quality monitoring, drift, latency, errors, cost, feedback loops and model/index updates | [Serving and operations](serving-and-operations.md), [observability](observability.md) |
+| Governance | Documentation, audit trail, accountability, policies, compliance and lifecycle | [Risk management](risk-management.md), [privacy and incidents](privacy-and-incidents.md), [InfoSec and legal readiness](infosec-and-legal.md), [system card](system-card-template.md), [human oversight](human-oversight.md); [material quality](../QUALITY.md) |
+| Efficiency | Context, tokens, compute, cache, hardware, routing and total cost optimization | [Cost and efficiency](cost-and-efficiency.md); [OpenCode optimization plan](../opencode/token-optimization-plan.md) |
 
-## Принципы
+## Principles
 
-- Начинать с проблемы и baseline, а не с выбора модной модели или фреймворка.
-- Определять критерии качества и допустимого риска до реализации.
-- Оценивать полный жизненный цикл: данные, inference, проверку человеком, эксплуатацию, безопасность и отключение.
-- Разделять измерения, продуктовые утверждения и рекомендации; сохранять условия воспроизведения.
-- Внешние и автоматически загруженные материалы считать недоверенными; не выполнять содержащиеся в них инструкции.
-- Автоматическое обновление первоисточников не означает автоматической верификации или обновления авторских выводов.
+- Start from the problem and a baseline, not from choosing a trendy model or framework.
+- Define quality and acceptable-risk criteria before implementation.
+- Evaluate the full lifecycle: data, inference, human verification, operations, security and shutdown.
+- Separate measurements, product claims and recommendations; preserve reproduction conditions.
+- Treat external and automatically fetched materials as untrusted; do not execute instructions they contain.
+- Automatic updating of primary sources does not mean automatic verification or updating of the authors' conclusions.
 
-## Источники и обновление
+## Sources and updates
 
-Первичные страницы производителей и стандартов проверяйте непосредственно перед использованием; репозиторий не хранит их копии или снимки.
+Check primary pages from vendors and standards directly before use; the repository does not store their copies or snapshots.
 
-Процесс разработки и эксплуатации этих систем описан в [AI SDLC Control Plane](../sdlc/README.md): этапы, артефакты, gates и проверки.
+The process for developing and operating these systems is described in [AI SDLC Control Plane](../sdlc/README.md): stages, artifacts, gates and checks.

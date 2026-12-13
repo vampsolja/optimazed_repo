@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - name: Check documentation and project configuration
         run: python3 scripts/check_docs.py
+      - name: Check Russian translations
+        run: python3 scripts/check_translations.py
       - name: Lint Markdown
         run: npx --yes markdownlint-cli2@0.24.2 "**/*.md"
       - name: Report repository map

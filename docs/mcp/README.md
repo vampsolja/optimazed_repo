@@ -1,49 +1,49 @@
-# MCP: выбор и подключение
+# MCP: choosing and connecting
 
-Model Context Protocol (MCP) позволяет агенту обращаться к внешним инструментам и данным. Подключение расширяет возможности, но добавляет доверенные компоненты, накладные расходы и потенциальные границы утечки данных. Как проектировать сами tools, описано в [MCP tool design](tool-design.md).
+The Model Context Protocol (MCP) lets an agent access external tools and data. Connecting one expands capabilities but adds trusted components, overhead and potential data leakage boundaries. How to design the tools themselves is described in [MCP tool design](tool-design.md).
 
-## Принцип выбора
+## Selection principle
 
-Подключайте MCP под конкретный workflow, не «на будущее». До подключения ответьте:
+Connect MCP for a specific workflow, not "for the future". Before connecting, answer:
 
-1. Какую задачу он решает, и достаточно ли встроенного инструмента или CLI?
-2. Какие инструменты он предоставляет и какие операции может выполнять?
-3. Куда уходят запросы и результаты? Какие данные сохраняются?
-4. Как устроены аутентификация, область доступа, обновление и отключение?
-5. Какова измеренная польза относительно дополнительного контекста, задержки и риска?
+1. What task does it solve, and is a built-in tool or CLI sufficient?
+2. What tools does it provide and what operations can it perform?
+3. Where do requests and results go? What data is stored?
+4. How are authentication, access scope, updates and disconnection arranged?
+5. What is the measured benefit relative to the added context, latency and risk?
 
-Предпочитайте минимальные права и проектную конфигурацию. Секреты передавайте через окружение или поддерживаемый механизм OAuth, но никогда не коммитьте в JSONC. Не подключайте MCP к приватному коду без проверки политики провайдера и разрешения владельца данных.
+Prefer least privilege and project configuration. Pass secrets through the environment or a supported OAuth mechanism, but never commit them to JSONC. Do not connect MCP to private code without verifying the provider policy and having the data owner's permission.
 
-### Встроенный tool, CLI или MCP
+### Built-in tool, CLI or MCP
 
-| Вариант | Предпочитайте, когда | Учитывайте |
+| Option | Prefer when | Consider |
 |---|---|---|
-| Встроенный tool | Клиент уже безопасно покрывает нужную операцию | Доступные возможности, права, формат результатов и постоянный schema overhead |
-| CLI | Нужна локальная, scriptable и повторяемая команда | Проверка бинаря/версии, shell injection, наследование прав процесса, вывод и побочные эффекты |
-| MCP | Нужен повторно используемый протоколируемый интеграционный слой между агентом и сервером | Доверие к серверу, передача данных, scopes, схема всех tools, дополнительные ошибки и round trips |
+| Built-in tool | The client already safely covers the needed operation | Available capabilities, permissions, result format and constant schema overhead |
+| CLI | You need a local, scriptable and repeatable command | Binary/version verification, shell injection, process permission inheritance, output and side effects |
+| MCP | You need a reusable, protocolized integration layer between agent and server | Trust in the server, data transfer, scopes, the schema of all tools, additional errors and round trips |
 
-Выбирайте по полной цене законченной задачи, а не по числу вызовов или популярности технологии. Сравните один workflow, одинаковые права, network access, результаты и проверки. MCP не нужен только потому, что он доступен; CLI не становится безопасным от того, что запускается локально.
+Choose by the full cost of a completed task, not by the number of calls or the popularity of the technology. Compare one workflow, equal permissions, network access, results and checks. MCP is not needed just because it is available; a CLI does not become safe just because it runs locally.
 
-## Конфигурация этого проекта
+## Configuration of this project
 
-`.opencode/opencode.jsonc` включает remote Context7 для актуальной документации и локальные Graphify/Headroom tools под отдельные workflow. Headroom работает MCP-only: proxy и provider routing не меняются, telemetry отключена. Browser MCP оставлен отключённым (`disabled: true`): ранее browser extension был удалён, а browser tooling не нужен обычному repo workflow. В конфигурации проекта секретов нет.
+`.opencode/opencode.jsonc` enables remote Context7 for current documentation and local Graphify/Headroom tools for specific workflows. Headroom works MCP-only: proxy and provider routing do not change, and telemetry is disabled. Browser MCP is left disabled (`disabled: true`): the browser extension was previously removed, and browser tooling is not needed for a normal repo workflow. There are no secrets in the project configuration.
 
-Live reload применяет `disabled` к новым подключениям, но уже открытое соединение может остаться в статусе `connected`. После изменения флага проверьте `opencode mcp list`; если сервер всё ещё connected, временно удалите его блок и верните обратно — это принудительно закрывает соединение.
+Live reload applies `disabled` to new connections, but an already open connection may remain in the `connected` status. After changing the flag, check `opencode mcp list`; if the server is still connected, temporarily remove its block and add it back — this forcibly closes the connection.
 
-Настроенные project-scoped серверы не заменяют пользовательские/global MCP. В текущем окружении дополнительно обнаружены `browse` и `serena`, но их команды не найдены; они не подключаются этим проектом. Не устанавливайте их автоматически: Browser integration остаётся отключённой по решению пользователя, а Serena не требуется текущему workflow.
+Configured project-scoped servers do not replace user/global MCP. In the current environment, `browse` and `serena` are also discovered, but their commands were not found; they are not connected by this project. Do not install them automatically: Browser integration stays disabled by the user's decision, and the current workflow does not require Serena.
 
-### Локальные инструменты разработки
+### Local development tools
 
-| Сервер | Назначение | Data/egress policy | Отключение |
+| Server | Purpose | Data/egress policy | Disconnection |
 |---|---|---|---|
-| Graphify | Поиск путей, соседей и связанных компонентов в локальном AST-графе; версия `0.9.127` закреплена в команде | `GRAPHIFY_BACKEND=none`; граф строится локально `--code-only`; `graphify-out/` игнорируется Git | Удалить блок `graphify` из project config; удалить локальный `graphify-out/`, если он больше не нужен |
-| Headroom | On-demand сжатие больших tool outputs и retrieval оригинала; версия `0.45.0` закреплена | MCP-only без proxy/provider rerouting; `HEADROOM_OFFLINE=1`, beacon/telemetry отключены, CCR store in-memory | Удалить блок `headroom`; убрать соответствующие skills |
+| Graphify | Find paths, neighbors and related components in a local AST graph; version `0.9.127` is pinned in the command | `GRAPHIFY_BACKEND=none`; the graph is built locally with `--code-only`; `graphify-out/` is ignored by Git | Remove the `graphify` block from the project config; delete the local `graphify-out/` if it is no longer needed |
+| Headroom | On-demand compression of large tool outputs and retrieval of the original; version `0.45.0` is pinned | MCP-only without proxy/provider rerouting; `HEADROOM_OFFLINE=1`, beacon/telemetry disabled, CCR store in-memory | Remove the `headroom` block; remove the corresponding skills |
 
-Оба сервера запускаются через `uvx --offline`; установка CLI предварительно выполняется один раз. Graphify code-only не вызывает модель. Headroom — ручной MCP tool: он не сжимает весь поток автоматически и не гарантирует снижение оплачиваемых токенов. Схемы tools добавляют контекст; вызывайте их только в подходящей задаче.
+Both servers run via `uvx --offline`; the CLI is installed once beforehand. Graphify code-only does not call a model. Headroom is a manual MCP tool: it does not automatically compress the whole stream and does not guarantee a reduction in paid tokens. Tool schemas add context; call them only in a suitable task.
 
-#### Подготовка нового окружения
+#### Preparing a new environment
 
-Для нового checkout установите `uv` и закреплённые версии CLI до запуска OpenCode:
+For a new checkout, install `uv` and the pinned CLI versions before starting OpenCode:
 
 ```bash
 brew install uv
@@ -51,55 +51,55 @@ uv tool install --python 3.13 'graphifyy[mcp]==0.9.127'
 uv tool install --python 3.13 'headroom-ai[mcp,code]==0.45.0'
 ```
 
-Проектный MCP config использует `uvx --offline`: при отсутствии пакетов в локальном cache он завершится с ошибкой, а не будет скачивать пакеты автоматически. После установки проверьте `opencode mcp list`; `graphify` и `headroom` должны быть connected. Версии закреплены в `.opencode/opencode.jsonc`, обновление делайте отдельно после review.
+The project MCP config uses `uvx --offline`: if packages are missing from the local cache, it will fail instead of downloading packages automatically. After installation, check `opencode mcp list`; `graphify` and `headroom` must be connected. Versions are pinned in `.opencode/opencode.jsonc`; update them separately after review.
 
-Graphify граф собирайте только когда нужен cross-file navigation:
+Build the Graphify graph only when cross-file navigation is needed:
 
 ```bash
 GRAPHIFY_BACKEND=none uvx --offline --python 3.13 --from 'graphifyy[mcp]==0.9.127' graphify extract . --code-only
 ```
 
-Это использует локальный AST pass без LLM и внешней индексации. `graphify-out/` игнорируется Git. После существенных изменений структуры граф нужно пересобрать.
+This uses a local AST pass without an LLM or external indexing. `graphify-out/` is ignored by Git. After significant structural changes, the graph must be rebuilt.
 
-Старый Browser MCP остаётся отключён: для этого проекта нет обоснованного browser workflow, а Browser tool/extension ранее был удалён по решению пользователя. Не включайте его автоматически.
+The old Browser MCP remains disabled: this project has no justified browser workflow, and the Browser tool/extension was previously removed by the user's decision. Do not enable it automatically.
 
-### Реестр проектных интеграций
+### Registry of project integrations
 
-| Сервер | Состояние и назначение | Основной риск/затраты | Отключение | Проверено |
+| Server | State and purpose | Main risk/cost | Disconnection | Verified |
 |---|---|---|---|---|
-| Context7 | Включён; получение актуальной документации по запросу | Внешняя передача запроса, недоверенный ответ, schemas и сетевые round trips | Удалить блок сервера `context7` из конфигурации | 26.11.2026; проверен project config, не доступность сервиса |
-| Browser MCP | Сконфигурирован, по умолчанию отключён; только задачи, которым нужен браузер | Доступ к открытому браузеру, prompt injection со страниц, локальный `npx` bridge и overhead tools | Оставить `disabled: true` или удалить блок; отдельно отключить/отозвать pairing | 26.11.2026; проверен project config, pairing не проверялся |
-| Graphify | Включён; pinned `graphifyy[mcp]` для локального AST graph | Кодовые имена и пути остаются локально; graph может устаревать после source edits | Удалить блок `graphify`; отключить skill; удалить игнорируемый `graphify-out/` вручную | 07.12.2026; code-only build проверен локально |
-| Headroom | Включён; pinned `headroom-ai[mcp,code]` для ручного сжатия и retrieval | Tool outputs передаются локальному MCP; оригиналы хранятся in-memory; proxy недоступен и не нужен для local compression | Удалить блок `headroom`; отключить skill | 07.12.2026; synthetic compression + retrieval проверены; общая экономия не измерена |
+| Context7 | Enabled; retrieval of current documentation on request | External request transfer, untrusted response, schemas and network round trips | Remove the `context7` server block from the configuration | 26.11.2026; project config verified, service availability not verified |
+| Browser MCP | Configured, disabled by default; only tasks that need a browser | Access to the open browser, prompt injection from pages, local `npx` bridge and tool overhead | Keep `disabled: true` or remove the block; separately disable/revoke pairing | 26.11.2026; project config verified, pairing not verified |
+| Graphify | Enabled; pinned `graphifyy[mcp]` for a local AST graph | Code names and paths stay local; the graph may become stale after source edits | Remove the `graphify` block; disable the skill; manually delete the ignored `graphify-out/` | 07.12.2026; code-only build verified locally |
+| Headroom | Enabled; pinned `headroom-ai[mcp,code]` for manual compression and retrieval | Tool outputs are passed to the local MCP; originals are stored in-memory; proxy is unavailable and not needed for local compression | Remove the `headroom` block; disable the skill | 07.12.2026; synthetic compression + retrieval verified; overall savings not measured |
 
-## Пилот интеграции
+## Integration pilot
 
-Для каждого нового сервера:
+For each new server:
 
-1. Зафиксировать задачу и критерии успеха.
-2. Проверить издателя, исходный код, лицензию, поддержку, transport, разрешения и зависимости.
-3. Сначала измерить задачи без MCP; затем включить только этот сервер и повторить те же задачи.
-4. Сравнить качество, полную стоимость, задержку, объём вывода, повторы и операционные риски.
-5. Описать версию, необходимые переменные окружения (только имена), scope доступа и процедуру отключения.
-6. Оставить подключение только при воспроизводимой пользе без ухудшения безопасности или качества.
+1. Record the task and success criteria.
+2. Check the publisher, source code, license, support, transport, permissions and dependencies.
+3. First measure the tasks without MCP; then enable only this server and repeat the same tasks.
+4. Compare quality, full cost, latency, output volume, retries and operational risks.
+5. Describe the version, required environment variables (names only), access scope and disconnection procedure.
+6. Keep the connection only if the benefit is reproducible without degrading security or quality.
 
-## Модель угроз и разрешения
+## Threat model and permissions
 
-- **MCP не является границей безопасности.** Сервер и его ответы следует считать недоверенным вводом; prompt injection может прийти через поиск, issue, документацию или другой внешний контент.
-- **Локальный `stdio` сервер запускается как процесс** с правами пользователя. До запуска проверяйте команду, аргументы, издателя пакета, окружение и доступ к файлам/сети. Не передавайте секреты аргументами командной строки.
-- **Remote MCP передаёт данные по сети.** Проверяйте endpoint, способ авторизации, область доступа, обработку данных и хранение credentials. Точные требования зависят от версии протокола, клиента и сервера.
-- **Согласие пользователя важно** перед отправкой данных или вызовом инструмента с последствиями. Особенно внимательно проверяйте запись, отправку сообщений, shell, production и финансовые операции.
-- **Отключение клиента не всегда отзывает credential.** Если удалённый сервер авторизован через OAuth, проверьте отзыв доступа на стороне провайдера.
-- **Browser MCP получает возможности открытого браузера.** Проверяйте pairing-код в popup перед разрешением; не поручайте агенту ввод паролей, платёжных реквизитов или подтверждение покупки. Содержимое страниц считайте недоверенным.
+- **MCP is not a security boundary.** The server and its responses should be treated as untrusted input; prompt injection can come through search, an issue, documentation or other external content.
+- **A local `stdio` server runs as a process** with the user's permissions. Before launching, check the command, arguments, package publisher, environment and file/network access. Do not pass secrets as command-line arguments.
+- **Remote MCP transfers data over the network.** Verify the endpoint, authorization method, access scope, data handling and credential storage. Exact requirements depend on the protocol, client and server version.
+- **User consent matters** before sending data or calling a tool with consequences. Pay particular attention to writing, sending messages, shell, production and financial operations.
+- **Disconnecting the client does not always revoke the credential.** If a remote server is authorized via OAuth, verify access revocation on the provider side.
+- **Browser MCP gains the capabilities of the open browser.** Verify the pairing code in the popup before granting access; do not have the agent enter passwords, payment details or confirm purchases. Treat page content as untrusted.
 
-В этой репозитории включён Context7; Browser MCP отключён по умолчанию. Для браузерных задач его можно включить в конфигурации. Browser client и локальный bridge настраиваются отдельно; не коммитьте локальные credentials и пользовательские настройки.
+This repository enables Context7; Browser MCP is disabled by default. For browser tasks it can be enabled in the configuration. The Browser client and local bridge are configured separately; do not commit local credentials and user settings.
 
-## Накладные расходы
+## Overhead
 
-Считайте не только число MCP-серверов. Учитывайте определения инструментов, схемы, инструкции, результаты вызовов, дополнительные round trips и ошибки. Для большого каталога ищите режим отложенного обнаружения инструментов, если его поддерживают клиент и сервер; он может сэкономить контекст, но добавить шаг поиска и задержку.
+Do not count only the number of MCP servers. Account for tool definitions, schemas, instructions, call results, additional round trips and errors. For a large catalog, look for a deferred tool discovery mode if the client and server support it; it can save context but adds a search step and latency.
 
-Большой каталог описаний инструментов может заметно увеличивать постоянный контекст. Динамическое обнаружение может уменьшить его, но добавляет поиск и задержку; конкретный эффект зависит от клиента и набора инструментов. Измеряйте фактический overhead в своём окружении, не переносите рекламный процент экономии на другую реализацию.
+A large catalog of tool descriptions can significantly increase constant context. Dynamic discovery can reduce it but adds search and latency; the specific effect depends on the client and tool set. Measure the actual overhead in your environment; do not transfer an advertised saving percentage to another implementation.
 
-## Ограничения
+## Limitations
 
-Описание безопасности намеренно оставлено на уровне общих принципов. Детали авторизации и разрешений зависят от клиента и сервера; проверяйте их в установленной версии перед включением интеграции.
+The security description is intentionally kept at the level of general principles. Authorization and permission details depend on the client and server; verify them in the installed version before enabling an integration.

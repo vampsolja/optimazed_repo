@@ -59,10 +59,10 @@ class RegressionTests(unittest.TestCase):
     def test_wrong_expectation_exits_one(self) -> None:
         question = {
             "id": "broken",
-            "question": "Какой таймаут у запроса к векторному индексу?",
+            "question": "What is the timeout for a vector index request?",
             "role": "internal",
             "expected_sources": ["absent.md"],
-            "answer_contains": ["двумя секундами"],
+            "answer_contains": ["two seconds"],
             "expect_refused": False,
         }
         with tempfile.TemporaryDirectory() as directory:
@@ -85,7 +85,7 @@ class RegressionTests(unittest.TestCase):
     def test_invalid_role_is_rejected(self) -> None:
         question = {
             "id": "role",
-            "question": "вопрос",
+            "question": "question",
             "role": "admin",
             "expected_sources": [],
             "answer_contains": [],

@@ -1,86 +1,86 @@
-# Рабочий цикл coding agent
+# Coding agent workflow
 
-Практическая схема для задач в существующей кодовой базе. Это не универсальный prompt: сложность процесса должна соответствовать риску и неопределённости задачи.
+A practical scheme for tasks in an existing codebase. It is not a universal prompt: process complexity should match the task's risk and uncertainty.
 
-## 1. Постановка задачи
+## 1. Task definition
 
-Перед началом зафиксируйте:
+Before starting, establish:
 
-- **результат:** что должно измениться для пользователя или системы;
-- **границы:** какие файлы, интерфейсы и поведение нельзя менять;
-- **критерии приёмки:** тест, воспроизводимый сценарий, метрика или явное `pass/fail`;
-- **ограничения:** совместимость, сроки, безопасность, допустимый объём диффа.
+- **outcome:** what should change for the user or the system;
+- **boundaries:** which files, interfaces, and behavior must not change;
+- **acceptance criteria:** a test, a reproducible scenario, a metric, or an explicit `pass/fail`;
+- **constraints:** compatibility, deadlines, security, and the acceptable diff size.
 
-Если требований не хватает, сначала уточните критичные неоднозначности. Для небольшой локальной правки достаточно краткого плана; длинный план сам по себе не гарантирует качество.
+If requirements are insufficient, clarify critical ambiguities first. A short plan is enough for a small local fix; a long plan by itself does not guarantee quality.
 
-### Уровень автономности
+### Autonomy level
 
-| Уровень | Примеры | Правило |
+| Level | Examples | Rule |
 |---|---|---|
-| Низкий риск | Поиск, чтение, локальная проверка, обратимая правка в пределах задачи | Агент может действовать в оговорённых границах и сообщить о результатах |
-| Средний риск | Изменение нескольких модулей, добавление зависимости, сетевой запрос, массовое преобразование | Зафиксировать план, область воздействия и способ проверки; запросить согласование, если действие не входило в задачу |
-| Высокий риск | Удаление данных, широкая перезапись, секреты, production, внешняя публикация, платежи, отправка сообщений | Не выполнять без явного разрешения на конкретное действие; перед irreversible шагом подтвердить target и последствия |
+| Low risk | Search, reading, local checks, a reversible edit within the task | The agent may act within the agreed boundaries and report results |
+| Medium risk | Changing several modules, adding a dependency, a network request, a bulk transformation | Record the plan, blast radius, and verification method; ask for approval if the action was outside the task |
+| High risk | Deleting data, broad rewrites, secrets, production, external publication, payments, sending messages | Do not perform without explicit permission for the specific action; before an irreversible step, confirm the target and consequences |
 
-Уровень определяется последствиями и обратимостью, а не тем, насколько уверенно агент описывает план. Разрешение на изменение кода не означает автоматически разрешение на push, деплой, внешнюю передачу данных или destructive cleanup.
+The level is determined by consequences and reversibility, not by how confidently the agent describes the plan. Permission to change code does not automatically mean permission to push, deploy, transfer data externally, or perform destructive cleanup.
 
-## 2. Разведка с ограниченным контекстом
+## 2. Reconnaissance with bounded context
 
-1. Посмотреть статус Git и локальные инструкции проекта.
-2. Найти точки входа точным поиском и навигацией по символам.
-3. Прочитать только релевантные участки, тесты и соседние реализации.
-4. Сформулировать коротко: где изменение, какие риски, какой самый узкий тест.
-5. Подключать внешнюю документацию для конкретного API/версии, а не загружать её целиком.
+1. Check Git status and the project's local instructions.
+2. Find entry points with precise search and symbol navigation.
+3. Read only the relevant sections, tests, and neighboring implementations.
+4. State briefly: where the change is, what the risks are, and what the narrowest test is.
+5. Pull in external documentation for a specific API/version rather than loading it wholesale.
 
-Краткая карта проекта обычно полезнее полного дампа файлов. Но «меньше контекста» не самоцель: чрезмерное сжатие может потерять ограничения и вызвать повторную работу.
+A short project map is usually more useful than a full dump of files. But "less context" is not a goal in itself: excessive compression can lose constraints and cause rework.
 
-## 3. План и изменение
+## 3. Plan and change
 
-- Для предсказуемой задачи используйте простой фиксированный workflow; автономный цикл полезен, когда следующие шаги зависят от результатов инструментов.
-- Сначала предлагайте минимальное решение и сохраняйте стиль проекта.
-- Делайте рискованные изменения малыми проверяемыми шагами.
-- Не расширяйте задачу на несвязанные файлы без необходимости.
-- При неоднозначном destructive действии — остановитесь и уточните.
+- For a predictable task, use a simple fixed workflow; an autonomous loop is useful when the next steps depend on tool results.
+- Propose the minimal solution first and preserve the project's style.
+- Make risky changes in small, verifiable steps.
+- Do not expand the task into unrelated files without need.
+- If a destructive action is ambiguous, stop and clarify.
 
-Лестница минимального изменения: не создавать то, что не нужно → использовать существующий helper, компонент или паттерн → standard library или platform feature → установленная зависимость → одна понятная строка → минимальный работающий код. Сокращать можно решение, но не validation на trust boundary, error handling, security, accessibility и явно запрошенное поведение. Для нетривиальной логики (branch, loop, parser, money, security) оставьте один маленький тест; известный компромисс пометьте `shortcut: <limit>, <when to upgrade>` и укажите в отчёте, что осталось непроверенным. Пример такой дисциплины и её benchmark-ограничений — в [обзоре практик репозиториев](../ecosystem/repository-patterns.md).
+The minimal-change ladder: do not create what is not needed → use an existing helper, component, or pattern → standard library or platform feature → an installed dependency → one clear line → minimal working code. You may shorten the solution, but not validation at a trust boundary, error handling, security, accessibility, or explicitly requested behavior. For non-trivial logic (branch, loop, parser, money, security), leave one small test; mark a known trade-off as `shortcut: <limit>, <when to upgrade>` and state in the report what remains unverified. An example of this discipline and its benchmark limitations is in the [repository practices review](../ecosystem/repository-patterns.md).
 
-## 4. Проверка по сигналам среды
+## 4. Verification by environment signals
 
-Цикл завершения:
+Completion loop:
 
-1. Изменение.
-2. Целевая проверка (тест, lint, сборка или ручной сценарий).
-3. Разбор фактического вывода, включая ошибки и ограничения.
-4. Исправление по результату.
-5. Просмотр diff и проверка побочных изменений.
+1. Change.
+2. Targeted check (test, lint, build, or a manual scenario).
+3. Analysis of actual output, including errors and limitations.
+4. Fix based on the result.
+5. Review the diff and check for side changes.
 
-Для изменения кода ответ агента «готово» не является доказательством. Проверка должна соответствовать риску: документационная правка требует проверки ссылок/структуры; изменение логики — подходящих тестов.
+For a code change, the agent's "done" is not evidence. Verification must match the risk: a documentation edit requires link/structure checks; a logic change requires appropriate tests.
 
-## 5. Git, review и восстановление
+## 5. Git, review, and recovery
 
-- До редактирования проверьте активную ветку, незакоммиченные изменения и локальные инструкции. Не включайте чужие изменения в задачу и не перезаписывайте их.
-- Для изолированной работы используйте отдельную ветку или worktree, если этого требует workflow проекта.
-- После изменения проверьте полный diff, whitespace, список staged-файлов и случайные артефакты. Stage только нужные пути; перед commit/rebase/push сверяйте целевую ветку и последствия.
-- Разделяйте независимые изменения на маленькие reviewable commits, если commit входит в запрос и принятую практику команды. Commit или push не выполняйте без соответствующего разрешения.
-- Проверьте ключевые ограничения вручную: авторизацию, data flow, side effects, обработку ошибок и зависимостей; тесты не покрывают все риски.
-- Для неудачного цикла остановитесь после повторения одной и той же ошибки: сохраните фактическую ошибку и diff, сформулируйте новую гипотезу, уменьшите область изменения и повторите самую узкую проверку.
-- При неясном сбое не «восстанавливайте» проект командами, которые удаляют или перезаписывают пользовательские изменения. Сначала выясните точный scope; сохраняйте patch и логи, нужные для диагностики, без секретов.
+- Before editing, check the active branch, uncommitted changes, and local instructions. Do not include other people's changes in the task or overwrite them.
+- Use a separate branch or worktree for isolated work if the project workflow requires it.
+- After the change, review the full diff, whitespace, staged file list, and stray artifacts. Stage only the needed paths; before commit/rebase/push, verify the target branch and consequences.
+- Split independent changes into small reviewable commits if a commit is part of the request and the team's accepted practice. Do not commit or push without the appropriate permission.
+- Check key constraints manually: authorization, data flow, side effects, error handling, and dependencies; tests do not cover every risk.
+- For a failing loop, stop after the same error repeats: save the actual error and diff, form a new hypothesis, reduce the change scope, and rerun the narrowest check.
+- For an unclear failure, do not "restore" the project with commands that delete or overwrite user changes. Establish the exact scope first; keep the patch and logs needed for diagnosis, without secrets.
 
-После работы сравните рабочее дерево с исходным состоянием и подтвердите, что изменены только ожидаемые файлы.
+After the work, compare the working tree with the initial state and confirm that only the expected files changed.
 
-## 6. Отчёт
+## 6. Report
 
-Сообщить:
+State:
 
-- что изменено и почему;
-- какие проверки выполнены и их результат;
-- что не проверялось или осталось неопределённым;
-- важные ограничения, миграции или риски;
-- есть ли повторяемый урок для [самообучения](self-learning.md).
+- what changed and why;
+- which checks ran and their results;
+- what was not checked or remains uncertain;
+- important limitations, migrations, or risks;
+- whether there is a repeatable lesson for [self-learning](self-learning.md).
 
-Избегать пересказа неизменённого кода и длинного лога, если он не нужен для решения.
+Avoid restating unchanged code and long logs unless they are needed for the decision.
 
-## 7. Ограничения
+## 7. Limitations
 
-Этот workflow — базовая инженерная дисциплина, а не гарантия, что агент решит задачу. Уровень автономии, объём контекста и набор проверок подбираются под риск. Любые конкретные оценки качества следует получать на собственных задачах по единой процедуре.
+This workflow is basic engineering discipline, not a guarantee that the agent will solve the task. The autonomy level, context size, and check set are chosen for the risk. Any specific quality estimates should be obtained on your own tasks using a consistent procedure.
 
-Для делегирования задач и независимого review см. [subagent workflow](subagent-workflow.md). Для полного цикла с артефактами, gates и проверкой release readiness см. [AI SDLC Control Plane](../sdlc/README.md).
+For task delegation and independent review, see [subagent workflow](subagent-workflow.md). For the full cycle with artifacts, gates, and release-readiness checks, see [AI SDLC Control Plane](../sdlc/README.md).

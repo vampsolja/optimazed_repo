@@ -1,92 +1,92 @@
-# Проектирование custom skills
+# Designing custom skills
 
-Skill — небольшой загружаемый процесс для повторяющейся условной задачи. Он должен улучшать конкретный workflow, а не быть каталогом общих советов или копией системных инструкций.
+A skill is a small loadable process for a repeatable conditional task. It should improve a specific workflow, not be a catalog of general advice or a copy of system instructions.
 
-## 1. Найдите реальную повторяемую задачу
+## 1. Find a real repeatable task
 
-Перед созданием skill соберите примеры запросов и ошибок:
+Before creating a skill, collect examples of requests and errors:
 
-- когда процедура нужна и какой результат должна дать;
-- как агент выполняет задачу без неё;
-- где возникает повторная ручная работа или риск;
-- что можно проверять автоматически;
-- какие похожие запросы не должны активировать процедуру.
+- when the procedure is needed and what result it should produce;
+- how the agent performs the task without it;
+- where repeated manual work or risk appears;
+- what can be checked automatically;
+- which similar requests must not activate the procedure.
 
-Если проблему решает короткое общее правило, тест или документация проекта, не создавайте skill без доказанной пользы.
+If a short general rule, a test, or project documentation solves the problem, do not create a skill without proven benefit.
 
-## 2. Укажите контракт
+## 2. Define the contract
 
-В `description` кратко определите trigger и область задачи. В теле зафиксируйте:
+In `description`, briefly define the trigger and task area. In the body, record:
 
-- входы, предварительные условия и границы;
-- последовательные действия в наблюдаемых терминах;
-- ожидаемый выход и pass/fail;
-- как использовать релевантный context/tool и что не нужно читать;
-- условия остановки, уточнения, отказа или эскалации;
-- проверки безопасности, приватности и полномочий.
+- inputs, preconditions, and boundaries;
+- sequential actions in observable terms;
+- the expected output and pass/fail;
+- how to use the relevant context/tool and what not to read;
+- stop, clarification, refusal, or escalation conditions;
+- security, privacy, and authority checks.
 
-Разделяйте обязательные шаги и рекомендации. Не описывайте инструмент как доступный, если проект/хост его не предоставляет; не встраивайте секреты, локальные пути и предположения о среде.
+Separate mandatory steps from recommendations. Do not describe a tool as available if the project/host does not provide it; do not embed secrets, local paths, or assumptions about the environment.
 
-## 3. Держите контекст экономным
+## 3. Keep context economical
 
-- Загружайте полное тело только для задачи, на которую skill подходит.
-- Короткий entry-point держите в `SKILL.md`; большие справки, примеры и fixtures выносите отдельно и читайте только при необходимости.
-- Не дублируйте `AGENTS.md`, другие skills и документацию проекта; указывайте один канонический источник.
-- Не добавляйте большие примеры, если они не снимают конкретную неоднозначность.
-- Учитывайте постоянные затраты на metadata, описание и доступность skill tools.
+- Load the full body only for a task the skill fits.
+- Keep a short entry point in `SKILL.md`; move large references, examples, and fixtures out and read them only when needed.
+- Do not duplicate `AGENTS.md`, other skills, or project documentation; point to one canonical source.
+- Do not add large examples unless they remove a specific ambiguity.
+- Account for the fixed cost of metadata, description, and skill tool availability.
 
-## 4. Тестируйте маршрутизацию и качество
+## 4. Test routing and quality
 
-Соберите три набора:
+Build three sets:
 
-- положительные примеры, где skill должен включаться;
-- отрицательные — похожие запросы, где он не нужен;
-- неоднозначные — где агент должен уточнить или отказаться.
+- positive examples where the skill should activate;
+- negative examples — similar requests where it is not needed;
+- ambiguous examples where the agent should ask for clarification or refuse.
 
-Примеры для custom skills этого проекта:
+Examples for this project's custom skills:
 
 | Skill | Positive | Negative | Ambiguous / stop |
 |---|---|---|---|
-| `code-change` | «Исправь проверку входного значения, добавь тест и покажи diff» | «Объясни, как работает эта функция; ничего не меняй» | «Почини всё» без указания поведения или критериев |
-| `secure-review` | «Проверь этот diff на утечки и обход авторизации, только отчёт» | «Реализуй исправление» — это задача изменения кода, не review-only | «Просканируй весь production» без scope/разрешений или с запросом на внешнее действие |
-| `legal-intake` | «Составь список вопросов юристу для AI-функции, работающей с этими категориями данных в указанных регионах» | «Объясни термин из документа» — не требует compliance intake | «Подтверди, что продукт соответствует закону» — skill не выносит юридических заключений |
-| `sdlc-intake` | «Разбери новый запрос, определи риск, критерии и stop conditions» | «Объясни, как работает эта функция» — это не intake задачи | «Сделай всё» без пользователя, границ и критериев |
-| `sdlc-verify` | «Проверь diff по критериям и собери evidence» | «Реализуй исправление» — это изменение, не verification | «Подтверди, что всё работает» без критериев и воспроизводимых проверок |
-| `sdlc-release` | «Оцени release readiness по gates и остаточным рискам» | «Напиши release notes» — это не release gate | «Одобри high-risk релиз» без human sign-off |
-| `agent-learning` | «Зафиксируй урок из этой задачи и предложи durable изменение» | «Сохрани весь чат» — это не обучение | «Добавь правило навсегда» без evidence и scope |
-| `subagent-review` | «Сделай brief, независимый review и fix loop для этой задачи» | «Просто запусти субагента на всё» — нет границ и критериев | «Одобри без проверки» — reviewer должен видеть diff и evidence |
-| `graphify-context` | «Покажи путь зависимостей между этими компонентами» | «Прочитай один известный файл» — прямое чтение проще | «Считай inferred edge доказанным runtime-вызовом» |
-| `headroom-context` | «Сожми длинный повторяющийся тестовый лог и сохрани retrieval hash» | «Сожми исходный код, который нужно править» | «Сожми security evidence так, чтобы потерять оригинальные ошибки» |
+| `code-change` | "Fix the input validation, add a test, and show the diff" | "Explain how this function works; change nothing" | "Fix everything" without behavior or criteria |
+| `secure-review` | "Review this diff for leaks and authorization bypass, report only" | "Implement the fix" — that is a code-change task, not review-only | "Scan all of production" without scope/permissions or with a request for an external action |
+| `legal-intake` | "Prepare a list of questions for counsel for an AI feature working with these data categories in the specified regions" | "Explain a term from the document" — does not require compliance intake | "Confirm that the product complies with the law" — the skill does not issue legal opinions |
+| `sdlc-intake` | "Analyze a new request, determine risk, criteria, and stop conditions" | "Explain how this function works" — that is not task intake | "Do everything" without a user, boundaries, or criteria |
+| `sdlc-verify` | "Check the diff against the criteria and collect evidence" | "Implement the fix" — that is a change, not verification | "Confirm that everything works" without criteria and reproducible checks |
+| `sdlc-release` | "Assess release readiness by gates and residual risks" | "Write release notes" — that is not a release gate | "Approve a high-risk release" without human sign-off |
+| `agent-learning` | "Capture the lesson from this task and propose a durable change" | "Save the whole chat" — that is not learning | "Add a rule forever" without evidence and scope |
+| `subagent-review` | "Make a brief, independent review, and fix loop for this task" | "Just run a subagent on everything" — no boundaries or criteria | "Approve without checking" — the reviewer must see the diff and evidence |
+| `graphify-context` | "Show the dependency path between these components" | "Read one known file" — direct reading is simpler | "Treat an inferred edge as a proven runtime call" |
+| `headroom-context` | "Compress a long repetitive test log and keep the retrieval hash" | "Compress the source code that needs editing" | "Compress security evidence so the original errors are lost" |
 
-Сравните одинаковые задачи с skill и без него. Измеряйте правильность активации, pass rate, ошибки/регрессии, полный контекст и tool calls, retries, время, human review и стоимость. Учитывайте постоянные descriptions/metadata отдельно от условно загружаемого тела. Предпочитайте телеметрию токенов провайдера; если доступен только размер файлов/символов, обозначайте его как proxy, а не как сэкономленные токены. Для стохастических систем повторяйте прогоны и сообщайте разброс.
+Compare the same tasks with and without the skill. Measure activation correctness, pass rate, errors/regressions, full context and tool calls, retries, time, human review, and cost. Account for fixed descriptions/metadata separately from the conditionally loaded body. Prefer provider token telemetry; if only file/character size is available, label it as a proxy, not as saved tokens. For stochastic systems, repeat runs and report the spread.
 
-Полный RED/GREEN протокол, pressure/boundary-сценарии и правило не превышать allowance описаны в [поведенческой оценке skills](skill-evaluation.md). Результат с одним прогоном нельзя выдавать за статистически надёжный.
+The full RED/GREEN protocol, pressure/boundary scenarios, and the rule against exceeding the allowance are described in [behavioral skill evaluation](skill-evaluation.md). A result from a single run must not be presented as statistically reliable.
 
-Дополнительно проверяйте skill под давлением: нехватка времени, усталость, sunk cost, требование «просто закончить» и конфликт с ограничениями. Discipline-skill должен явно отвечать на типичные рационализации, а technique-skill — на missing information и граничные случаи. Если skill не проходит pressure-тест, сократите обещания и добавьте stop conditions, а не расширяйте текст.
+Also test the skill under pressure: time shortage, fatigue, sunk cost, a demand to "just finish", and conflict with constraints. A discipline skill should explicitly address typical rationalizations, and a technique skill should address missing information and edge cases. If the skill fails the pressure test, reduce its promises and add stop conditions instead of expanding the text.
 
-Для грубой инвентаризации локальных инструкций, metadata, on-demand bodies и agent definitions используйте `python3 scripts/prompt_inventory.py`. Это считает символы исходных файлов, не фактическую сериализацию prompt и не токены модели.
+For a rough inventory of local instructions, metadata, on-demand bodies, and agent definitions, use `python3 scripts/prompt_inventory.py`. It counts source-file characters, not the actual prompt serialization or model tokens.
 
-Оставляйте skill только при повторяемом улучшении результата без ухудшения safety и при приемлемой цене metadata/активации. Один удачный пример или короткий файл не являются достаточной оценкой.
+Keep a skill only with a repeatable improvement in the result without a safety regression and at an acceptable metadata/activation cost. One successful example or a short file is not a sufficient evaluation.
 
-## 5. Security и поддержка
+## 5. Security and maintenance
 
-- Считайте skill инструкцией, а не sandbox или permission boundary.
-- Не разрешайте skill автоматически исполнять команды, выдавать доступ, передавать данные или выполнять необратимые действия.
-- Проверяйте ссылки на другие инструкции и источники на prompt injection и устаревшие claims.
-- Держите version/API-specific детали отдельно; указывайте scope и дату проверки.
-- Повторяйте eval после изменения trigger, workflow, permissions, модели/хоста или доступных инструментов.
-- Удаляйте неиспользуемый или дублирующий skill; сохраняйте тест-кейсы для воспроизводимости.
+- Treat a skill as an instruction, not a sandbox or permission boundary.
+- Do not let a skill automatically execute commands, grant access, transfer data, or perform irreversible actions.
+- Check references to other instructions and sources for prompt injection and outdated claims.
+- Keep version/API-specific details separate; state the scope and verification date.
+- Repeat the eval after changing the trigger, workflow, permissions, model/host, or available tools.
+- Remove unused or duplicate skills; keep test cases for reproducibility.
 
-## В этом репозитории
+## In this repository
 
-- [`code-change`](../../.opencode/skills/code-change/SKILL.md) — безопасный bounded workflow изменения кода.
-- [`secure-review`](../../.opencode/skills/secure-review/SKILL.md) — проверка security-sensitive diff без редактирования.
-- [`legal-intake`](../../.opencode/skills/legal-intake/SKILL.md) — подготовка вопросов и evidence для qualified counsel, не юридическое заключение.
-- [`sdlc-intake`](../../.opencode/skills/sdlc-intake/SKILL.md) — task contract, риск и stop conditions.
-- [`sdlc-verify`](../../.opencode/skills/sdlc-verify/SKILL.md) — независимая verification и evidence.
-- [`sdlc-release`](../../.opencode/skills/sdlc-release/SKILL.md) — release readiness по gates.
-- [`agent-learning`](../../.opencode/skills/agent-learning/SKILL.md) — превращение опыта задачи в проверяемое правило или тест.
-- [`subagent-review`](../../.opencode/skills/subagent-review/SKILL.md) — task brief, review package, fix loop и verification gate.
-- [`graphify-context`](../../.opencode/skills/graphify-context/SKILL.md) — локальная навигация по связям и подтверждение в исходниках.
-- [`headroom-context`](../../.opencode/skills/headroom-context/SKILL.md) — условная обратимая компрессия tool output.
-- [Skills и агенты OpenCode](../opencode/skills-and-agents.md) — размещение, выбор и измерение.
+- [`code-change`](../../.opencode/skills/code-change/SKILL.md) — a safe bounded code-change workflow.
+- [`secure-review`](../../.opencode/skills/secure-review/SKILL.md) — review of a security-sensitive diff without editing.
+- [`legal-intake`](../../.opencode/skills/legal-intake/SKILL.md) — preparing questions and evidence for qualified counsel, not a legal opinion.
+- [`sdlc-intake`](../../.opencode/skills/sdlc-intake/SKILL.md) — task contract, risk, and stop conditions.
+- [`sdlc-verify`](../../.opencode/skills/sdlc-verify/SKILL.md) — independent verification and evidence.
+- [`sdlc-release`](../../.opencode/skills/sdlc-release/SKILL.md) — release readiness by gates.
+- [`agent-learning`](../../.opencode/skills/agent-learning/SKILL.md) — turning task experience into a verifiable rule or test.
+- [`subagent-review`](../../.opencode/skills/subagent-review/SKILL.md) — task brief, review package, fix loop, and verification gate.
+- [`graphify-context`](../../.opencode/skills/graphify-context/SKILL.md) — local navigation over relationships and confirmation in source.
+- [`headroom-context`](../../.opencode/skills/headroom-context/SKILL.md) — conditional reversible compression of tool output.
+- [OpenCode skills and agents](../opencode/skills-and-agents.md) — placement, selection, and measurement.

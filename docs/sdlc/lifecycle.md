@@ -1,191 +1,191 @@
-# Жизненный цикл AI-разработки
+# AI development lifecycle
 
-Процесс от запроса до эксплуатации. Этапы 0–7 имеют вход, артефакт, gate и evidence; этапы 8–9 дают evidence и цикл обучения без отдельного gate. Если этап нельзя проверить, он остаётся `pending`, даже если агент считает работу завершённой.
+The process from request to operation. Stages 0–7 have an input, artifact, gate and evidence; stages 8–9 provide evidence and a learning loop without a separate gate. If a stage cannot be verified, it remains `pending`, even if the agent considers the work complete.
 
-## Обзор
+## Overview
 
-| Этап | Цель | Основной артефакт | Gate |
+| Stage | Goal | Primary artifact | Gate |
 |---|---|---|---|
-| 0. Intake | Понять запрос и границы | task-contract | intake |
-| 1. Discovery | Собрать факты, ограничения и baseline | task-contract, context-pack, decision-log | — (уточняет intake) |
-| 2. Design | Выбрать решение и описать риски | design, system-card | design |
-| 3. Plan | Разбить работу и определить stop conditions | task-contract, context-pack | plan |
-| 4. Implementation | Внести минимальный проверяемый diff | diff/commit, decision-log | implementation |
-| 5. Verification | Доказать соответствие критериям | eval-plan | verification |
-| 6. Review | Проверить код, безопасность и privacy независимо | risk-register, review notes | review |
-| 7. Release | Подготовить rollout, rollback и владельца | release-checklist | release |
-| 8. Operate | Наблюдать качество, drift, latency и стоимость | monitoring notes | — |
-| 9. Learn | Разобрать инциденты и обновить guidance | postmortem, decision-log | — |
+| 0. Intake | Understand the request and boundaries | task-contract | intake |
+| 1. Discovery | Collect facts, constraints and baseline | task-contract, context-pack, decision-log | — (refines intake) |
+| 2. Design | Choose a solution and describe risks | design, system-card | design |
+| 3. Plan | Break down the work and define stop conditions | task-contract, context-pack | plan |
+| 4. Implementation | Make a minimal verifiable diff | diff/commit, decision-log | implementation |
+| 5. Verification | Prove conformance to criteria | eval-plan | verification |
+| 6. Review | Check code, security and privacy independently | risk-register, review notes | review |
+| 7. Release | Prepare rollout, rollback and owner | release-checklist | release |
+| 8. Operate | Observe quality, drift, latency and cost | monitoring notes | — |
+| 9. Learn | Analyze incidents and update guidance | postmortem, decision-log | — |
 
 ## 0. Intake
 
-**Вход:** запрос пользователя, тикет или инцидент.
+**Input:** a user request, ticket or incident.
 
-**Действия:**
+**Actions:**
 
-1. Сформулируйте пользовательскую задачу и ожидаемый результат.
-2. Определите пользователей, затронутых лиц и владельца решения.
-3. Зафиксируйте non-goals и что не будет автоматизировано.
-4. Оцените риск: `low`, `medium`, `high`. Для `high` нужен human approval.
-5. Отделите известные факты от assumptions и открытых вопросов.
+1. State the user task and the expected result.
+2. Identify the users, affected parties and decision owner.
+3. Record non-goals and what will not be automated.
+4. Assess the risk: `low`, `medium`, `high`. `high` requires human approval.
+5. Separate known facts from assumptions and open questions.
 
-**Выход:** `task-contract.md` с goal, users, acceptance criteria, non-goals, risks и stop conditions.
+**Output:** `task-contract.md` with goal, users, acceptance criteria, non-goals, risks and stop conditions.
 
-**Gate intake:** задача, границы, критерии и владелец зафиксированы. Evidence — заполненный task contract.
+**Intake gate:** the task, boundaries, criteria and owner are recorded. Evidence is a completed task contract.
 
 ## 1. Discovery
 
-**Вход:** task contract.
+**Input:** task contract.
 
-**Действия:**
+**Actions:**
 
-1. Найдите существующие решения, документацию и ограничения в репозитории.
-2. Проверьте baseline без ИИ: правило, поиск, workflow или ручной процесс.
-3. Соберите данные о качестве, доступности, privacy, лицензиях и стоимости ошибки.
-4. Определите, какие факты нужно проверить у первоисточника.
-5. Запишите решения и отвергнутые варианты в decision log.
+1. Find existing solutions, documentation and constraints in the repository.
+2. Check the baseline without AI: a rule, search, workflow or manual process.
+3. Collect data on quality, availability, privacy, licenses and the cost of error.
+4. Determine which facts need verification against the primary source.
+5. Record decisions and rejected options in the decision log.
 
-**Выход:** обновлённые task contract, context pack и decision log.
+**Output:** updated task contract, context pack and decision log.
 
-**Провал:** если ценность не доказана или baseline достаточен, остановите работу и верните решение.
+**Failure:** if the value is not proven or the baseline is sufficient, stop the work and return the decision.
 
 ## 2. Design
 
-**Вход:** task contract и результаты discovery.
+**Input:** task contract and discovery results.
 
-**Действия:**
+**Actions:**
 
-1. Опишите контекст, выбранное решение и альтернативы.
-2. Определите компоненты: модель, retrieval, tools, данные, permissions.
-3. Нарисуйте trust boundaries и data flows.
-4. Опишите fallback, отказ и rollback.
-5. Заполните system card и `autonomy-plan.md`: назначение, данные, eval, разрешённые действия, scope, бюджеты, approval points и kill switch.
+1. Describe the context, the chosen solution and the alternatives.
+2. Define the components: model, retrieval, tools, data, permissions.
+3. Draw trust boundaries and data flows.
+4. Describe fallback, refusal and rollback.
+5. Fill in the system card and `autonomy-plan.md`: purpose, data, eval, allowed actions, scope, budgets, approval points and kill switch.
 
-**Выход:** `design.md`, `system-card.md`, `autonomy-plan.md` и структурированный `autonomy` policy в `task.json`.
+**Output:** `design.md`, `system-card.md`, `autonomy-plan.md` and a structured `autonomy` policy in `task.json`.
 
-**Gate design:** решение, альтернативы, риски и rollback описаны; system card и autonomy plan заполнены, неизвестное отмечено. Скрипт проверяет структуру policy, не enforcement runtime-бюджетов.
+**Design gate:** the decision, alternatives, risks and rollback are described; the system card and autonomy plan are filled in and the unknown is marked. The script validates the policy structure, not runtime budget enforcement.
 
 ## 3. Plan
 
-**Вход:** design.
+**Input:** design.
 
-**Действия:**
+**Actions:**
 
-1. Разбейте работу на небольшие проверяемые шаги.
-2. Для каждого шага задайте критерий pass/fail.
-3. Определите, какие проверки и approvals нужны.
-4. Задайте stop conditions: когда агент обязан остановиться и спросить.
-5. Ограничьте scope и не добавляйте «полезные» изменения без критерия.
+1. Break the work into small verifiable steps.
+2. Define a pass/fail criterion for each step.
+3. Determine which checks and approvals are needed.
+4. Define stop conditions: when the agent must stop and ask.
+5. Limit the scope and do not add "useful" changes without a criterion.
 
-**Выход:** раздел Plan и Stop conditions в task contract; обновлённый context pack.
+**Output:** the Plan and Stop conditions sections in the task contract; an updated context pack.
 
-**Gate plan:** шаги, критерии, владельцы и stop conditions определены.
+**Plan gate:** steps, criteria, owners and stop conditions are defined.
 
 ## 4. Implementation
 
-**Вход:** утверждённый план.
+**Input:** the approved plan.
 
-**Действия:**
+**Actions:**
 
-1. Для субагента подготовьте [task brief](templates/task-brief.md) с границами и критериями.
-2. Внесите минимальный diff, достаточный для критериев.
-3. Не меняйте несвязанные файлы и не расширяйте permissions.
-4. Сохраняйте решения и компромиссы в decision log.
-5. После неудачной попытки остановитесь, пересмотрите гипотезу и diff.
-6. Запускайте узкие проверки по мере изменения.
+1. For a subagent, prepare a [task brief](templates/task-brief.md) with boundaries and criteria.
+2. Make the minimal diff sufficient for the criteria.
+3. Do not change unrelated files and do not expand permissions.
+4. Record decisions and trade-offs in the decision log.
+5. After a failed attempt, stop and revisit the hypothesis and the diff.
+6. Run narrow checks as you change.
 
-**Выход:** diff/commit, заметки о проверках.
+**Output:** diff/commit, notes on checks.
 
-**Gate implementation:** изменение ограничено, воспроизводимо и не содержит секретов или локальных путей.
+**Implementation gate:** the change is limited, reproducible and contains no secrets or local paths.
 
 ## 5. Verification
 
-**Вход:** реализованный diff.
+**Input:** the implemented diff.
 
-**Действия:**
+**Actions:**
 
-1. Проверьте каждый acceptance criterion отдельно.
-2. Запустите тесты, eval, статические проверки и security-проверки.
-3. Для subjective-критериев используйте rubric и независимого проверяющего.
-4. Зафиксируйте команды, результаты, версии и ограничения.
-5. Отдельно проверьте негативные и граничные случаи.
+1. Verify each acceptance criterion separately.
+2. Run tests, eval, static checks and security checks.
+3. For subjective criteria, use a rubric and an independent verifier.
+4. Record commands, results, versions and limitations.
+5. Check negative and boundary cases separately.
 
-**Выход:** `eval-plan.md` с criteria, evidence и results.
+**Output:** `eval-plan.md` with criteria, evidence and results.
 
-**Gate verification:** evidence воспроизводится; failures и ограничения перечислены; нет подмены пользовательского результата proxy-метрикой.
+**Verification gate:** the evidence is reproducible; failures and limitations are listed; the user result is not substituted with a proxy metric.
 
 ## 6. Review
 
-**Вход:** diff и результаты verification.
+**Input:** the diff and verification results.
 
-**Действия:**
+**Actions:**
 
-1. Подготовьте [review package](templates/review-package.md) с brief, diff, tests и ограничениями.
-2. Проведите независимый code review.
-3. Проверьте security: permissions, secrets, injection, supply chain, egress.
-4. Проверьте privacy: данные, retention, logs, tenant isolation.
-5. Проверьте, что риски и остаточный риск приняты владельцем.
-6. Для high-risk решений привлеките профильного специалиста.
+1. Prepare a [review package](templates/review-package.md) with the brief, diff, tests and limitations.
+2. Conduct an independent code review.
+3. Check security: permissions, secrets, injection, supply chain, egress.
+4. Check privacy: data, retention, logs, tenant isolation.
+5. Verify that risks and residual risk are accepted by the owner.
+6. For high-risk decisions, involve a qualified specialist.
 
-**Выход:** `risk-register.md` и review notes.
+**Output:** `risk-register.md` and review notes.
 
-**Gate review:** findings обработаны; остаточный риск имеет владельца и срок пересмотра; критичные риски не скрыты.
+**Review gate:** findings are addressed; residual risk has an owner and a review date; critical risks are not hidden.
 
 ## 7. Release
 
-**Вход:** проверенный diff и risk register.
+**Input:** the verified diff and risk register.
 
-**Действия:**
+**Actions:**
 
-1. Проверьте release checklist: тесты, rollback, мониторинг, on-call.
-2. Определите rollout: canary, limited или full.
-3. Подготовьте rollback и kill switch.
-4. Назначьте владельца и канал эскалации.
-5. Убедитесь, что legal/compliance вопросы с высоким риском не остаются без ответа.
+1. Check the release checklist: tests, rollback, monitoring, on-call.
+2. Determine the rollout: canary, limited or full.
+3. Prepare rollback and the kill switch.
+4. Assign the owner and the escalation channel.
+5. Make sure high-risk legal/compliance questions are not left unanswered.
 
-**Выход:** `release-checklist.md`.
+**Output:** `release-checklist.md`.
 
-**Gate release:** предыдущие gates закрыты; rollback и мониторинг проверены; владелец готов. Для high-risk задача должна содержать human approver и evidence approval в `task.json`; runtime должен enforce-ить declared policy.
+**Release gate:** previous gates are closed; rollback and monitoring are verified; the owner is ready. For high risk, the task must contain a human approver and approval evidence in `task.json`; the runtime must enforce the declared policy.
 
 ## 8. Operate
 
-**Действия:**
+**Actions:**
 
-1. Наблюдайте качество, drift, latency, ошибки и стоимость.
-2. Следите за override rate и human review.
-3. Реагируйте на инциденты по runbook и заполняйте [incident report](templates/incident-report.md).
-4. Обновляйте модель, prompt, индекс и конфигурацию только через повторную оценку.
+1. Observe quality, drift, latency, errors and cost.
+2. Monitor the override rate and human review.
+3. Respond to incidents according to the runbook and fill in an [incident report](templates/incident-report.md).
+4. Update the model, prompt, index and configuration only through re-evaluation.
 
-**Evidence:** monitoring notes, incident reports, измерения.
+**Evidence:** monitoring notes, incident reports, measurements.
 
 ## 9. Learn
 
-**Действия:**
+**Actions:**
 
-1. Проведите postmortem без поиска виноватых.
-2. Создайте [learning record](templates/learning-record.md) командой `python3 scripts/sdlc.py learn <task-dir>`, если есть повторяемый урок.
-3. Обновите guidance, eval set, skill или шаблон в минимальном подходящем месте.
-4. Удалите устаревшие данные вместо сохранения рядом с актуальными.
-5. Проверьте, не стал ли контроль формальным.
+1. Conduct a blameless postmortem.
+2. Create a [learning record](templates/learning-record.md) with `python3 scripts/sdlc.py learn <task-dir>` if there is a repeatable lesson.
+3. Update the guidance, eval set, skill or template in the minimal suitable place.
+4. Delete outdated data instead of keeping it next to current data.
+5. Check whether the control has become formal.
 
-**Evidence:** postmortem, decision log, learning record, обновлённые документы.
+**Evidence:** postmortem, decision log, learning record, updated documents.
 
-Правила выбора, когда учиться и когда нет, описаны в [самообучении агентов](../agent-engineering/self-learning.md).
+The rules for choosing when to learn and when not to are described in [agent self-learning](../agent-engineering/self-learning.md).
 
-## Правила остановки
+## Stop conditions
 
-Остановитесь и запросите решение, если:
+Stop and request a decision if:
 
-- нужно удалить или перезаписать пользовательские данные;
-- требуется необратимое действие, публикация или production-доступ;
-- нужен новый credential или расширение permissions;
-- критерии приёмки противоречат друг другу;
-- high-risk решение не имеет владельца или профильного review;
-- evidence нельзя воспроизвести.
+- user data must be deleted or overwritten;
+- an irreversible action, publication or production access is required;
+- a new credential or expanded permissions are needed;
+- acceptance criteria contradict each other;
+- a high-risk decision has no owner or specialist review;
+- evidence cannot be reproduced.
 
-## Связанные материалы
+## Related material
 
-- [Слабости ИИ и контроли](weaknesses.md).
-- [Роли и skills](roles.md).
-- [Шаблоны](templates/README.md).
-- [Пример](../../examples/sdlc-demo/README.md).
+- [AI weaknesses and controls](weaknesses.md).
+- [Roles and skills](roles.md).
+- [Templates](templates/README.md).
+- [Example](../../examples/sdlc-demo/README.md).

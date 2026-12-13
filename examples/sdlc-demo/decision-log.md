@@ -1,4 +1,4 @@
-# Decision log: Проверка длины входного значения
+# Decision log: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -8,7 +8,7 @@
 
 | Date | Decision | Rationale | Owner | Evidence |
 |---|---|---|---|---|
-| 2026-11-30 | Проверять длину на сервере | Клиентскую проверку можно обойти | demo-owner | design.md |
-| 2026-11-30 | Считать длину в Unicode code points | Предсказуемо для пользователя | demo-owner | design.md |
-| 2026-11-30 | Вернуть код `invalid_name_length` | Стабильный контракт для клиентов | demo-owner | task-contract.md |
-| 2026-11-30 | Не использовать ML | Задача детерминированная | demo-owner | system-card.md |
+| 2026-11-30 | Validate length on the server | Client-side validation can be bypassed | demo-owner | design.md |
+| 2026-11-30 | Measure length in Unicode code points | Predictable for the user | demo-owner | design.md |
+| 2026-11-30 | Return the code `invalid_name_length` | Stable contract for clients | demo-owner | task-contract.md |
+| 2026-11-30 | Do not use ML | The task is deterministic | demo-owner | system-card.md |

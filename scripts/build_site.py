@@ -18,9 +18,11 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
+from check_translations import english_counterpart, russian_counterpart
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "site"
-CORPUS_FILES = ("README.md", "README.en.md", "CHANGELOG.md")
+CORPUS_FILES = ("README.md", "CHANGELOG.md")
 CORPUS_DIRS = ("docs", "examples")
 SKIP_PARTS = {"__pycache__", "work", ".venv", "site", "node_modules", "reports", ".git", ".github", ".opencode", "skills", "agents"}
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
@@ -267,6 +269,7 @@ main { padding: 28px 40px; max-width: 980px; }
 .content ul, .content ol { padding-left: 24px; }
 .pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
 .pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
 footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
 @media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
 """
@@ -307,7 +310,7 @@ SEARCH_JS = """(function () {
       html += '<a class="hit" href="' + SITE_ROOT + page.url + '">' + page.title +
         '<span class="snippet">' + snippet + '</span></a>';
     });
-    out.innerHTML = html || '<span class="snippet">Ничего не найдено.</span>';
+    out.innerHTML = html || '<span class="snippet">' + (window.SEARCH_EMPTY || 'Nothing found.') + '</span>';
   }
   if (box) {
     box.addEventListener('input', run);
@@ -352,16 +355,45 @@ def build(out: Path, quiet: bool = False) -> dict:
     titles = {page["path"]: page["title"] for page in pages}
     for page in pages:
         page_dir = page["path"].parent
-        site_root = relative_url("", page_dir) if False else (posixpath.relpath(".", page_dir.as_posix() or ".") if page_dir.as_posix() not in ("", ".") else "")
+        site_root = posixpath.relpath(".", page_dir.as_posix() or ".") if page_dir.as_posix() not in ("", ".") else ""
+        is_russian = english_counterpart(page["path"]) is not None
+        lang = "ru" if is_russian else "en"
+        nav_corpus = [
+            candidate
+            for candidate in corpus
+            if (english_counterpart(candidate) is not None) == is_russian
+        ]
+        labels = {
+            "en": {
+                "docs": "Documentation",
+                "examples": "Examples",
+                "overview": "Overview",
+                "search": "Search documentation...",
+                "prev": "Previous",
+                "next": "Next",
+                "footer": "Static documentation built by scripts/build_site.py from Markdown.",
+                "switch": "Русский",
+            },
+            "ru": {
+                "docs": "Документация",
+                "examples": "Примеры",
+                "overview": "Обзор",
+                "search": "Поиск по документации...",
+                "prev": "Предыдущая",
+                "next": "Следующая",
+                "footer": "Статическая документация, собранная scripts/build_site.py. Обновляется при изменении Markdown.",
+                "switch": "English",
+            },
+        }[lang]
         groups: dict[str, list[tuple[str, str, str]]] = {}
-        for candidate in corpus:
+        for candidate in nav_corpus:
             url = page_url(candidate)
             label = titles[candidate]
             top = candidate.parts[0]
-            section = "Документация" if top == "docs" else ("Примеры" if top == "examples" else "Обзор")
+            section = labels["docs"] if top == "docs" else (labels["examples"] if top == "examples" else labels["overview"])
             groups.setdefault(section, []).append((label, url, str(candidate)))
         nav = ['<nav class="sidebar">', '<h1><a href="index.html">AI SDLC Control Plane</a></h1>']
-        nav.append('<input id="search-box" type="search" placeholder="Поиск по документации..." autocomplete="off">')
+        nav.append(f'<input id="search-box" type="search" placeholder="{escape(labels["search"])}" autocomplete="off">')
         nav.append('<div id="search-results"></div>')
         for section in sorted(groups):
             nav.append(f'<div class="group">{escape(section)}</div>')
@@ -372,7 +404,11 @@ def build(out: Path, quiet: bool = False) -> dict:
             nav.append("</ul>")
         nav.append("</nav>")
 
-        index = [item for item in corpus if item != page["path"]]
+        counterpart = russian_counterpart(page["path"]) if not is_russian else english_counterpart(page["path"])
+        lang_url = relative_url(page_url(counterpart), page_dir) if counterpart is not None else ""
+        lang_label = labels["switch"]
+
+        index = [item for item in nav_corpus if item != page["path"]]
         prev_url = relative_url(page_url(index[0]), page_dir) if index else page["url"]
         next_url = relative_url(page_url(index[-1]), page_dir) if index else page["url"]
         prev_title = titles.get(index[0], "") if index else ""
@@ -380,10 +416,17 @@ def build(out: Path, quiet: bool = False) -> dict:
 
         html_page = TEMPLATE.format(
             title=escape(page["title"]),
+            lang=lang,
             style=STYLE,
             nav="\n".join(nav),
             content=page["body"],
             site_root=site_root,
+            lang_url=lang_url,
+            lang_label=escape(lang_label),
+            search_empty=escape("Ничего не найдено." if is_russian else "Nothing found."),
+            prev_label=labels["prev"],
+            next_label=labels["next"],
+            footer=labels["footer"],
             prev_url=prev_url,
             prev_title=escape(prev_title),
             next_url=next_url,
@@ -403,7 +446,7 @@ def build(out: Path, quiet: bool = False) -> dict:
 
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="ru">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -414,17 +457,18 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="layout">
 {nav}
 <main>
+<div class="lang-switch"><a href="{lang_url}">{lang_label}</a></div>
 <article class="content">
 {content}
 </article>
 <div class="pager">
-<div><span>Предыдущая</span><a href="{prev_url}">{prev_title}</a></div>
-<div style="text-align:right"><span>Следующая</span><a href="{next_url}">{next_title}</a></div>
+<div><span>{prev_label}</span><a href="{prev_url}">{prev_title}</a></div>
+<div style="text-align:right"><span>{next_label}</span><a href="{next_url}">{next_title}</a></div>
 </div>
-<footer class="site">Статическая документация, собранная scripts/build_site.py. Обновляется при изменении Markdown.</footer>
+<footer class="site">{footer}</footer>
 </main>
 </div>
-<script>var SITE_ROOT = "{site_root}";</script>
+<script>var SITE_ROOT = "{site_root}"; var SEARCH_EMPTY = "{search_empty}";</script>
 <script src="search.js"></script>
 </body>
 </html>

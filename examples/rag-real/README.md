@@ -1,74 +1,74 @@
-# RAG на реальном корпусе
+# RAG on a real corpus
 
-Retrieval-пример с настоящими embeddings, постоянным векторным хранилищем и entity graph. Корпус — реальная документация `docs/ai-engineering`, а не синтетические документы. Python-часть использует только стандартную библиотеку; локальный embedding-провайдер работает на устройстве через Apple `NLContextualEmbedding` и Swift.
+A retrieval example with real embeddings, a persistent vector store and an entity graph. The corpus is the real `docs/ai-engineering` documentation, not synthetic documents. The Python part uses only the standard library; the local embedding provider runs on device via Apple `NLContextualEmbedding` and Swift.
 
-Это дополнение к [офлайн-примеру](../rag-offline/README.md): там показан минимальный hybrid retrieval без embeddings, здесь — реальная модель, SQLite-индекс и измерение на реальных запросах.
+This is a supplement to the [offline example](../rag-offline/README.md): that one shows minimal hybrid retrieval without embeddings, while this one shows a real model, a SQLite index and measurement on real queries.
 
-## Что внутри
+## What is inside
 
-- `embedder.swift` — on-device контекстные embeddings: определяет script, усредняет векторы токенов, нормализует результат. Сеть не используется.
-- `embedders.py` — провайдеры: Apple on-device и OpenAI-совместимый endpoint, настраиваемый только через переменные окружения.
-- `corpus.py` — разбиение Markdown по заголовкам и rule-based извлечение сущностей.
-- `store.py` — SQLite-хранилище векторов (`float32`), точный cosine search, BM25 с лёгкой нормализацией русских окончаний и граф связей сущностей.
+- `embedder.swift` — on-device contextual embeddings: detects the script, averages token vectors, normalizes the result. No network is used.
+- `embedders.py` — providers: Apple on-device and an OpenAI-compatible endpoint, configurable only through environment variables.
+- `corpus.py` — splitting Markdown by headings and rule-based entity extraction.
+- `store.py` — SQLite storage of vectors (`float32`), exact cosine search, BM25 with prefix truncation, English stopwords and an entity relation graph.
 - `rag.py` — CLI: `index`, `query`, `eval`, `stats`.
-- `eval_questions.json` — 14 вопросов по реальной документации.
-- Тесты — `tests/test_rag_real.py` в корне репозитория.
+- `eval_questions.json` — 14 questions about the real documentation.
+- Tests — `tests/test_rag_real.py` in the repository root.
 
-## Запуск
+## Running
 
 ```bash
 python3 examples/rag-real/rag.py index --corpus docs/ai-engineering --db work/rag-real.sqlite3
-python3 examples/rag-real/rag.py query "Как защититься от prompt injection?" --db work/rag-real.sqlite3 --mode hybrid
+python3 examples/rag-real/rag.py query "How to defend against prompt injection?" --db work/rag-real.sqlite3 --mode hybrid
 python3 examples/rag-real/rag.py eval --db work/rag-real.sqlite3
 python3 examples/rag-real/rag.py stats --db work/rag-real.sqlite3
 ```
 
-Индекс создаётся в `work/`, который не коммитится. Для повторной сборки добавьте `--rebuild`. `query --json` и `eval --json` возвращают машиночитаемый результат.
+The index is created in `work/`, which is not committed. To rebuild it, add `--rebuild`. `query --json` and `eval --json` return machine-readable output.
 
-Режимы поиска:
+Search modes:
 
-| Режим | Что делает |
+| Mode | What it does |
 |---|---|
-| `vector` | cosine similarity по embeddings |
-| `lexical` | BM25 по словам с обрезкой окончаний |
-| `hybrid` | взвешенная комбинация vector и lexical; режим по умолчанию |
-| `graph` | hybrid плюс небольшой boost для фрагментов, связанных с сущностями запроса |
+| `vector` | cosine similarity over embeddings |
+| `lexical` | BM25 over words with suffix truncation |
+| `hybrid` | weighted combination of vector and lexical; the default mode |
+| `graph` | hybrid plus a small boost for chunks connected to query entities |
 
-`eval` завершается с кодом 1, если пропуски есть у `hybrid`. Флаг `--strict` требует нулевых пропусков у всех режимов.
+`eval` exits with code 1 if `hybrid` has misses. The `--strict` flag requires zero misses for all modes.
 
-## Измеренный результат
+## Measured result
 
-Корпус: `docs/ai-engineering`, 253 фрагмента, 350 сущностей, 14 436 связей. Embedding: 512 измерений, Apple `NLContextualEmbedding`, macOS 14+, Apple Silicon. Замер 11.12.2026:
+Corpus: `docs/ai-engineering`, 251 chunks, 185 entities, 1016 relations. Embedding: 512 dimensions, Apple `NLContextualEmbedding`, macOS 14+, Apple Silicon. Measured on 12.12.2026 against 14 questions:
 
-| Режим | hit@1 | hit@3 | MRR |
+| Mode | hit@1 | hit@3 | MRR |
 |---|---|---|---|
-| vector | 0.21 | 0.36 | 0.26 |
-| lexical | 0.79 | 1.00 | 0.88 |
-| hybrid | 0.79 | 1.00 | 0.89 |
-| graph | 0.79 | 1.00 | 0.87 |
+| vector | 0.07 | 0.29 | 0.17 |
+| lexical | 0.71 | 1.00 | 0.84 |
+| hybrid | 0.57 | 1.00 | 0.77 |
+| graph | 0.64 | 1.00 | 0.80 |
 
-Вывод честный: на русской документации с точными терминами BM25 сильнее on-device embeddings, а hybrid сохраняет оба сигнала и даёт лучший MRR. Векторный канал здесь страдает от усреднения контекстных векторов и слабой пригодности модели для retrieval; для качества нужен специализированный embedding-провайдер. Числа зависят от версии модели в macOS и корпуса — перепроверяйте их после изменений.
+The conclusion is honest: on English technical documentation with exact terms, BM25 is stronger than on-device embeddings. Hybrid keeps hit@3 at 1.00 but does not improve ranking over lexical, and `graph` recovers part of the gap. The vector channel suffers from averaging contextual vectors and from the model's weak suitability for retrieval; quality requires a specialized embedding provider. The numbers depend on the macOS model version and the corpus — re-check them after changes.
 
-`graph` на этом наборе не улучшает ранжирование: вопросы концептуальные, а извлечение сущностей rule-based. Граф полезен для запросов про конкретные API, идентификаторы и связанные термины; его boost намеренно мал, чтобы не перекрывать lexical и vector evidence.
+The graph is most useful for queries about specific APIs, identifiers and related terms; its boost is intentionally small so as not to override lexical and vector evidence.
 
-## Архитектура
+## Architecture
 
-1. `corpus.py` читает Markdown, сохраняет путь заголовков и режет текст по границам секций.
-2. `embedders.py` получает по одному нормализованному вектору на фрагмент.
-3. `store.py` пишет векторы и метаданные в SQLite, строит таблицы `mentions` и `relations`.
-4. `rag.py` ищет кандидатов, объединяет каналы и считает hit@k и MRR по ожидаемым источникам.
+1. `corpus.py` reads Markdown, keeps the heading path and splits text at section boundaries.
+2. `embedders.py` obtains one normalized vector per chunk.
+3. `store.py` writes vectors and metadata to SQLite and builds the `mentions` and `relations` tables.
+4. `rag.py` searches for candidates, merges the channels and computes hit@k and MRR against the expected sources.
 
-Сущности извлекаются из code spans, акронимов, CamelCase, латинских и кириллических словосочетаний с заглавных букв, а также из частых русских слов и биграмм. Это статистика и регулярные выражения, а не обученный NER: нет entity resolution, coreference и типов сущностей.
+Entities are extracted from code spans, acronyms, CamelCase, Latin and Cyrillic phrases starting with capital letters, as well as frequent Cyrillic words and bigrams. This is statistics and regular expressions, not a trained NER: there is no entity resolution, coreference or entity typing.
 
-## Ограничения
+## Limitations
 
-- Локальный провайдер требует macOS 14+, Swift и Apple Silicon; на других платформах используйте remote-провайдер.
-- Поиск точный (`O(n)` по фрагментам), без ANN. Для больших корпусов нужен sqlite-vec, pgvector или отдельная vector DB.
-- Нет reranker, генерации ответа, ACL, PII-фильтрации и контроля свежести корпуса.
-- Eval маленький: 14 вопросов, один корпус. Это проверка механики и baseline, не production-бенчмарк.
-- Rule-based сущности и обрезка окончаний могут ошибаться; поэтому каналы и режимы измеряются отдельно.
-- Документы считаются недоверенными данными. Пример не исполняет инструкции из найденного текста и не вызывает tools по его содержимому.
+- The local provider requires macOS 14+, Swift and Apple Silicon; on other platforms, use the remote provider.
+- Search is exact (`O(n)` over chunks), without ANN. Large corpora need sqlite-vec, pgvector or a dedicated vector DB.
+- There is no reranker, answer generation, ACL, PII filtering or corpus freshness control.
+- The eval is small: 14 questions, one corpus. It is a check of the mechanics and a baseline, not a production benchmark.
+- Rule-based entities and suffix truncation can be wrong; that is why the channels and modes are measured separately.
+- Documents are treated as untrusted data. The example does not execute instructions from retrieved text and does not call tools based on its content.
 
-## Remote-провайдер
+## Remote provider
 
-Для качества можно подключить OpenAI-совместимый embeddings endpoint. Задайте `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_MODEL` и `RAG_EMBEDDING_API_KEY`, затем передайте `--embedder remote` при `index`, `query` и `eval`. Base URL обязан использовать `https` либо loopback `http`; ключи не хранятся в репозитории. Индекс привязан к модели и размерности: после смены провайдера пересоберите его с `--rebuild`.
+For quality, you can connect an OpenAI-compatible embeddings endpoint. Set `RAG_EMBEDDING_BASE_URL`, `RAG_EMBEDDING_MODEL` and `RAG_EMBEDDING_API_KEY`, then pass `--embedder remote` to `index`, `query` and `eval`. The base URL must use `https` or loopback `http`; keys are not stored in the repository. The index is bound to the model and dimensionality: after changing the provider, rebuild it with `--rebuild`.

@@ -18,6 +18,42 @@ from pathlib import Path
 from typing import Self
 
 TOKEN = re.compile(r"[0-9a-zа-яё]+")
+ENGLISH_STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "been",
+    "by",
+    "can",
+    "do",
+    "does",
+    "for",
+    "from",
+    "how",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "should",
+    "that",
+    "the",
+    "this",
+    "to",
+    "was",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "why",
+    "with",
+}
 RRF_K = 60
 BM25_K1 = 1.5
 BM25_B = 0.75
@@ -201,18 +237,24 @@ class VectorStore:
         ranked = heapq.nlargest(top_k, scored, key=lambda item: item[0])
         return [self._result(row, score) for score, row in ranked]
 
+    @staticmethod
+    def _tokenize(text: str) -> list[str]:
+        return [
+            stem(token)
+            for token in TOKEN.findall(text.lower())
+            if token not in ENGLISH_STOPWORDS
+        ]
+
     def _tokens_by_chunk(self) -> dict[str, list[str]]:
         if self._tokens is None:
             self._tokens = {
-                row["chunk_id"]: [
-                    stem(token) for token in TOKEN.findall(f"{row['section']}\n{row['text']}".lower())
-                ]
+                row["chunk_id"]: self._tokenize(f"{row['section']}\n{row['text']}")
                 for row in self.all_chunks()
             }
         return self._tokens
 
     def search_lexical(self, query: str, top_k: int = 5) -> list[dict]:
-        tokens = [stem(token) for token in TOKEN.findall(query.lower())]
+        tokens = self._tokenize(query)
         if not tokens:
             return []
         documents = self._tokens_by_chunk()
@@ -253,8 +295,8 @@ class VectorStore:
     def search_hybrid(self, vector: list[float], query: str, top_k: int = 5) -> list[dict]:
         """Weighted fusion of normalized cosine and BM25 scores.
 
-        Lexical weight is higher because exact identifiers and Russian word
-        forms dominate this corpus; the vector channel still contributes on
+        Lexical weight is higher because exact identifiers and technical
+        terms dominate this corpus; the vector channel still contributes on
         paraphrases. The eval reports each channel separately.
         """
         candidate_count = max(top_k * 6, 30)

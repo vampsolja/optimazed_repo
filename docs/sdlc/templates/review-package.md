@@ -6,25 +6,25 @@
 
 ## What changed
 
-Краткое описание изменения без пересказа всего кода.
+A brief description of the change without retelling all the code.
 
 ## Requirements
 
 - Acceptance criteria:
-- Ограничения:
-- Что явно вне scope:
+- Constraints:
+- What is explicitly out of scope:
 
 ## Base and head
 
-- Base SHA или исходное состояние:
-- Head SHA или diff:
-- Команды для просмотра:
+- Base SHA or initial state:
+- Head SHA or diff:
+- Commands for viewing:
 
 ## Tests
 
-- Выполненные команды:
-- Результат и exit code:
-- Что не проверено:
+- Commands executed:
+- Result and exit code:
+- What was not verified:
 
 ## Reviewer focus
 
@@ -35,10 +35,10 @@
 
 ## Known limitations
 
-- Остаточные риски:
-- Вопросы к автору:
-- Что не нужно проверять повторно без причины:
+- Residual risks:
+- Questions for the author:
+- What does not need to be re-checked without a reason:
 
 ## Review rules
 
-Не редактировать проверяемый код. Findings классифицировать как critical, important или minor; отделять подтверждённые проблемы от предположений. Не подтверждать заранее выбранное решение.
+Do not edit the code being reviewed. Classify findings as critical, important or minor; separate confirmed problems from assumptions. Do not confirm a pre-selected decision.

@@ -1,31 +1,31 @@
-# Наблюдаемость AI-систем
+# Observability of AI systems
 
-**Срез:** 11.12.2026. Материал описывает телеметрию, атрибуты и практики эксплуатации; конкретные имена атрибутов и статус соглашений сверяйте в первоисточнике `opentelemetry-genai`.
+**Snapshot:** 11.12.2026. This material describes telemetry, attributes, and operating practices; verify specific attribute names and the status of the conventions in the `opentelemetry-genai` primary source.
 
-Обычный APM отвечает на вопросы «доступен ли сервис», «сколько длится запрос» и «где ошибка». Для AI-системы этого недостаточно: один и тот же код с той же моделью может давать разное качество, а стоимость и задержка зависят от длины промпта, retrieval и числа шагов агента. Наблюдаемость должна покрывать не только инфраструктуру, но и поведение модели.
+A conventional APM answers the questions "is the service available", "how long does a request take", and "where is the error". For an AI system this is not enough: the same code with the same model can produce different quality, and cost and latency depend on prompt length, retrieval, and the number of agent steps. Observability must cover not only the infrastructure but also model behavior.
 
-## Три сигнала и четвёртый
+## Three signals and a fourth
 
-| Сигнал | Что даёт | Ограничение |
+| Signal | What it provides | Limitation |
 |---|---|---|
-| Traces | Путь запроса по компонентам и шагам | Дорого хранить целиком, чувствителен к кардинальности |
-| Metrics | Агрегаты: задержка, ошибки, токены, стоимость | Не объясняет причину |
-| Logs | Детали события и ошибки | Объём, риск утечки содержимого |
-| Eval/feedback | Качество и соответствие политике | Запаздывает, зависит от разметки |
+| Traces | The path of a request through components and steps | Expensive to store in full, sensitive to cardinality |
+| Metrics | Aggregates: latency, errors, tokens, cost | Does not explain the cause |
+| Logs | Event details and errors | Volume, risk of content leakage |
+| Eval/feedback | Quality and policy compliance | Lags behind, depends on labeling |
 
-Четвёртый сигнал — результаты eval и обратная связь — связывает технические метрики с продуктовым смыслом. Без него система может быть «зелёной» по доступности и деградировать по качеству.
+The fourth signal — evaluation results and feedback — links technical metrics to product meaning. Without it, a system can be "green" on availability and degrade in quality.
 
-## Что отличается от классического APM
+## What differs from classic APM
 
-- **Недетерминизм.** Повторный запрос не обязан давать тот же ответ; сравнение версий требует набора задач, а не diff ответов.
-- **Единица работы.** Для агента это не один HTTP-вызов, а цепочка шагов с инструментами, повторами и подтверждениями.
-- **Стоимость как SLI.** Токены и число шагов — полноценные метрики, а не только счёт за инфраструктуру.
-- **Содержимое.** Prompt, ответ, документы и tool outputs могут содержать персональные данные и секреты; их нельзя писать по умолчанию.
-- **Версия поведения.** Модель, prompt, retrieval-индекс, tool schema и политика меняют результат; телеметрия должна позволять связать наблюдение с версией.
+- **Non-determinism.** A repeated request does not have to produce the same answer; comparing versions requires a set of tasks, not a diff of responses.
+- **Unit of work.** For an agent this is not a single HTTP call but a chain of steps with tools, retries, and confirmations.
+- **Cost as an SLI.** Tokens and the number of steps are full-fledged metrics, not just an infrastructure bill.
+- **Content.** The prompt, response, documents, and tool outputs may contain personal data and secrets; they must not be written by default.
+- **Behavior version.** The model, prompt, retrieval index, tool schema, and policy change the result; telemetry must let an observation be linked to a version.
 
-## Модель span-ов
+## Span model
 
-Разумная иерархия для типового запроса:
+A reasonable hierarchy for a typical request:
 
 ```text
 request
@@ -38,124 +38,124 @@ request
 └── response (status, latency breakdown)
 ```
 
-Для агента добавляются шаги планирования, вызова инструментов, ожидания подтверждения человеком и повторных попыток. Длинные цепочки стоит ограничивать по числу шагов и помечать превышение бюджета отдельным событием.
+For an agent, planning steps, tool calls, waiting for human confirmation, and retries are added. Long chains should be limited by the number of steps, and a budget overrun should be marked with a separate event.
 
-## Атрибуты
+## Attributes
 
-Полезные и безопасные атрибуты:
+Useful and safe attributes:
 
-- операция: `chat`, `embed`, `retrieve`, `tool`, `agent_step`;
-- модель и версия, провайдер, регион;
-- версия prompt-шаблона и tool schema;
-- токены входа/выхода, cached tokens при наличии;
-- время до первого токена и полное время;
-- finish reason, статус, код ошибки, число повторов;
-- идентификатор tenant/route (без персональных данных);
-- попадание в кэш и тип маршрута (local/remote).
+- operation: `chat`, `embed`, `retrieve`, `tool`, `agent_step`;
+- model and version, provider, region;
+- prompt template version and tool schema;
+- input/output tokens, cached tokens if available;
+- time to first token and total time;
+- finish reason, status, error code, number of retries;
+- tenant/route identifier (no personal data);
+- cache hit and route type (local/remote).
 
-Не используйте как labels метрик текст промпта, пользовательский идентификатор, URL с параметрами или произвольные строки: кардинальность взрывает хранилище и стоимость. Такие значения допустимы только в trace/log с ограниченным доступом.
+Do not use prompt text, user identifiers, URLs with parameters, or arbitrary strings as metric labels: cardinality explodes storage and cost. Such values are acceptable only in traces or logs with restricted access.
 
-## GenAI-соглашения
+## GenAI conventions
 
-Соглашения для генеративного AI описывают операции, модели и токены, но не отменяют локальную политику. При внедрении:
+Conventions for generative AI describe operations, models, and tokens, but do not override local policy. When adopting them:
 
-1. Зафиксируйте версию соглашений и маппинг на свои атрибуты.
-2. Включите запись содержимого только явным решением и для ограниченного набора сценариев.
-3. Проверьте, как SDK обрабатывает ошибки и стриминг: часть атрибутов появляется только в конце.
-4. Убедитесь, что инструменты не дублируют спаны (двойной экспорт искажает задержку и стоимость).
-5. Добавьте собственные атрибуты для версии prompt, индекса и политики.
+1. Record the version of the conventions and the mapping to your attributes.
+2. Enable content recording only by an explicit decision and for a limited set of scenarios.
+3. Check how the SDK handles errors and streaming: some attributes appear only at the end.
+4. Make sure the tools do not duplicate spans (double export distorts latency and cost).
+5. Add your own attributes for the prompt, index, and policy version.
 
-Соглашения меняются; не зашивайте их в дашборды без версии и не считайте, что «стандарт» автоматически покрывает качество и безопасность.
+Conventions change; do not hardcode them into dashboards without a version, and do not assume that a "standard" automatically covers quality and security.
 
-## Приватность телеметрии
+## Telemetry privacy
 
-- Содержимое prompt/ответа по умолчанию не пишите.
-- Редактируйте секреты и персональные данные до записи, а не при отображении.
-- Разделяйте доступ: инженеры видят агрегаты, расследование — ограниченный набор с обоснованием.
-- Задайте срок хранения и процедуру удаления, включая резервные копии и индексы.
-- Изолируйте телеметрию по арендатору; ошибка конфигурации не должна смешивать данные.
-- Для отладки используйте выборку и короткое окно, а не постоянную запись всего.
+- Do not write prompt/response content by default.
+- Redact secrets and personal data before writing, not when displaying.
+- Separate access: engineers see aggregates, an investigation gets a limited set with justification.
+- Define the retention period and deletion procedure, including backups and indexes.
+- Isolate telemetry by tenant; a configuration error must not mix data.
+- For debugging, use sampling and a short window, not continuous recording of everything.
 
-Телеметрия — это обработка данных. Если её цель не описана, сбор всё равно создаёт риск.
+Telemetry is data processing. If its purpose is not described, collection still creates risk.
 
-## Стоимость и кардинальность
+## Cost and cardinality
 
-- Head-sampling удешевляет сбор, но может потерять редкие ошибки; tail-sampling сохраняет интересные трейсы.
-- Разделяйте метрики (низкая кардинальность) и трейсы (высокая детализация).
-- Ограничивайте число атрибутов на спан и длину строк.
-- Считайте стоимость самого наблюдательного контура: объём логов, ретенция, запросы к хранилищу.
-- Семплируйте успешные запросы агрессивнее, чем ошибки и отказы политики.
+- Head-sampling makes collection cheaper but may miss rare errors; tail-sampling keeps interesting traces.
+- Separate metrics (low cardinality) and traces (high detail).
+- Limit the number of attributes per span and string length.
+- Include the cost of the observability control plane itself: log volume, retention, storage queries.
+- Sample successful requests more aggressively than errors and policy refusals.
 
-## Качество, дрейф и обратная связь
+## Quality, drift, and feedback
 
-- Считайте eval-метрики на фиксированном наборе и на живом трафике отдельно.
-- Следите за долей отказов, пустых ответов, нарушений схемы и жалоб.
-- Сравнивайте сегменты: язык, тип задачи, tenant, длина контекста.
-- Связывайте изменения качества с версией модели, prompt, индекса и tool schema.
-- Не превращайте пользовательскую обратную связь в метку без проверки.
-- Для RAG отдельно измеряйте retrieval-метрики и groundedness: ответ может быть вежливым и неверным.
+- Compute evaluation metrics on a fixed set and on live traffic separately.
+- Track the share of refusals, empty responses, schema violations, and complaints.
+- Compare segments: language, task type, tenant, context length.
+- Link quality changes to the model, prompt, index, and tool schema version.
+- Do not turn user feedback into a label without verification.
+- For RAG, measure retrieval metrics and groundedness separately: a response can be polite and wrong.
 
-Деградация часто проявляется раньше в одном сегменте, чем в общем среднем. Средний score без разбивки скрывает проблему.
+Degradation often shows up earlier in one segment than in the overall average. An average score without a breakdown hides the problem.
 
-## Агенты и распределённые вызовы
+## Agents and distributed calls
 
-- Пробрасывайте correlation ID через MCP-вызовы, A2A-задачи и фоновые задания.
-- Фиксируйте шаги, инструменты, аргументы (с редактированием), результат и причину остановки.
-- Помечайте подтверждения человеком и отказы политики как отдельные события.
-- Ограничивайте и измеряйте повторы: слепой retry может дважды выполнить side effect.
-- Для асинхронных задач храните идентификатор задачи и ссылку на её след.
-- Не смешивайте трейсы разных арендаторов в одном потоке без явной изоляции.
+- Propagate the correlation ID through MCP calls, A2A tasks, and background jobs.
+- Record steps, tools, arguments (with redaction), results, and the reason for stopping.
+- Mark human confirmations and policy refusals as separate events.
+- Limit and measure retries: a blind retry can execute a side effect twice.
+- For asynchronous tasks, store the task ID and a link to its trace.
+- Do not mix traces of different tenants in one stream without explicit isolation.
 
-## SLO и алерты
+## SLOs and alerts
 
-| SLI | Пример сигнала | Что ловит |
+| SLI | Example signal | What it catches |
 |---|---|---|
-| Доступность | Доля успешных ответов | Инфраструктурные и провайдерские сбои |
-| Задержка | p95 TTFT и полного ответа | Деградацию модели и retrieval |
-| Качество | Доля pass в online eval | Регрессию prompt/модели |
-| Безопасность | Нарушения policy, injection-срабатывания | Атаки и ошибки guardrails |
-| Стоимость | Токены и стоимость на задачу | Утечки контекста и циклы агента |
-| Ошибки | Ошибки инструментов и схемы | Некорректные контракты |
+| Availability | Share of successful responses | Infrastructure and provider failures |
+| Latency | p95 TTFT and full response | Model and retrieval degradation |
+| Quality | Pass rate in online evaluation | Prompt/model regression |
+| Security | Policy violations, injection triggers | Attacks and guardrail errors |
+| Cost | Tokens and cost per task | Context leaks and agent loops |
+| Errors | Tool and schema errors | Incorrect contracts |
 
-Алерты ставьте на симптомы, важные для пользователя, а не на каждую внутреннюю метрику. У каждого алерта должен быть владелец, порог, runbook и способ проверить гипотезу.
+Set alerts on symptoms that matter to the user, not on every internal metric. Every alert must have an owner, a threshold, a runbook, and a way to test the hypothesis.
 
-## Антипаттерны
+## Anti-patterns
 
-- Логировать полный prompt «потому что удобно».
-- Строить дашборд по средней задержке без p95/p99 и сегментов.
-- Считать число вызовов модели метрикой качества.
-- Использовать пользовательский текст как label.
-- Хранить трейсы вечно без ретенции и удаления.
-- Смешивать eval-результаты разных версий и наборов.
-- Алертить на каждый отказ guardrails без разбора ложных срабатываний.
+- Logging the full prompt "because it is convenient".
+- Building a dashboard on average latency without p95/p99 and segments.
+- Treating the number of model calls as a quality metric.
+- Using user text as a label.
+- Storing traces forever without retention and deletion.
+- Mixing evaluation results from different versions and sets.
+- Alerting on every guardrail refusal without triaging false positives.
 
-## Чек-лист внедрения
+## Adoption checklist
 
-1. Определены SLI/SLO и владельцы для latency, ошибок, качества, безопасности и стоимости.
-2. Зафиксирована схема span-ов и атрибутов с версией соглашений.
-3. Запись содержимого выключена по умолчанию; есть политика исключений.
-4. Настроены redaction, доступ, ретенция и удаление.
-5. Ограничена кардинальность метрик и объём трейсов.
-6. Настроены sampling и сохранение ошибок.
-7. Есть связь наблюдений с версией модели, prompt, индекса и tool schema.
-8. Проверены распределённые вызовы и изоляция арендаторов.
-9. Алерты имеют runbook и проверены на учебном инциденте.
-10. Регулярно пересматриваются метрики и стоимость телеметрии.
+1. SLIs/SLOs and owners are defined for latency, errors, quality, security, and cost.
+2. The span and attribute schema is fixed together with the version of the conventions.
+3. Content recording is off by default; there is an exception policy.
+4. Redaction, access, retention, and deletion are configured.
+5. Metric cardinality and trace volume are limited.
+6. Sampling and error retention are configured.
+7. Observations are linked to the model, prompt, index, and tool schema version.
+8. Distributed calls and tenant isolation are verified.
+9. Alerts have a runbook and have been tested on a training incident.
+10. Telemetry metrics and cost are reviewed regularly.
 
-## Ограничения
+## Limitations
 
-- Материал не фиксирует конкретные имена атрибутов и версии SDK: они меняются.
-- Нет собственных замеров стоимости телеметрии и задержки экспорта.
-- Соглашения покрывают технические сигналы, но не заменяют eval качества и legal review.
-- Поведение провайдеров при стриминге и ошибках требует отдельной проверки.
+- The material does not fix specific attribute names and SDK versions: they change.
+- There are no own measurements of telemetry cost and export latency.
+- The conventions cover technical signals but do not replace quality evaluation and legal review.
+- Provider behavior during streaming and errors requires separate verification.
 
-## Материалы для проверки
+## Materials to verify
 
-- Соглашения и инструменты телеметрии для генеративного AI — источник `opentelemetry-genai`.
-- Метрики serving, KV cache и задержка — источник `vllm`.
-- Эксперименты, метрики и артефакты — источник `mlflow`.
-- [Serving и эксплуатация](serving-and-operations.md) — rollout, SLO и инциденты.
-- [Оценка AI-систем](evaluation.md) — offline/online eval и release gates.
-- [Privacy и инциденты](privacy-and-incidents.md) — хранение, удаление и реагирование.
-- [Стоимость и эффективность](cost-and-efficiency.md) — полный расход, а не только цена вызова.
-- [Автономные агенты](autonomous-agents.md) — бюджеты, approval points и kill switch.
+- Conventions and telemetry tools for generative AI — source `opentelemetry-genai`.
+- Serving metrics, KV cache, and latency — source `vllm`.
+- Experiments, metrics, and artifacts — source `mlflow`.
+- [Serving and operations](serving-and-operations.md) — rollout, SLOs, and incidents.
+- [AI system evaluation](evaluation.md) — offline/online evaluation and release gates.
+- [Privacy and incidents](privacy-and-incidents.md) — storage, deletion, and response.
+- [Cost and efficiency](cost-and-efficiency.md) — the full spend, not just the price of a call.
+- [Autonomous agents](autonomous-agents.md) — budgets, approval points, and kill switch.

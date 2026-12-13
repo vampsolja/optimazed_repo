@@ -1,109 +1,109 @@
-# Актуальность и качество материалов
+# Currency and quality of materials
 
-## Проверка данных
+## Verification of data
 
-Перед включением факта в руководство перепроверьте его в актуальной документации или воспроизводимом тесте. Для продуктовой настройки уточните версию, платформу и область применимости. Если проверить утверждение нельзя, исключите его или явно обозначьте как неизвестное; не заполняйте пробел предположением.
+Before including a fact in a guide, recheck it against current documentation or a reproducible test. For a product setting, clarify the version, platform and scope of applicability. If a claim cannot be verified, exclude it or explicitly mark it as unknown; do not fill the gap with an assumption.
 
-## Маркировка выводов
+## Labeling conclusions
 
-- **Факт:** перепроверен по актуальной официальной документации или воспроизводимому результату.
-- **Наблюдение:** результат отдельного измерения; указать среду, дату и методику.
-- **Оценка:** приближённый расчёт; показать допущения и единицы.
-- **Рекомендация:** практический совет с контекстом, ограничениями и ожидаемым компромиссом.
-- **Непроверено:** не использовать как руководство к действию до проверки.
+- **Fact:** rechecked against current official documentation or a reproducible result.
+- **Observation:** the result of a single measurement; state the environment, date and method.
+- **Estimate:** an approximate calculation; show the assumptions and units.
+- **Recommendation:** practical advice with context, limitations and the expected trade-off.
+- **Unverified:** do not use as guidance for action until verified.
 
-## Происхождение evidence
+## Evidence provenance
 
-Помечайте, откуда взялся вывод:
+Mark where a conclusion came from:
 
-- **observed** — прочитано напрямую в источнике, коде или выводе инструмента;
-- **derived** — вычислено из observed-данных по явному правилу;
-- **inferred** — получено резолвером, эвристикой или моделью и требует проверки;
-- **unknown** — данных нет; не заменяйте догадкой.
+- **observed** — read directly in the source, code or tool output;
+- **derived** — computed from observed data by an explicit rule;
+- **inferred** — produced by a resolver, heuristic or model and requires verification;
+- **unknown** — no data; do not replace it with a guess.
 
-Не смешивайте inferred с observed в одном утверждении. Если вывод зависит от резолвера или модели, укажите это и проверьте на представительном примере.
+Do not mix inferred with observed in a single claim. If a conclusion depends on a resolver or model, state this and verify it on a representative example.
 
-## Статус источника
+## Source status
 
-Канонический набор статусов: `ok`, `no-results`, `partial`, `rate-limited`, `auth-failed`, `timeout`, `schema-drift`, `unreachable`, `skipped-unconfigured`, `error`.
+The canonical set of statuses: `ok`, `no-results`, `partial`, `rate-limited`, `auth-failed`, `timeout`, `schema-drift`, `unreachable`, `skipped-unconfigured`, `error`.
 
-- `ok` — запрос выполнен, данные получены;
-- `no-results` — запрос выполнен, совпадений нет;
-- `partial` — вернулась только часть данных;
-- остальные статусы означают, что источник не подтверждает отсутствие данных.
+- `ok` — the request completed and data was retrieved;
+- `no-results` — the request completed and there are no matches;
+- `partial` — only part of the data was returned;
+- the remaining statuses mean the source does not confirm the absence of data.
 
-Не пишите «в источнике ничего нет», если он был недоступен, не настроен или вернул partial. Укажите статус и ограничение. Полный процесс сбора и цитирования описан в [research pipeline](agent-engineering/research-pipeline.md).
+Do not write "the source has nothing" if it was unavailable, not configured or returned partial. State the status and the limitation. The full collection and citation process is described in the [research pipeline](agent-engineering/research-pipeline.md).
 
-## Запись проверки
+## Verification record
 
-Для быстро меняющихся или важных для решения утверждений фиксируйте:
+For rapidly changing claims or claims important to a decision, record:
 
 ```text
-Статус: факт | наблюдение | оценка | рекомендация | непроверено
-Дата проверки:
-Версия / платформа / область:
-Первичный источник или воспроизводимый тест:
-Метод и условия:
-Ограничения / неопределённость:
+Status: fact | observation | estimate | recommendation | unverified
+Verification date:
+Version / platform / scope:
+Primary source or reproducible test:
+Method and conditions:
+Limitations / uncertainty:
 ```
 
-Внутри репозитория ссылайтесь на относительную документацию. Не выдавайте автоматически загруженную выдержку за проверенный вывод; повторно открывайте первоисточник, когда утверждение зависит от актуального поведения или условий.
+Within the repository, link to relative documentation. Do not present an automatically fetched excerpt as a verified conclusion; reopen the primary source when a claim depends on current behavior or conditions.
 
-## Работа с первоисточниками
+## Working with primary sources
 
-Правило действует для всех Markdown-документов репозитория.
+The rule applies to all Markdown documents in the repository.
 
-- Внешние адреса и нумерованные цитаты в Markdown не добавляются. Внутренние ссылки — относительные.
-- Ссылку на внешний материал храните вне репозитория: в трекере задачи или личной базе; в тексте дайте дату проверки и область утверждения.
-- Не выдавайте пересказ за проверенный факт: утверждение, зависящее от внешней документации, помечается статусом и датой.
-- Если первоисточник недоступен или устарел, укажите это явно; недоступность не доказывает отсутствие требования или возможности.
-- Для собственных измерений приводите воспроизводимую команду, среду и дату.
-- Вторичный пересказ допустим только как дополнительный материал; при наличии первичного документа опирайтесь на первичный.
-- Содержание сторонних материалов может меняться без уведомления; перепроверяйте его при изменении утверждения.
-- Работа с источниками не заменяет ответ специалиста в юридических, медицинских и иных регулируемых вопросах.
+- External addresses and numbered citations are not added to Markdown. Internal links are relative.
+- Keep a link to external material outside the repository: in a task tracker or a personal base; in the text, give the verification date and the scope of the claim.
+- Do not present a retelling as a verified fact: a claim that depends on external documentation is marked with a status and date.
+- If the primary source is unavailable or outdated, state this explicitly; unavailability does not prove the absence of a requirement or capability.
+- For your own measurements, provide a reproducible command, environment and date.
+- A secondary retelling is acceptable only as supplementary material; when a primary document exists, rely on the primary one.
+- The content of third-party materials can change without notice; recheck it when the claim changes.
+- Working with sources does not replace a specialist's answer on legal, medical and other regulated questions.
 
-## Изменчивые сведения
+## Volatile information
 
-Цены, названия и версии моделей, лимиты тарифов, популярность проектов, параметры конфигурации и поддержка MCP/skills быстро меняются. Не выдавайте временный срез за постоянное правило. Удаляйте устаревшее значение вместо сохранения его рядом с актуальной рекомендацией. Реестр страниц с датами и триггерами перепроверки ведётся в [поддержке актуальности](MAINTENANCE.md).
+Prices, model names and versions, plan limits, project popularity, configuration parameters and MCP/skill support change quickly. Do not present a temporary snapshot as a permanent rule. Remove outdated values instead of keeping them next to the current recommendation. A registry of pages with dates and recheck triggers is maintained in [maintaining currency](MAINTENANCE.md).
 
-## Свежесть утверждений
+## Claim freshness
 
-Для волатильных утверждений действует жёсткое окно: **не более 14 календарных дней** с даты независимой проверки.
+For volatile claims a strict window applies: **no more than 14 calendar days** from the date of independent verification.
 
-- 15 дней и больше — `stale`; дата отсутствует — `unverified`; дата в будущем — `invalid`.
-- Стабильные определения и исторические факты могут быть старше 14 дней, если в тексте нет привязки к версии, провайдеру, цене, лимиту или дате.
-- Обновлять дату можно только после повторного чтения первоисточника или повторного запуска воспроизводимого теста; копирование старой даты проверкой не является.
-- Недоступный, частичный или неоднозначный источник даёт `stale` или `unverified`, а не `current`.
-- Проверка выполняется skill [claim-freshness](../.opencode/skills/claim-freshness/SKILL.md) и read-only subagent [freshness-reviewer](../.opencode/agents/freshness-reviewer.md); stale-утверждение в release gate блокирует выпуск.
+- 15 days or more — `stale`; no date — `unverified`; a date in the future — `invalid`.
+- Stable definitions and historical facts may be older than 14 days if the text has no tie to a version, provider, price, limit or date.
+- The date can be updated only after rereading the primary source or rerunning a reproducible test; copying an old date is not verification.
+- An unavailable, partial or ambiguous source yields `stale` or `unverified`, not `current`.
+- Verification is performed by the [claim-freshness](../.opencode/skills/claim-freshness/SKILL.md) skill and the read-only [freshness-reviewer](../.opencode/agents/freshness-reviewer.md) subagent; a stale claim in the release gate blocks the release.
 
-## Публикация изменения
+## Publishing a change
 
-Для значимого изменения документации, skill, script или конфигурации зафиксируйте:
+For a significant change to documentation, a skill, a script or configuration, record:
 
 ```text
-Что изменено:
-Зачем / критерий приёмки:
-Область и риск:
-Проверки (команды и результат):
-Измерения (или н/д):
+What changed:
+Why / acceptance criterion:
+Scope and risk:
+Checks (commands and result):
+Measurements (or n/a):
 Rollback:
 ```
 
-Прикладывайте воспроизводимые измерения, если они есть. Размер файлов, символов или контекста обозначайте как proxy, а не как сэкономленные токены. Если измерений нет, пишите `н/д` и не выводите обещанный процент экономии. Шаблон описания pull request находится в `.github/pull_request_template.md`.
+Attach reproducible measurements if you have them. Report file, character or context size as a proxy, not as saved tokens. If there are no measurements, write `n/a` and do not claim a promised percentage saving. The pull request description template is in `.github/pull_request_template.md`.
 
-## Бенчмарки
+## Benchmarks
 
-Сравнивать на одном наборе задач, версии харнеса и модели, одинаковых правах, контексте и критериях приёмки. Сохранять:
+Compare on one task set, the same harness and model version, equal permissions, context and acceptance criteria. Keep:
 
-- исходную задачу и критерий pass/fail;
-- версию модели, провайдера, харнеса и конфигурации;
-- входные/выходные токены и cache read/write, если доступны;
-- число шагов, tool calls, повторов и время;
-- результат тестов и ручной проверки;
-- полную стоимость задачи и ограничения измерения.
+- the original task and the pass/fail criterion;
+- the model, provider, harness and configuration version;
+- input/output tokens and cache read/write, if available;
+- the number of steps, tool calls, retries and time;
+- the test result and manual verification;
+- the full task cost and measurement limitations.
 
-Не публиковать приватный код, запросы, логи или идентификаторы без разрешения. Для демонстраций использовать синтетические данные.
+Do not publish private code, prompts, logs or identifiers without permission. Use synthetic data for demonstrations.
 
-## Безопасность
+## Security
 
-Инструменты, skills и MCP могут расширять доступ агента к файлам, командам и сети. Применять минимальные права, проверять сторонние зависимости и инструкции, изолировать недоверенные задачи и никогда не коммитить ключи или персональные данные.
+Tools, skills and MCP can expand an agent's access to files, commands and the network. Apply least privilege, verify third-party dependencies and instructions, isolate untrusted tasks, and never commit keys or personal data.

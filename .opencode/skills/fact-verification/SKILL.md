@@ -14,7 +14,7 @@ description: Verify technical claims against current documentation or reproducib
 7. Track source status: `no-results` is not the same as `partial`, `timeout`, `auth-failed`, `rate-limited`, `schema-drift`, or `error`.
 8. Deduplicate by stable URL/ID, not title. Check entity grounding and recency.
 9. Preserve citations to the exact item; never reconstruct or guess a URL.
-10. Summarize in Russian. Keep only conclusions useful for agent-assisted software development, token/resource efficiency, skills, or MCP.
+10. Summarize in English. Keep only conclusions useful for agent-assisted software development, token/resource efficiency, skills, or MCP.
 11. Keep repository guidance self-contained. Do not edit files unless the user asks for implementation.
 
 ## Quality bar

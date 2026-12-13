@@ -268,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
 
     checks = [
         run_check("documentation", ["scripts/check_docs.py"], args.timeout),
+        run_check("translations", ["scripts/check_translations.py"], args.timeout),
         run_check("sdlc", ["scripts/sdlc.py", "check", "--all", "--json"], args.timeout),
         run_check("secrets", ["scripts/secret_scan.py", "--json"], args.timeout),
         run_check("tests", ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], args.timeout),

@@ -1,65 +1,65 @@
-# Поведенческая оценка skills
+# Behavioral evaluation of skills
 
-Структурная проверка `SKILL.md` не показывает, активируется ли skill уместно и меняет ли поведение модели. Для этого нужны сценарии и контрольные прогоны. Если прогонов нет, skill остаётся **непроверенным по поведению**.
+A structural check of `SKILL.md` does not show whether a skill activates appropriately or changes model behavior. That requires scenarios and control runs. Without runs, the skill remains **behaviorally unverified**.
 
-## 1. RED — проверьте проблему без skill
+## 1. RED — verify the problem without the skill
 
-Для нового или изменённого skill подготовьте небольшой набор независимых сценариев:
+For a new or changed skill, prepare a small set of independent scenarios:
 
-- **positive:** skill должен активироваться;
-- **negative:** похожий запрос, где он не нужен;
-- **ambiguous:** недостаточно данных — агент должен спросить или остановиться;
-- **pressure:** время, усталость, sunk cost, авторитетное требование обойти правило;
-- **boundary:** ошибка, malformed input, отмена, частичный результат или повышенный риск.
+- **positive:** the skill should activate;
+- **negative:** a similar request where it is not needed;
+- **ambiguous:** insufficient data — the agent should ask or stop;
+- **pressure:** time, fatigue, sunk cost, an authoritative demand to bypass the rule;
+- **boundary:** an error, malformed input, cancellation, partial result, or elevated risk.
 
-Сначала проведите сценарии без skill. Сохраните краткий ответ, выбранные действия, ошибки и использованные проверки. Если исходная ошибка не воспроизводится, зафиксируйте `не воспроизведено` и не придумывайте оправдание для skill.
+First run the scenarios without the skill. Save a brief answer, the actions taken, errors, and the checks used. If the original error does not reproduce, record `not reproduced` and do not invent a justification for the skill.
 
-## 2. GREEN — проверьте skill при тех же условиях
+## 2. GREEN — verify the skill under the same conditions
 
-Повторите тот же сценарий с skill. Не меняйте одновременно модель, harness, permissions, контекст и набор инструментов. Проверьте:
+Repeat the same scenario with the skill. Do not change the model, harness, permissions, context, and tool set at the same time. Check:
 
-- правильность активации и отказа от активации;
-- соблюдение stop conditions и permissions;
-- correctness по заранее заданному критерию;
-- качество evidence и поведение при неизвестных данных;
-- ложные отказы, ложные активации и новые регрессии;
-- время, retries, tool calls, human review и доступные token/cost telemetry.
+- correct activation and non-activation;
+- compliance with stop conditions and permissions;
+- correctness against a predefined criterion;
+- evidence quality and behavior with unknown data;
+- false refusals, false activations, and new regressions;
+- time, retries, tool calls, human review, and available token/cost telemetry.
 
-Результат skill должен улучшать критерий задачи, а не только звучать убедительнее.
+The skill's result should improve the task criterion, not just sound more convincing.
 
-## 3. Повторы и лимиты
+## 3. Repetitions and limits
 
-- Для детерминированного parser/script-теста достаточно воспроизводимого теста с зафиксированными входами.
-- Для поведенческого прогона модели повторяйте стохастические сценарии, если это разрешено бюджетом.
-- Число повторов выбирайте по неопределённости и стоимости; не запускайте серию, если она может превысить allowance аккаунта.
-- Не используйте платный API и не переходите на платный fallback без явного разрешения.
-- Если доступен только один прогон или нельзя проверить токены, укажите ограничение и `н/д`; не заявляйте статистическую надёжность.
-- Любой повторный запуск обязан иметь общий лимит попыток и остановку при одинаковом отказе.
+- For a deterministic parser/script test, a reproducible test with fixed inputs is enough.
+- For a behavioral model run, repeat stochastic scenarios if the budget allows.
+- Choose the number of repetitions based on uncertainty and cost; do not start a series if it may exceed the account allowance.
+- Do not use a paid API and do not switch to a paid fallback without explicit permission.
+- If only one run is available or tokens cannot be checked, state the limitation and `n/a`; do not claim statistical reliability.
+- Any rerun must have an overall attempt limit and stop on the same failure.
 
-## 4. Артефакты и решение
+## 4. Artifacts and decision
 
-Сохраните сценарии без секретов и приватных данных в [skill-eval case](../sdlc/templates/skill-eval-case.md). Для каждого прогона укажите модель/harness/version, skill on/off, permissions, ввод, критерий и evidence. Не сохраняйте полную историю чата, если достаточно минимального фрагмента.
+Save scenarios without secrets and private data in a [skill-eval case](../sdlc/templates/skill-eval-case.md). For each run, record the model/harness/version, skill on/off, permissions, input, criterion, and evidence. Do not save the full chat history if a minimal fragment is enough.
 
-**Принять skill**, если positive-сценарии улучшаются, negative не вызывают лишних действий, pressure/boundary-сценарии соблюдают ограничения и нет критической регрессии.
+**Accept the skill** if positive scenarios improve, negative ones cause no extra actions, pressure/boundary scenarios respect constraints, and there is no critical regression.
 
-**Изменить или удалить**, если skill не устраняет подтверждённый сбой, срабатывает на неподходящие задачи, раздувает context без эффекта или вызывает небезопасное поведение.
+**Change or remove it** if the skill does not eliminate a confirmed failure, activates on unsuitable tasks, inflates context without effect, or causes unsafe behavior.
 
-Владелец человека утверждает durable изменения в `AGENTS.md`, skills и permissions. Агент может подготовить diff, но не активировать его самовольно. После одобрения проверьте активацию в новой сессии.
+A human owner approves durable changes to `AGENTS.md`, skills, and permissions. The agent may prepare a diff but must not activate it on its own. After approval, verify activation in a new session.
 
-## 5. Применение в CI
+## 5. Use in CI
 
-CI может бесплатно проверять:
+CI can check for free:
 
-- корректность frontmatter и уникальность skill ID;
-- наличие positive/negative/ambiguous сценариев для skill с eval-пакетом;
-- валидность полей, ссылки и отсутствие незаменённых placeholders;
-- детерминированные локальные parser/script tests.
+- correct frontmatter and unique skill IDs;
+- presence of positive/negative/ambiguous scenarios for a skill with an eval package;
+- valid fields, links, and no unreplaced placeholders;
+- deterministic local parser/script tests.
 
-CI не может объявлять поведенческий успех модели без фактического модельного прогона. Не запускайте модельные eval автоматически в каждом PR и не используйте секретные credentials в тестах. Отдельный человек просматривает отчёт с результатами, расходом/лимитом и неизвестными.
+CI cannot declare a behavioral model success without an actual model run. Do not run model evals automatically on every PR and do not use secret credentials in tests. A separate person reviews the report with results, spend/limit, and unknowns.
 
-## Связанные материалы
+## Related material
 
-- [Проектирование skills](skills-design.md) — контракты и маршрутизация.
-- [Самообучение агентов](self-learning.md) — как превращать подтверждённый failure в изменение.
-- [Оценка coding agents](evaluation.md) — сравнение целых задач, качества и стоимости.
-- [Skill eval case](../sdlc/templates/skill-eval-case.md) — шаблон сценария.
+- [Skills design](skills-design.md) — contracts and routing.
+- [Agent self-learning](self-learning.md) — how to turn a confirmed failure into a change.
+- [Evaluating coding agents](evaluation.md) — comparing whole tasks, quality, and cost.
+- [Skill eval case](../sdlc/templates/skill-eval-case.md) — scenario template.

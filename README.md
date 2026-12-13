@@ -1,40 +1,40 @@
 # AI SDLC Control Plane
 
-Практическая база знаний по ML lifecycle и локальный CLI для AI SDLC: task workspaces, артефакты, gates и evidence. Фокус — проверяемые рекомендации и видимые пробелы, а не обещание полного покрытия.
+A practical knowledge base for the ML lifecycle and a local CLI for AI SDLC: task workspaces, artifacts, gates, and evidence. The focus is verifiable guidance and visible gaps, not a promise of complete coverage.
 
-**Статус: релиз `1.0.0`.** Контракт CLI и формат `task.json` schema v2 зафиксированы; ломающие изменения — только с major-версией. SLA и гарантий поддержки нет. Подробнее — в разделе [«Статус и гарантии»](#статус-и-гарантии). Краткое резюме на английском: [README.en.md](README.en.md).
+**Status: release `1.0.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
-## Что это
+## What this is
 
-Две части, которые проверяют друг друга:
+Two parts that check each other:
 
-- **База знаний** — руководства по полному циклу: постановка задачи, данные, обучение и адаптация, RAG, агенты, eval, безопасность, эксплуатация, governance.
-- **Локальный tooling** — CLI `sdlc`, шаблоны артефактов, проверка gates, отчёт `automate.py` и измерение coverage тестов. Работает без сети и без runtime-зависимостей на Python 3.12+.
+- **Knowledge base** — guides across the full lifecycle: problem framing, data, training and adaptation, RAG, agents, eval, security, operations, and governance.
+- **Local tooling** — the `sdlc` CLI, artifact templates, gate validation, the `automate.py` report, and test coverage measurement. It runs offline with no runtime dependencies on Python 3.12+.
 
-## Для кого
+## Who it is for
 
-- инженерам и tech leads, которые внедряют AI-функции и хотят процесс с evidence, а не чеклист без проверки;
-- ML/AI-специалистам, которым нужны процедуры для data, training, serving и eval в одном месте;
-- тем, кто настраивает агентов и skills в репозитории и хочет ограничить их проверками;
-- авторам внутренних стандартов: gates и шаблоны можно взять как отправную точку и адаптировать.
+- engineers and tech leads introducing AI features who want a process with evidence, not a checklist without verification;
+- ML/AI specialists who need procedures for data, training, serving, and eval in one place;
+- people configuring agents and skills in a repository who want to constrain them with checks;
+- authors of internal standards: gates and templates can serve as a starting point and be adapted.
 
-Не заменяет: SaaS-платформу, юридическое заключение, аудит или сертификацию.
+It does not replace a SaaS platform, legal advice, an audit, or certification.
 
-## Зачем
+## Why
 
-Решения об AI-системе обычно размазаны по чатам, а «готово» означает разное для автора, reviewer и владельца. Проект делает процесс явным:
+Decisions about an AI system are usually spread across chats, and "done" means different things to the author, reviewer, and owner. This project makes the process explicit:
 
-- gates с критерием остановки и evidence, а не только статусом в трекере;
-- артефакты — task contract, risk register, eval plan, release checklist, — которые проверяются скриптом;
-- маркировка утверждений: факт, наблюдение, оценка, рекомендация, непроверено;
-- изменчивые данные перепроверяются по первоисточнику, а не копируются в таблицы;
-- ограниченная автономия агента: high-risk решения требуют явного approve человека;
-- оценка системы в целом — качество, безопасность, задержка, стоимость, надёжность, сопровождение, — а не одного показателя;
-- синхронизированные источники считаются недоверенным входом, а не подтверждённой рекомендацией.
+- gates with a stop criterion and evidence, not just a status in a tracker;
+- artifacts — task contract, risk register, eval plan, release checklist — that a script validates;
+- labeled claims: fact, observation, estimate, recommendation, unverified;
+- volatile data is re-checked against the primary source instead of being copied into tables;
+- bounded agent autonomy: high-risk decisions require explicit human approval;
+- evaluation of the whole system — quality, security, latency, cost, reliability, maintainability — not a single metric;
+- synchronized sources are treated as untrusted input, not as confirmed guidance.
 
-## Быстрый старт
+## Quick start
 
-Установка редактируемая: CLI читает шаблоны из `docs/sdlc/templates` текущего checkout.
+The install is editable: the CLI reads templates from `docs/sdlc/templates` in the current checkout.
 
 ```bash
 python3 -m venv .venv
@@ -47,14 +47,14 @@ sdlc --version
 sdlc 1.0.0
 ```
 
-Проверка эталонной задачи (сеть не нужна):
+Validate the reference task (no network required):
 
 ```bash
 sdlc check examples/sdlc-demo
 ```
 
 ```text
-Task: sdlc-demo — Проверка длины входного значения
+Task: sdlc-demo — Input length validation
 Owner: demo-owner; risk: low; stage: release
   intake         pass
   design         pass
@@ -67,54 +67,54 @@ All gates are pass or waived.
 SDLC check passed (1 task(s)).
 ```
 
-Своя задача:
+Create your own task:
 
 ```bash
-sdlc new demo-task --title "Проверка входного значения" --owner "team-or-person"
+sdlc new demo-task --title "Input validation" --owner "team-or-person"
 sdlc status work/demo-task
 ```
 
-Новая задача стартует с открытыми gates и намеренно не проходит `check`, пока артефакты не заполнены. Без установки те же команды доступны как `python3 scripts/sdlc.py ...`.
+A new task starts with open gates and intentionally fails `check` until its artifacts are filled in. Without installation, the same commands are available as `python3 scripts/sdlc.py ...`.
 
-## Что внутри
+## What is inside
 
-- [AI SDLC Control Plane](docs/sdlc/README.md) — полный цикл с gates, шаблонами артефактов, CLI и примером.
-- [Карта документации](docs/README.md) — где искать рекомендации и как читать материалы.
-- [Карта AI/ML lifecycle](docs/ai-engineering/README.md) — области разработки ИИ-систем и пробелы в руководствах.
-- [Принципы качества и источников](docs/QUALITY.md) — как проверяются рекомендации, цифры и конфигурации.
-- [Автоматизация проекта](docs/automation.md) — что запускается само, а что остаётся на review человеку.
-- [Case study: quality gates](docs/case-studies/quality-gates.md) — что реально ловят локальные проверки, с метриками и ограничениями.
-- [Офлайн RAG-пример](examples/rag-offline/README.md) — hybrid retrieval, rerank, access filtering и eval со ссылками на источники.
-- [Офлайн agent/eval-пример](examples/agent-eval/README.md) — fake tools, трассировка, отказ и eval harness с метриками.
-- [A2A: взаимодействие агентов](docs/agent-engineering/agent-to-agent-protocol.md) — обнаружение, задачи, доверие и мультиарендность.
-- [Computer use](docs/agent-engineering/computer-use-agents.md) — управление интерфейсом, песочница и проверки безопасности.
-- [Небольшие модели и on-device](docs/ai-engineering/small-models-on-device.md) — квантование, рантаймы, приватность и eval на устройстве.
-- [Long context и память](docs/agent-engineering/long-context-and-memory.md) — окно, память, сжатие и безопасность.
-- [Наблюдаемость AI-систем](docs/ai-engineering/observability.md) — traces, метрики, приватность телеметрии и SLO.
-- [Guardrails и red team](docs/ai-engineering/guardrails-and-red-team.md) — модель угроз, слои защиты и проверка обхода.
-- [AI product UX](docs/ai-engineering/ai-product-ux.md) — доверие, контроль, отказы и метрики взаимодействия.
-- [Spec-driven разработка](docs/agent-engineering/spec-driven-development.md) — спецификация как контракт для coding-агента.
-- [Cost harness](examples/cost-harness/README.md) — tokens, время и retries по записанным прогонам, без цен и валют.
-- [Самообучение агентов](docs/agent-engineering/self-learning.md) — как превращать corrections и failures в проверяемые правила.
-- [Skills и агенты OpenCode](docs/opencode/skills-and-agents.md) — роли и процедуры, созданные для работы с базой знаний.
-- [Выбор MCP](docs/mcp/README.md) — проектная политика интеграций и безопасности.
-- [Поддержка актуальности](docs/MAINTENANCE.md) — какие страницы перепроверять и когда.
-- [План развития](docs/ROADMAP.md) — этапы и критерии публикации preview.
-- [Реестр ремедиации](docs/plans/remediation.md) — задачи, зависимости, блокеры и evidence.
+- [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
+- [Documentation map](docs/README.md) — where to find guidance and how to read the material.
+- [AI/ML lifecycle map](docs/ai-engineering/README.md) — areas of AI system development and gaps in the guides.
+- [Quality and source principles](docs/QUALITY.md) — how recommendations, numbers, and configurations are verified.
+- [Project automation](docs/automation.md) — what runs automatically and what stays with a human reviewer.
+- [Case study: quality gates](docs/case-studies/quality-gates.md) — what local checks actually catch, with metrics and limitations.
+- [Offline RAG example](examples/rag-offline/README.md) — hybrid retrieval, rerank, access filtering, and eval with source links.
+- [Offline agent/eval example](examples/agent-eval/README.md) — fake tools, tracing, refusal, and an eval harness with metrics.
+- [A2A: agent interoperability](docs/agent-engineering/agent-to-agent-protocol.md) — discovery, tasks, trust, and multi-tenancy.
+- [Computer use](docs/agent-engineering/computer-use-agents.md) — interface control, sandboxing, and security checks.
+- [Small models and on-device](docs/ai-engineering/small-models-on-device.md) — quantization, runtimes, privacy, and on-device eval.
+- [Long context and memory](docs/agent-engineering/long-context-and-memory.md) — windows, memory, compression, and security.
+- [AI system observability](docs/ai-engineering/observability.md) — traces, metrics, telemetry privacy, and SLOs.
+- [Guardrails and red team](docs/ai-engineering/guardrails-and-red-team.md) — threat models, defense layers, and bypass testing.
+- [AI product UX](docs/ai-engineering/ai-product-ux.md) — trust, control, refusals, and interaction metrics.
+- [Spec-driven development](docs/agent-engineering/spec-driven-development.md) — the specification as a contract for a coding agent.
+- [Cost harness](examples/cost-harness/README.md) — tokens, time, and retries from recorded runs, without prices or currencies.
+- [Agent self-learning](docs/agent-engineering/self-learning.md) — turning corrections and failures into verifiable rules.
+- [OpenCode skills and agents](docs/opencode/skills-and-agents.md) — roles and procedures built for working with the knowledge base.
+- [Choosing MCP](docs/mcp/README.md) — project policy for integrations and security.
+- [Keeping content current](docs/MAINTENANCE.md) — which pages to re-check and when.
+- [Roadmap](docs/ROADMAP.md) — stages and preview publication criteria.
+- [Remediation register](docs/plans/remediation.md) — tasks, dependencies, blockers, and evidence.
 
-## Статус и гарантии
+## Status and guarantees
 
-Релиз `1.0.0`:
+Release `1.0.0`:
 
-- **Работает:** офлайн-запуск без runtime-зависимостей, команды `init`, `status`, `check`, `learn`, `migrate`, проверки `check_docs.py`, `automate.py`, `coverage_report.py`, ruff и pyright в CI, docs site на GitHub Pages.
-- **Стабильно:** контракт CLI, формат `task.json` schema v2, шаблоны артефактов; ломающие изменения — только с major-версией.
-- **Может измениться:** структура разделов документации и тексты руководств, добавление gates и проверок, формат отчётов.
-- **Не обещается:** SLA, поддержка сторонних моделей, провайдеров и харнесов.
-- **Ограничения:** материалы не являются юридическим заключением; legal review не закрыт; внешнего reviewer нет, релиз подтверждён self-review.
+- **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
+- **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.
+- **May change:** the documentation section structure and guide text, additional gates and checks, and report formats.
+- **Not promised:** an SLA, support for third-party models, providers, or harnesses.
+- **Limitations:** the material is not legal advice; legal review is not closed; there is no external reviewer, and the release is confirmed by self-review.
 
-Критерии релиза и остаточные риски — в [реестре ремедиации](docs/plans/remediation.md) и [журнале выполнения](docs/plans/remediation-log.md).
+Release criteria and residual risks are in the [remediation register](docs/plans/remediation.md) and the [execution log](docs/plans/remediation-log.md).
 
-## Проверка
+## Verification
 
 ```bash
 python3 scripts/check_docs.py
@@ -125,17 +125,17 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/automate.py --write reports/status.md
 ```
 
-`check_docs.py` проверяет структуру, внутренние ссылки и якоря, а также запрет внешних адресов. `markdownlint-cli2` проверяет форматирование Markdown; правила для этого репозитория заданы в `.markdownlint-cli2.yaml`. `secret_scan.py` ищет по локальным файлам шаблоны известных токенов и ключей; найденное значение не печатается. `sdlc.py` проверяет артефакты и закрытие gates; открытые gates дают exit 1. `automate.py` запускает все проверки и собирает отчёт с human review queue; CI делает это еженедельно.
+`check_docs.py` validates structure, internal links and anchors, and rejects external addresses. `markdownlint-cli2` checks Markdown formatting; this repository's rules are in `.markdownlint-cli2.yaml`. `secret_scan.py` searches local files for known token and key patterns; it never prints the matched value. `sdlc.py` validates artifacts and closed gates; open gates return exit 1. `automate.py` runs all checks and builds a report with a human review queue; CI does this weekly.
 
-## Участие и поддержка
+## Contributing and support
 
-- [Как участвовать](CONTRIBUTING.md) — scope, окружение, проверки и правила документов.
-- [Кодекс поведения](CODE_OF_CONDUCT.md) — ожидаемое поведение и порядок разбора нарушений.
-- [Политика безопасности](SECURITY.md) — поддерживаемые версии, приватный отчёт и disclosure.
-- [Поддержка](SUPPORT.md) — куда обращаться, что приложить и чего ждать.
-- [Governance](GOVERNANCE.md) — роли, принятие решений и bus factor.
-- [История изменений](CHANGELOG.md) — что вошло в версию.
+- [How to contribute](CONTRIBUTING.md) — scope, environment, checks, and documentation rules.
+- [Code of conduct](CODE_OF_CONDUCT.md) — expected behavior and how violations are handled.
+- [Security policy](SECURITY.md) — supported versions, private reporting, and disclosure.
+- [Support](SUPPORT.md) — where to ask, what to include, and what to expect.
+- [Governance](GOVERNANCE.md) — roles, decision-making, and bus factor.
+- [Changelog](CHANGELOG.md) — what shipped in each version.
 
-## Лицензия
+## License
 
-Код и документация распространяются по лицензии [MIT](LICENSE), если в файле или каталоге не указано иное. Сторонние материалы и их лицензии перечислены в [third-party notices](docs/reference/third-party.md).
+Code and documentation are distributed under the [MIT](LICENSE) license unless a file or directory states otherwise. Third-party material and its licenses are listed in [third-party notices](docs/reference/third-party.md).

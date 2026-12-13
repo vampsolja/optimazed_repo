@@ -1,52 +1,52 @@
-# Repo map: дешёвая карта проекта
+# Repo map: a cheap project map
 
-Repo map — детерминированный список файлов, языков, тестов, документации и entry points. Он помогает агенту начать разведку без полного чтения репозитория. Это не семантический граф и не замена поиску по символам: карта показывает, где искать, а не что именно делает код.
+A repo map is a deterministic list of files, languages, tests, documentation and entry points. It helps an agent start reconnaissance without reading the entire repository. It is not a semantic graph and not a replacement for symbol search: the map shows where to look, not what the code actually does.
 
-## Когда использовать
+## When to use it
 
-- Новая задача в незнакомом репозитории.
-- Нужно понять, где тесты, документация, CI и точки входа.
-- Контекст ограничен, а полный `find` или чтение дерева слишком дорого.
-- Нужно проверить, не пропущены ли тесты или docs в задаче.
+- A new task in an unfamiliar repository.
+- You need to understand where tests, documentation, CI and entry points are.
+- Context is limited and a full `find` or reading the tree is too expensive.
+- You need to check whether tests or docs are missing from a task.
 
-Не используйте карту вместо точного поиска, чтения реализации и проверки поведения. Для символов, вызовов и зависимостей применяйте `rg`, LSP/навигацию и тесты.
+Do not use the map instead of precise search, reading the implementation and verifying behavior. For symbols, calls and dependencies, use `rg`, LSP/navigation and tests.
 
-## Команда
+## Command
 
 ```bash
 python3 scripts/repo_map.py --root .
 python3 scripts/repo_map.py --root . --json
 ```
 
-Скрипт читает только имена файлов и расширения. Содержимое файлов не читается и не передаётся наружу. Каталоги `.git`, `.venv`, `node_modules`, `harness2`, `work`, `dist` и кэши пропускаются; symlink-файлы игнорируются.
+The script reads only file names and extensions. File contents are not read or sent anywhere. The directories `.git`, `.venv`, `node_modules`, `harness2`, `work`, `dist` and caches are skipped; symlink files are ignored.
 
-## Что смотреть
+## What to look at
 
-1. **Языки и top-level dirs** — где сосредоточен код и документация.
+1. **Languages and top-level dirs** — where code and documentation are concentrated.
 2. **Entry points** — `README`, `AGENTS.md`, `pyproject.toml`, `package.json`, `Makefile`, `Dockerfile`, CI workflows.
-3. **Tests** — есть ли тесты и где они лежат.
-4. **Docs** — какие `.md` файлы существуют; затем откройте только релевантные.
-5. **Truncated** — если файлов больше лимита, карта неполная; увеличьте `--max-files` или сузьте root.
+3. **Tests** — whether tests exist and where they live.
+4. **Docs** — which `.md` files exist; then open only the relevant ones.
+5. **Truncated** — if there are more files than the limit, the map is incomplete; increase `--max-files` or narrow the root.
 
-## Рабочий цикл агента
+## Agent workflow
 
-1. Постройте карту.
-2. Выберите 3–7 релевантных путей.
-3. Найдите символы и вызовы точным поиском.
-4. Прочитайте только нужные диапазоны и тесты.
-5. Запишите пути и ограничения в [context pack](../sdlc/templates/context-pack.md).
-6. После изменения проверьте, не появились ли новые entry points, тесты или docs.
+1. Build the map.
+2. Choose 3–7 relevant paths.
+3. Find symbols and calls with precise search.
+4. Read only the needed ranges and tests.
+5. Record the paths and limitations in the [context pack](../sdlc/templates/context-pack.md).
+6. After a change, check whether new entry points, tests or docs have appeared.
 
-## Ограничения
+## Limitations
 
-- Карта не показывает зависимости, ownership и семантику.
-- Расширение не всегда равно языку; unknown extensions попадают в отдельную категорию.
-- Скрипт использует фиксированный skip list, а не `.gitignore`; для нестандартных каталогов сузьте root или дополните список. `build`, `dist`, `work`, `coverage` пропускаются только на верхнем уровне, чтобы не потерять вложенный исходный код.
-- Для очень больших monorepo карта может быть неполной; запустите скрипт отдельно для каждого root с `--json` и объедините результаты, либо используйте специализированный code graph.
-- Не коммитьте персональную карту с локальными путями; генерируйте её по запросу.
+- The map does not show dependencies, ownership or semantics.
+- An extension does not always equal a language; unknown extensions fall into a separate category.
+- The script uses a fixed skip list rather than `.gitignore`; for non-standard directories, narrow the root or extend the list. `build`, `dist`, `work`, `coverage` are skipped only at the top level so that nested source code is not lost.
+- For very large monorepos the map may be incomplete; run the script separately for each root with `--json` and merge the results, or use a specialized code graph.
+- Do not commit a personal map with local paths; generate it on demand.
 
-## Связь с code graph
+## Relation to the code graph
 
-Полный code graph полезен для зависимостей и запросов между компонентами, но требует индексации и может быть дорогим. Repo map — дешёвый первый шаг, который не требует LLM, embeddings или внешнего сервиса. Если проект нуждается в постоянном graph, храните версию схемы, помечайте связи как `EXTRACTED` или `INFERRED` и проверяйте, что graph не устарел.
+A full code graph is useful for dependencies and cross-component queries, but it requires indexing and can be expensive. A repo map is a cheap first step that requires no LLM, embeddings or external service. If a project needs a permanent graph, store the schema version, mark edges as `EXTRACTED` or `INFERRED` and verify that the graph is not stale.
 
-Связанные материалы: [рабочий цикл агента](workflow.md), [subagent workflow](subagent-workflow.md), [MCP tool design](../mcp/tool-design.md).
+Related materials: [agent workflow](workflow.md), [subagent workflow](subagent-workflow.md), [MCP tool design](../mcp/tool-design.md).

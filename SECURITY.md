@@ -1,60 +1,60 @@
-# Политика безопасности
+# Security policy
 
-## Поддерживаемые версии
+## Supported versions
 
-Проект находится в preview. Исправления безопасности выходят для текущей ветки `0.1.x`; более старые версии не поддерживаются.
+The project is released as `1.0.0`. Security fixes are provided for the current `1.0.x` branch; older versions are not supported.
 
-| Версия | Поддержка |
+| Version | Supported |
 |---|---|
-| 0.1.x | Да |
-| < 0.1 | Нет |
+| 1.0.x | Yes |
+| < 1.0 | No |
 
-## Область
+## Scope
 
-В область входят:
+In scope:
 
-- скрипты в `scripts/` и тесты в `tests/`;
-- шаблоны и проверки в `docs/sdlc/`;
-- конфигурация и skills в `.opencode/`;
-- workflow в `.github/workflows/`;
-- инструкции, которые могут привести к утечке данных или секретов.
+- scripts in `scripts/` and tests in `tests/`;
+- templates and checks in `docs/sdlc/`;
+- configuration and skills in `.opencode/`;
+- workflows in `.github/workflows/`;
+- instructions that could lead to data or secret leakage.
 
-Вне области: уязвимости сторонних моделей, провайдеров, харнесов и пакетов; инциденты в инфраструктуре пользователя. О них сообщайте соответствующему поставщику.
+Out of scope: vulnerabilities in third-party models, providers, harnesses, and packages; incidents in the user's infrastructure. Report those to the relevant vendor.
 
-## Как сообщить
+## How to report
 
-Не открывайте публичный issue с деталями уязвимости.
+Do not open a public issue with vulnerability details.
 
-1. Используйте приватный отчёт об уязвимости в GitHub для этого репозитория, если он доступен.
-2. Если приватный канал недоступен, напишите владельцу репозитория приватным сообщением и укажите минимальный объём деталей.
+1. Use GitHub's private vulnerability report for this repository when available.
+2. If the private channel is unavailable, contact the repository owner privately with the minimum necessary detail.
 
-Укажите:
+Include:
 
-- версию или коммит;
-- затронутый компонент;
-- шаги воспроизведения и наблюдаемое влияние;
-- минимальный proof of concept без реальных секретов и персональных данных;
-- известные ограничения и предложения по исправлению.
+- the version or commit;
+- the affected component;
+- reproduction steps and observed impact;
+- a minimal proof of concept without real secrets or personal data;
+- known limitations and suggested fixes.
 
-## Что происходит дальше
+## What happens next
 
-- Подтверждение получения — в течение 7 календарных дней, по возможности.
-- Первичная оценка и решение о severity — после воспроизведения.
-- Исправление и раскрытие деталей — по согласованию с автором отчёта; ориентир — 90 дней с момента подтверждения.
-- Автор отчёта указывается в описании исправления, если он этого хочет.
+- Acknowledgement within 7 calendar days when possible.
+- Initial assessment and severity decision after reproduction.
+- A fix and disclosure by agreement with the reporter; the target is 90 days from acknowledgement.
+- The reporter is credited in the fix description if they want to be.
 
-Гарантированных сроков и bug bounty нет. Это best-effort процесс для preview-проекта.
+There are no guaranteed timelines and no bug bounty. This is a best-effort process for a small project.
 
-## Безопасная гавань
+## Safe harbor
 
-Добросовестное исследование в рамках этой политики не преследуется: не выходите за пределы своих данных, не нарушайте работу сервисов, не публикуйте чужие секреты и персональные данные и не используйте найденное дольше, чем нужно для отчёта.
+Good-faith research within this policy is not pursued: do not exceed your own data, disrupt services, publish other people's secrets or personal data, or retain findings longer than needed for the report.
 
-## Секреты
+## Secrets
 
-- Секреты и токены не коммитятся; локальные значения хранятся в `.env`, который игнорируется.
-- Если секрет попал в репозиторий, сначала отзовите и замените его, затем сообщите приватно: история git сохраняет значение.
-- Не прикладывайте к issue реальные ключи, логи с токенами и персональные данные; заменяйте их на синтетические примеры.
+- Secrets and tokens are never committed; local values live in `.env`, which is ignored.
+- If a secret reaches the repository, revoke and replace it first, then report privately: git history retains the value.
+- Do not attach real keys, logs with tokens, or personal data to an issue; replace them with synthetic examples.
 
-## Зависимости
+## Dependencies
 
-Runtime-зависимостей у пакета нет. Перед добавлением зависимости проверьте необходимость, лицензию, поддержку и поверхность атаки; это отдельное решение владельца.
+The package has no runtime dependencies. Before adding a dependency, check necessity, license, maintenance, and attack surface; this is a separate owner decision.

@@ -1,6 +1,6 @@
 ---
 name: knowledge-curation
-description: Add concise, verified Russian guidance without duplication
+description: Add concise, verified guidance without duplication
 ---
 
 ## Workflow
@@ -16,7 +16,7 @@ description: Add concise, verified Russian guidance without duplication
 
 ## Editing rules
 
-- Write in clear Russian; retain standard English names for APIs and concepts.
+- Write in clear English; retain standard names for APIs and concepts.
 - Do not turn a single benchmark into a universal ranking.
 - Keep repository prose concise and self-contained.
 - Do not copy credentials, machine-specific paths, private prompts, or raw session logs.

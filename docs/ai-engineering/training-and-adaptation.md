@@ -1,149 +1,149 @@
-# Обучение и адаптация моделей
+# Training and adapting models
 
-Не начинайте с fine-tuning только потому, что он доступен. Сначала определите, чего именно не хватает существующей системе, и выберите наименее дорогой способ закрыть этот разрыв.
+Do not start with fine-tuning just because it is available. First determine what exactly the existing system lacks, then choose the least expensive way to close that gap.
 
-## Выбор подхода
+## Choosing an approach
 
-| Подход | Подходит, когда | Основные ограничения |
+| Approach | Suits when | Main limitations |
 |---|---|---|
-| Prompting / in-context examples | Нужно быстро изменить инструкции, формат или поведение без изменения весов | Контекст ограничен; результат чувствителен к формулировкам и примерам |
-| Retrieval / RAG | Ответ зависит от изменяемых, частных или цитируемых знаний | Требуется поддерживать корпус, поиск и отдельную оценку retrieval и генерации |
-| Fine-tuning | Повторяющийся шаблон поведения или задача плохо достигается prompt-ом, а есть качественные репрезентативные примеры | Нужны права на данные и базовую модель, ресурс обучения, eval, обслуживание версий; обновление фактов не становится автоматически надёжным |
-| Distillation | Нужно перенести проверенное поведение в меньшую или более дешёвую модель | Ошибки учителя могут закрепиться; необходимо проверить права, покрытие и регрессию качества |
-| Обучение с нуля | Есть особое требование, которое нельзя разумно закрыть адаптацией готовой модели, и доступны данные, инфраструктура и команда | Самая высокая стоимость, длительность и потребность в экспертизе; нужен отдельный план управления модельным риском |
+| Prompting / in-context examples | Instructions, format, or behavior must change quickly without changing weights | Context is limited; the result is sensitive to wording and examples |
+| Retrieval / RAG | The answer depends on changing, private, or citable knowledge | Requires maintaining the corpus, retrieval, and a separate evaluation of retrieval and generation |
+| Fine-tuning | A repeated behavior pattern or task is poorly achieved by prompting, and high-quality representative examples exist | Requires rights to the data and the base model, training resources, eval, and version maintenance; updating facts does not automatically become reliable |
+| Distillation | Verified behavior must be transferred into a smaller or cheaper model | Teacher errors may become entrenched; rights, coverage, and quality regression must be checked |
+| Training from scratch | A special requirement cannot reasonably be met by adapting an existing model, and data, infrastructure, and team are available | The highest cost, duration, and expertise requirements; requires a separate model risk management plan |
 
-Сначала попробуйте prompting и retrieval, если проблему можно решить инструкциями или актуальными источниками. Рассматривайте обучение весов, когда измеренный baseline показывает устойчивый пробел и сравнение подтверждает ожидаемую пользу после учёта подготовки данных, compute, eval и эксплуатации.
+Try prompting and retrieval first if the problem can be solved with instructions or current sources. Consider training weights when a measured baseline shows a persistent gap and a comparison confirms the expected benefit after accounting for data preparation, compute, eval, and operations.
 
-## Уровни адаптации
+## Adaptation levels
 
-| Уровень | Что меняется | Когда оправдан | Что проверить |
+| Level | What changes | When justified | What to check |
 |---|---|---|---|
-| Prompt / in-context | Ничего в весах | Нужен формат, тон или набор правил | Стабильность на перефразированиях, длина контекста |
-| RAG | Внешний корпус | Знания меняются или требуют цитат | Retrieval eval отдельно от генерации |
-| PEFT (LoRA и другие adapters) | Небольшой набор дополнительных параметров | Нужен стиль, формат или доменное поведение при ограниченном compute | Rank, target modules, влияние на базовую модель, хранение и версии adapters |
-| Полный fine-tuning | Все веса | PEFT не достигает цели при измеренном сравнении | Риск забывания, стоимость, воспроизводимость, откат |
-| Preference optimization | Политика ответов по парным предпочтениям | Есть размеченные пары «лучше/хуже» и нужна калибровка поведения | Качество разметки, reward hacking, регрессия на safety |
-| Distillation | Поведение переносится в меньшую модель | Проверенный учитель и нужна меньшая latency или стоимость inference | Права на outputs учителя, покрытие, деградация на краях |
-| Обучение с нуля | Архитектура и веса с нуля | Требование нельзя закрыть адаптацией | Данные, инфраструктура, команда, полный lifecycle риска |
+| Prompt / in-context | Nothing in the weights | A format, tone, or set of rules is needed | Stability under paraphrasing, context length |
+| RAG | An external corpus | Knowledge changes or requires citations | Retrieval eval separate from generation |
+| PEFT (LoRA and other adapters) | A small set of additional parameters | Style, format, or domain behavior is needed under limited compute | Rank, target modules, impact on the base model, storage and versioning of adapters |
+| Full fine-tuning | All weights | PEFT does not reach the goal in a measured comparison | Risk of forgetting, cost, reproducibility, rollback |
+| Preference optimization | Answer policy based on pairwise preferences | Labeled better/worse pairs exist and behavior calibration is needed | Label quality, reward hacking, safety regression |
+| Distillation | Behavior is transferred into a smaller model | A verified teacher exists and lower latency or inference cost is needed | Rights to the teacher's outputs, coverage, degradation at the edges |
+| Training from scratch | Architecture and weights from scratch | The requirement cannot be met by adaptation | Data, infrastructure, team, the full risk lifecycle |
 
-Уровни не выстраиваются в обязательную лестницу: PEFT не нужен, если хватает retrieval, а preference optimization бессмысленна без чистого SFT-baseline.
+The levels do not form a mandatory ladder: PEFT is unnecessary if retrieval is enough, and preference optimization is meaningless without a clean SFT baseline.
 
-## PEFT и LoRA
+## PEFT and LoRA
 
-Parameter-Efficient Fine-Tuning меняет малую часть параметров вместо всех весов. Это снижает требования к памяти и упрощает хранение: один базовый checkpoint и несколько небольших adapters.
+Parameter-Efficient Fine-Tuning changes a small subset of parameters instead of all weights. This lowers memory requirements and simplifies storage: one base checkpoint and several small adapters.
 
-- **LoRA.** К весам добавляются низкоранговые матрицы; rank, alpha и список target modules — основные параметры, влияющие на ёмкость и качество.
-- **QLoRA и квантованные базы.** Базовая модель хранится в пониженной точности, adapters обучаются поверх. Проверяйте, что квантование не ухудшило целевые метрики и не изменило формат ответов.
-- **Adapters как артефакты.** Adapter версионируется отдельно от базовой модели; фиксируйте base checkpoint, tokenizer, chat template и совместимый runtime.
-- **Serving.** Несколько adapters могут обслуживаться поверх одной базы, но проверьте изоляцию арендаторов, память и поведение при переключении.
-- **Merge.** Слияние adapter с базой упрощает serving, но затрудняет откат и сравнение; сохраняйте исходные артефакты.
+- **LoRA.** Low-rank matrices are added to the weights; rank, alpha, and the list of target modules are the main parameters that affect capacity and quality.
+- **QLoRA and quantized bases.** The base model is stored at reduced precision, and adapters are trained on top. Verify that quantization has not degraded the target metrics or changed the answer format.
+- **Adapters as artifacts.** An adapter is versioned separately from the base model; record the base checkpoint, tokenizer, chat template, and compatible runtime.
+- **Serving.** Several adapters can be served on top of one base, but check tenant isolation, memory, and switching behavior.
+- **Merge.** Merging an adapter into the base simplifies serving but complicates rollback and comparison; keep the original artifacts.
 
-Минимальный набор проверок перед принятием PEFT-результата: сравнение с полным fine-tuning или baseline на том же holdout, замер памяти и latency при serving, проверка деградации на данных вне целевого домена.
+The minimum set of checks before accepting a PEFT result: comparison with full fine-tuning or a baseline on the same holdout, measurement of memory and latency during serving, and a check for degradation on data outside the target domain.
 
-## Preference optimization и RLHF
+## Preference optimization and RLHF
 
-Обучение по предпочтениям меняет распределение ответов, а не добавляет факты. Типовой порядок: SFT на качественных примерах, затем оптимизация по предпочтениям.
+Preference-based training changes the distribution of answers rather than adding facts. The typical order is SFT on high-quality examples, then preference optimization.
 
-- **Reward model и RL.** Модель вознаграждения учится на парах «лучше/хуже»; политика оптимизируется против неё. Риск — оптимизация против несовершенной награды, а не против реального качества.
-- **DPO и родственные offline-методы.** Работают на готовых парах предпочтений без отдельного цикла генерации; дешевле и проще в воспроизведении, но чувствительны к качеству и покрытию пар.
-- **Online-методы (например, GRPO-семейство).** Требуют генерации и оценки в цикле; дают другой профиль стабильности и стоимости, чем offline-подход.
-- **Разметка.** Предпочтения субъективны: фиксируйте инструкцию для аннотаторов, согласованность и долю спорных пар.
-- **Safety-регрессия.** Оптимизация на «полезность» может ухудшить отказы и защиту от злоупотреблений; safety-eval обязателен и не выводится из общего score.
-- **Данные из продукта.** Логи и голоса пользователей — не готовый датасет: нужны права, согласие, дедупликация и защита персональных данных.
+- **Reward model and RL.** The reward model is trained on better/worse pairs; the policy is optimized against it. The risk is optimizing against an imperfect reward rather than against real quality.
+- **DPO and related offline methods.** They work on ready-made preference pairs without a separate generation loop; they are cheaper and easier to reproduce but sensitive to the quality and coverage of the pairs.
+- **Online methods (for example, the GRPO family).** They require generation and scoring in a loop; they give a different stability and cost profile than the offline approach.
+- **Labeling.** Preferences are subjective: record the annotator instructions, agreement, and the share of disputed pairs.
+- **Safety regression.** Optimizing for "helpfulness" can degrade refusals and abuse protection; safety eval is mandatory and is not derived from the overall score.
+- **Data from the product.** Logs and user votes are not a ready-made dataset: rights, consent, deduplication, and personal data protection are required.
 
-Reward hacking обнаруживается не по training loss, а по расхождению между метрикой награды и слепой человеческой оценкой на holdout.
+Reward hacking is detected not by training loss but by the divergence between the reward metric and a blinded human evaluation on the holdout.
 
 ## Synthetic data
 
-Синтетические данные полезны, когда реальных примеров мало или они чувствительны. Они не бесплатны по качеству и правам.
+Synthetic data is useful when real examples are scarce or sensitive. It is not free in terms of quality and rights.
 
-- Генерируйте с явной схемой, проверками и ограничениями по домену; сохраняйте prompt, модель-генератор и seed.
-- Отфильтровывайте по правилам, затем проверяйте выборку вручную; доля отбраковки — метрика качества генератора.
-- Ищите дубликаты и почти-дубликаты, включая пересечение с eval-наборами; синтетика легко создаёт утечку.
-- Для табличных данных используйте генераторы синтетических таблиц с проверкой статистических свойств и риска восстановления записей.
-- Проверяйте лицензию модели-генератора и допустимость использования её outputs для обучения.
-- Держите примесь реальных данных и сравнение «только реальные» / «реальные + синтетика» на одном holdout.
+- Generate with an explicit schema, checks, and domain constraints; keep the prompt, the generating model, and the seed.
+- Filter by rules, then review a sample manually; the rejection rate is a metric of the generator's quality.
+- Look for duplicates and near-duplicates, including overlap with eval sets; synthetic data easily creates leakage.
+- For tabular data, use synthetic table generators with validation of statistical properties and the risk of reconstructing records.
+- Check the license of the generating model and whether its outputs may be used for training.
+- Keep an admixture of real data and compare "real only" versus "real + synthetic" on the same holdout.
 
-Синтетика, сгенерированная той же моделью, что и целевая, усиливает её ошибки и стиль; это ограничение, а не деталь реализации.
+Synthetic data generated by the same model as the target reinforces that model's errors and style; this is a limitation, not an implementation detail.
 
 ## Distillation
 
-Distillation переносит поведение учителя в компактную модель. Различайте перенос ответов и перенос траекторий.
+Distillation transfers a teacher's behavior into a compact model. Distinguish transferring answers from transferring trajectories.
 
-- **Ответы.** Ученик обучается на выходах учителя; дешевле, но наследует ошибки и не видит процесса.
-- **Траектории и reasoning.** Переносятся промежуточные шаги; требуют проверки, что шаги корректны, а не только финальный ответ.
-- **On-policy варианты.** Ученик генерирует, учитель оценивает; дороже, но лучше покрывает собственные ошибки ученика.
-- **Права.** Проверьте условия использования outputs учителя и ограничения его лицензии.
-- **Оценка.** Сравнивайте ученика с учителем и с baseline на одинаковых задачах, отдельно на редких и сложных случаях.
+- **Answers.** The student trains on the teacher's outputs; cheaper, but it inherits errors and does not see the process.
+- **Trajectories and reasoning.** Intermediate steps are transferred; they require checking that the steps are correct, not only the final answer.
+- **On-policy variants.** The student generates, the teacher scores; more expensive, but it better covers the student's own errors.
+- **Rights.** Check the terms of use for the teacher's outputs and the restrictions of its license.
+- **Evaluation.** Compare the student with the teacher and with the baseline on the same tasks, separately on rare and hard cases.
 
-Дистилляция не заменяет eval: меньшая модель может выглядеть сопоставимо на среднем score и заметно хуже на критических сегментах.
+Distillation does not replace eval: a smaller model may look comparable on the average score and be noticeably worse on critical segments.
 
 ## Speculative decoding
 
-Speculative decoding ускоряет inference, а не обучение. Черновая модель предлагает токены, целевая проверяет их пакетно; при совпадении распределения результат остаётся эквивалентным целевой модели.
+Speculative decoding speeds up inference, not training. A draft model proposes tokens and the target model verifies them in a batch; when the distributions match, the result remains equivalent to the target model.
 
-- Выигрыш зависит от доли принятых токенов, а не от размера черновой модели.
-- Черновая модель должна быть достаточно близка по распределению и дешевле целевой.
-- Проверяйте latency на реальном профиле запросов, включая длинные ответы и стриминг.
-- Не путайте ускорение inference с улучшением качества: метрики качества не должны меняться.
-- Соблюдайте лицензии и ограничения на использование дополнительной модели.
+- The gain depends on the share of accepted tokens, not on the size of the draft model.
+- The draft model must be close enough in distribution and cheaper than the target.
+- Check latency on a real request profile, including long answers and streaming.
+- Do not confuse inference speedup with quality improvement: quality metrics must not change.
+- Respect the licenses and usage restrictions of the additional model.
 
-## До обучения
+## Before training
 
-1. Запишите сценарий, целевых пользователей, допустимые ошибки, критерии качества и ограничения безопасности.
-2. Зафиксируйте baseline на текущем подходе и независимый набор eval-задач.
-3. Проверьте права на базовую модель, входные/целевые данные, teacher outputs и результат обучения.
-4. Проверьте качество и происхождение данных по процедуре [управления данными](data-governance.md).
-5. Разделите train, validation и test до аугментации и других преобразований; исключите дубликаты и утечку связанных примеров.
-6. Оцените бюджет GPU/CPU, времени, хранения checkpoints, повторов, serving и мониторинга; заранее задайте лимит эксперимента.
-7. Определите, кто одобряет релиз, как откатить версию и как прекратить использование модели.
+1. Write down the scenario, target users, tolerable errors, quality criteria, and safety constraints.
+2. Record the baseline on the current approach and an independent set of eval tasks.
+3. Check the rights to the base model, the input/target data, teacher outputs, and the trained result.
+4. Check data quality and provenance according to the [data governance](data-governance.md) procedure.
+5. Split train, validation, and test before augmentation and other transformations; exclude duplicates and leakage of related examples.
+6. Estimate the budget for GPU/CPU, time, checkpoint storage, reruns, serving, and monitoring; set an experiment limit in advance.
+7. Define who approves the release, how the version is rolled back, and how the model's use is discontinued.
 
-Если baseline уже удовлетворяет критериям, нет законного и безопасного набора данных или нельзя независимо оценить результат — не запускайте обучение.
+If the baseline already meets the criteria, if there is no lawful and safe dataset, or if the result cannot be evaluated independently, do not start training.
 
-## Дизайн эксперимента
+## Experiment design
 
-- Меняйте по одному существенному фактору за проход: модель, данные, метод, параметры или этап обработки.
-- Сохраняйте неизменный финальный holdout; не подбирайте конфигурацию по нему.
-- Ведите небольшую матрицу экспериментов с гипотезой, config, затратами, метриками, неудачами и решением.
-- Отдельно анализируйте критические сегменты и типы ошибок; общий score может скрыть регрессию.
-- Для стохастических процедур фиксируйте seed, где применимо, и повторяйте прогон, если разброс влияет на решение.
-- Сравнивайте с baseline по качеству, безопасности, latency, стоимости inference и стоимости полного цикла, включая создание/поддержку данных.
+- Change one substantive factor per run: model, data, method, parameters, or processing step.
+- Keep the final holdout unchanged; do not tune the configuration on it.
+- Maintain a small experiment matrix with the hypothesis, config, cost, metrics, failures, and decision.
+- Analyze critical segments and error types separately; an overall score can hide a regression.
+- For stochastic procedures, fix the seed where applicable and repeat the run if the variance affects the decision.
+- Compare against the baseline on quality, safety, latency, inference cost, and full-cycle cost, including data creation and maintenance.
 
-Training loss или успешный запуск job сами по себе не доказывают улучшения на целевой задаче.
+Training loss or a successful job run does not by itself prove an improvement on the target task.
 
-## Воспроизводимость и артефакты
+## Reproducibility and artifacts
 
-Сохраняйте достаточные метаданные для повторения и аудита:
+Keep enough metadata to repeat and audit the work:
 
-- идентификатор и точную версию base model, tokenizer и chat template;
-- ссылки на разрешённые версии наборов, split и preprocessing;
-- код и зависимости, конфигурацию, seed и окружение;
-- логи обучения и eval, выбранный checkpoint и причину выбора;
-- версию артефакта, лицензионные ограничения и ответственного владельца;
-- измерения качества, безопасности, стоимости, задержки и памяти.
+- the identifier and exact version of the base model, tokenizer, and chat template;
+- references to the approved versions of datasets, splits, and preprocessing;
+- code and dependencies, configuration, seed, and environment;
+- training and eval logs, the selected checkpoint, and the reason for the choice;
+- the artifact version, license restrictions, and the responsible owner;
+- measurements of quality, safety, cost, latency, and memory.
 
-Не помещайте приватные данные, credentials или необработанные пользовательские запросы в Git, логи или карточки модели.
+Do not put private data, credentials, or raw user requests into Git, logs, or model cards.
 
-## Релиз и поддержка
+## Release and maintenance
 
-Перед запуском в production:
+Before going to production:
 
-- повторите eval на защищённом holdout и протестируйте отказы, злоупотребления и критические сценарии;
-- проверьте совместимость модели, tokenizer/template, serving runtime и требуемой аппаратуры;
-- измерьте latency, throughput, memory и полную стоимость на целевом окружении;
-- выпустите ограниченно, наблюдайте за качеством и предусмотрите fallback/rollback;
-- задайте владельца, условия остановки, график пересмотра данных и процедуру удаления/архивации версии.
+- repeat the eval on a protected holdout and test refusals, abuse, and critical scenarios;
+- check the compatibility of the model, tokenizer/template, serving runtime, and required hardware;
+- measure latency, throughput, memory, and full cost in the target environment;
+- release in a limited scope, observe quality, and provide for fallback/rollback;
+- set an owner, stopping conditions, a data review schedule, and a procedure for deleting or archiving the version.
 
-После изменения данных, базовой модели, preprocessing или serving stack повторите релевантные eval. Не считать прежний результат автоматически действительным для новой сборки.
+After a change to the data, the base model, preprocessing, or serving stack, repeat the relevant evals. Do not treat a previous result as automatically valid for a new build.
 
-## Критерий успеха
+## Success criterion
 
-Принимать адаптацию только если повторяемое улучшение на заранее выбранных метриках оправдывает дополнительные затраты и не нарушает безопасность, права на данные или эксплуатационные ограничения. Если эффект мал, нестабилен или достигается только на обучающих примерах — оставить более простой baseline.
+Accept an adaptation only if a repeatable improvement on pre-selected metrics justifies the additional cost and does not violate safety, data rights, or operational constraints. If the effect is small, unstable, or achieved only on training examples, keep the simpler baseline.
 
-## Материалы для проверки
+## Materials to verify
 
-- Содержание, версии и статус соответствующих первоисточников проверяйте непосредственно у производителей; полные тексты и лицензии сверяйте в первоисточниках.
-- [Управление данными](data-governance.md) — права, качество, безопасность и предотвращение утечек.
-- [Оценка AI-систем](evaluation.md) — offline/online eval, judges и release gates для адаптированной модели.
-- [Serving и эксплуатация](serving-and-operations.md) — latency, rollout, fallback и наблюдение после релиза.
-- [Оценка coding agents](../agent-engineering/evaluation.md) — общая методика сравнения, которую следует адаптировать для ML-эксперимента.
+- Verify the content, versions, and status of the relevant primary sources directly with the vendors; check full texts and licenses against the primary sources.
+- [Data governance](data-governance.md) — rights, quality, security, and leak prevention.
+- [Evaluation of AI systems](evaluation.md) — offline/online eval, judges, and release gates for an adapted model.
+- [Serving and operations](serving-and-operations.md) — latency, rollout, fallback, and post-release monitoring.
+- [Evaluating coding agents](../agent-engineering/evaluation.md) — a general comparison methodology to be adapted for an ML experiment.

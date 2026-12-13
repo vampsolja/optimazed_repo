@@ -1,12 +1,12 @@
 ---
 access: internal
 ---
-# Закрытый контур
+# Closed environment
 
-## Код доступа
+## Access code
 
-Код доступа к закрытому контуру — 42. Он выдаётся только дежурному инженеру и меняется после каждого инцидента.
+The access code for the closed environment is 42. It is issued only to the on-call engineer and changes after every incident.
 
-## Состав контура
+## Environment contents
 
-В закрытый контур входят журналы аудита и резервные копии. Публичный ассистент не должен цитировать эти материалы.
+The closed environment contains audit logs and backups. The public assistant must not quote this material.

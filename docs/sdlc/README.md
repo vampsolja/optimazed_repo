@@ -1,6 +1,6 @@
 # AI SDLC Control Plane
 
-Операционный контур для управления полным циклом разработки с помощью ИИ. Это не курс и не каталог ссылок: продукт задаёт артефакты, роли, gates и проверки, которые делают обход verification, security, privacy, legal и human oversight видимым и требуют evidence.
+An operating control plane for managing the full development lifecycle with AI. This is not a course or a link catalog: the product defines artifacts, roles, gates and checks that make bypassing verification, security, privacy, legal and human oversight visible, and that require evidence.
 
 ## English summary
 
@@ -12,59 +12,59 @@ AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assis
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](task.schema.json).
 - Validation is structural: it does not authenticate approvers, prove evidence or sandbox execution, and it does not replace legal, security or domain review.
 
-## Зачем это нужно
+## Why it matters
 
-ИИ ускоряет генерацию, но систематически ошибается в планировании, проверке, безопасности и оценке собственного результата. Продукт снижает риски этих слабостей не обещаниями, а обязательными артефактами и evidence. Карта контролей находится в [слабостях ИИ](weaknesses.md), полный процесс — в [жизненном цикле](lifecycle.md).
+AI speeds up generation but systematically errs in planning, verification, security and evaluation of its own output. The product reduces the risks of these weaknesses not with promises but with mandatory artifacts and evidence. The control map is in [AI weaknesses](weaknesses.md); the full process is in the [lifecycle](lifecycle.md).
 
-## Быстрый старт
+## Quick start
 
-Создайте рабочее пространство задачи:
+Create a task workspace:
 
 ```bash
-python3 scripts/sdlc.py init demo-task --title "Проверка входного значения" --owner "team-or-person"
+python3 scripts/sdlc.py init demo-task --title "Input value validation" --owner "team-or-person"
 ```
 
-Команда создаёт `work/demo-task/` с `task.json` и шаблонами артефактов. `new` остаётся совместимым псевдонимом. Каталог `work/` не коммитится. Для отдельного примера в репозитории можно указать `--output examples/demo-task`; существующий `examples/sdlc-demo` уже заполнен и не пересоздаётся.
+The command creates `work/demo-task/` with `task.json` and artifact templates. `new` remains a compatible alias. The `work/` directory is not committed. For a separate example in the repository, you can pass `--output examples/demo-task`; the existing `examples/sdlc-demo` is already populated and is not recreated.
 
-Проверьте состояние:
+Check the state:
 
 ```bash
 python3 scripts/sdlc.py status work/demo-task
 ```
 
-`status` показывает gates и возвращает `0`, если всё закрыто, `3` при открытых gates и `1` при структурной ошибке. После заполнения артефактов и закрытия gates запустите:
+`status` shows gates and returns `0` if everything is closed, `3` for open gates and `1` for a structural error. After filling in the artifacts and closing the gates, run:
 
 ```bash
 python3 scripts/sdlc.py check work/demo-task
 ```
 
-`check` проверяет обязательные поля `task.json`, наличие артефактов, обязательные разделы и закрытие gates; открытые gates дают exit 1. `check --all` проверяет `examples` и `work`, либо каталоги из `--root`. Проверка структурная: содержательность evidence оценивает человек или отдельный reviewer.
+`check` validates the required fields of `task.json`, the presence of artifacts, required sections and gate closure; open gates produce exit 1. `check --all` checks `examples` and `work`, or the directories from `--root`. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.
 
-## CLI-контракт
+## CLI contract
 
-| Команда | Назначение | JSON |
+| Command | Purpose | JSON |
 |---|---|---|
-| `init <id>` (`new`) | Создать workspace из шаблонов | `--json`: `path`, `schema_version`, `files`, `next` |
-| `check [path\|--all]` | Проверить артефакты и gates | `--json`: массив отчётов |
-| `status <path>` | Показать gates одной задачи | `--json`: объект с теми же полями, что элемент `check` |
-| `learn <path>` | Создать learning record | `--json`: `path`, `task`, `created` |
-| `migrate <path>` | Перевести schema v1 в v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
+| `init <id>` (`new`) | Create a workspace from templates | `--json`: `path`, `schema_version`, `files`, `next` |
+| `check [path\|--all]` | Validate artifacts and gates | `--json`: array of reports |
+| `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
+| `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
+| `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
-Коды выхода: `0` — успех; `1` — ошибка валидации или выполнения; `2` — ошибка использования (например, не передан путь); `3` — открытые gates у `status`. При `--json` в stdout выводится только JSON-документ, диагностика остаётся в stderr. Поля `path` и `files` содержат путь в том виде, в котором он передан или построен, и пригодны для автоматизации.
+Exit codes: `0` — success; `1` — validation or execution error; `2` — usage error (for example, a path was not passed); `3` — open gates for `status`. With `--json`, only a JSON document is printed to stdout, and diagnostics stay on stderr. The `path` and `files` fields contain the path as it was passed or constructed and are suitable for automation.
 
-## Что входит
+## What is included
 
-- [Жизненный цикл](lifecycle.md) — этапы, entry/exit criteria, артефакты и gates.
-- [Слабости ИИ и контроли](weaknesses.md) — какие риски снижает продукт и какое evidence требует.
-- [Роли и skills](roles.md) — кто принимает решение и какие процедуры использует.
-- [Шаблоны](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log и optional task/review/learning/incident records.
-- [`task.schema.json`](task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется в `scripts/sdlc.py`.
-- [Пример](../../examples/sdlc-demo/README.md) — синтетическая задача с pass и waived gates, показывающая границу evidence.
-- `scripts/sdlc.py` — создание workspace, status, проверка gates, миграция schema и learning record.
+- [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.
+- [AI weaknesses and controls](weaknesses.md) — which risks the product reduces and what evidence it requires.
+- [Roles and skills](roles.md) — who makes the decision and which procedures they use.
+- [Templates](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
+- [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
+- [Example](../../examples/sdlc-demo/README.md) — a synthetic task with pass and waived gates, showing the boundary of evidence.
+- `scripts/sdlc.py` — workspace creation, status, gate checking, schema migration and learning record.
 
-## Модель задачи
+## Task model
 
-Каждая задача — отдельный каталог:
+Each task is a separate directory:
 
 ```text
 work/<task-id>/
@@ -80,55 +80,55 @@ work/<task-id>/
 └── decision-log.md
 ```
 
-`task.json` хранит идентификатор, владельца, риск, уровень автономности, budgets и статусы gates. Его структура описана в [`task.schema.json`](task.schema.json) (JSON Schema 2020-12): `sdlc.py check` проверяет типы, обязательные поля, enum-значения, диапазоны и запрет лишних свойств, а затем применяет семантические правила, которые схема не выражает (подсказки evidence, порядок release gates, approval для high risk). `autonomy-plan.md` задаёт разрешённые действия, scope, approvals, stop conditions и kill switch. CLI проверяет структуру policy и наличие approver/evidence перед high-risk release, но не аутентифицирует approver, не проверяет достоверность evidence, не создаёт sandbox и не enforce-ит runtime tools/budgets. Reviewer должен проверить approval через доверенный канал, а runtime — исполнять policy. Для schema v1 доступна команда `python3 scripts/sdlc.py migrate <task-dir>`; default — `approve` (для high risk — `suggest`). `learning-record.md` создаётся командой `learn`; `incident-report.md` добавляется при инциденте.
+`task.json` stores the identifier, owner, risk, autonomy level, budgets and gate statuses. Its structure is described in [`task.schema.json`](task.schema.json) (JSON Schema 2020-12): `sdlc.py check` validates types, required fields, enum values, ranges and the prohibition of extra properties, and then applies semantic rules that the schema cannot express (evidence hints, release gate order, approval for high risk). `autonomy-plan.md` defines allowed actions, scope, approvals, stop conditions and the kill switch. The CLI validates the policy structure and the presence of an approver/evidence before a high-risk release, but it does not authenticate the approver, verify the reliability of evidence, create a sandbox or enforce runtime tools/budgets. A reviewer must verify approval through a trusted channel, and the runtime must enforce the policy. For schema v1, the `python3 scripts/sdlc.py migrate <task-dir>` command is available; the default is `approve` (for high risk, `suggest`). `learning-record.md` is created by the `learn` command; `incident-report.md` is added on an incident.
 
-## Автоматизация
+## Automation
 
-Сводный отчёт по документации, gates, источникам, тестам и repo map собирается командой `python3 scripts/automate.py --write reports/status.md`; CI делает это еженедельно. Человек разбирает `Human review queue` и принимает решения. Подробности: [автоматизация проекта](../automation.md).
+A consolidated report on documentation, gates, sources, tests and the repo map is assembled by `python3 scripts/automate.py --write reports/status.md`; CI does this weekly. A human works through the `Human review queue` and makes decisions. Details: [project automation](../automation.md).
 
-## Самообучение
+## Self-learning
 
-Если сработал триггер из [самообучения агентов](../agent-engineering/self-learning.md), создайте запись обучения:
+If a trigger from [agent self-learning](../agent-engineering/self-learning.md) fires, create a learning record:
 
 ```bash
 python3 scripts/sdlc.py learn work/demo-task
 ```
 
-Заполните trigger, evidence, lesson, target, scope/expiry и verification. Правило становится частью проекта только после human review, особенно для `AGENTS.md` и skills; эффект измеряется после активации. Одна запись на задачу; `--force` заменяет её, поэтому сохраните предыдущую версию.
+Fill in the trigger, evidence, lesson, target, scope/expiry and verification. A rule becomes part of the project only after human review, especially for `AGENTS.md` and skills; the effect is measured after activation. One record per task; `--force` replaces it, so keep the previous version.
 
-## Сценарий с агентом
+## Scenario with an agent
 
-1. Агент применяет [sdlc-intake](../../.opencode/skills/sdlc-intake/SKILL.md) и заполняет task contract.
-2. Вы создаёте workspace через `new` или вручную и подтверждаете границы и риск.
-3. Агент вносит минимальный diff и обновляет decision log.
-4. Агент применяет [sdlc-verify](../../.opencode/skills/sdlc-verify/SKILL.md) и заполняет eval plan только реальным evidence.
-5. Перед release агент или человек применяет [sdlc-release](../../.opencode/skills/sdlc-release/SKILL.md).
-6. Для независимой проверки используйте read-only [sdlc-release-reviewer](../../.opencode/agents/sdlc-release-reviewer.md).
+1. The agent applies [sdlc-intake](../../.opencode/skills/sdlc-intake/SKILL.md) and fills in the task contract.
+2. You create the workspace via `new` or manually and confirm the boundaries and risk.
+3. The agent makes the minimal diff and updates the decision log.
+4. The agent applies [sdlc-verify](../../.opencode/skills/sdlc-verify/SKILL.md) and fills in the eval plan only with real evidence.
+5. Before release, the agent or a human applies [sdlc-release](../../.opencode/skills/sdlc-release/SKILL.md).
+6. For independent verification, use the read-only [sdlc-release-reviewer](../../.opencode/agents/sdlc-release-reviewer.md).
 
-Агент не получает право отмечать gate `pass` без evidence. Если evidence нет, правильный результат — `pending` или `fail`.
+The agent does not gain the right to mark a gate `pass` without evidence. If there is no evidence, the correct result is `pending` or `fail`.
 
 ## Gates
 
-| Gate | Когда pass | Минимум evidence |
+| Gate | When pass | Minimum evidence |
 |---|---|---|
-| intake | Задача, пользователи, критерии и non-goals зафиксированы | task-contract |
-| design | Решение, альтернативы, риски и rollback описаны | design, system card |
-| plan | План, stop conditions и владельцы определены | task-contract |
-| implementation | Изменение ограничено и воспроизводимо | decision-log.md с diff/commit |
-| verification | Критерии проверены тестами или eval | eval-plan |
-| review | Риски, security и privacy проверены независимо | risk-register, review notes |
-| release | Rollback, мониторинг и владелец готовы | release-checklist |
+| intake | Task, users, criteria and non-goals are recorded | task-contract |
+| design | Decision, alternatives, risks and rollback are described | design, system card |
+| plan | Plan, stop conditions and owners are defined | task-contract |
+| implementation | The change is limited and reproducible | decision-log.md with diff/commit |
+| verification | Criteria are verified by tests or eval | eval-plan |
+| review | Risks, security and privacy are checked independently | risk-register, review notes |
+| release | Rollback, monitoring and owner are ready | release-checklist |
 
-Gate со статусом `pass` требует непустые `owner` и `evidence`, а evidence должен ссылаться на ожидаемый артефакт; для implementation evidence — `decision-log.md` с diff/commit внутри. `waived` дополнительно требует причину. Release не может быть `pass`, пока предыдущие gates не `pass` или `waived`. Соответствие evidence таблице проверяется структурно; его достаточность оценивает человек.
+A gate with status `pass` requires non-empty `owner` and `evidence`, and the evidence must reference the expected artifact; for implementation, the evidence is `decision-log.md` with a diff/commit inside. `waived` additionally requires a reason. Release cannot be `pass` while previous gates are not `pass` or `waived`. Conformance of evidence to the table is checked structurally; a human evaluates its sufficiency.
 
-## Правила
+## Rules
 
-- Не отмечайте gate `pass`, если evidence не воспроизводится.
-- Не заменяйте eval, security review и legal review ссылкой на этот документ.
-- Не используйте автоматическое обновление источников как подтверждение содержания.
-- Не публикуйте секреты, персональные данные и локальные пути в артефактах.
-- Высокорисковые решения требуют human approval и профильного review.
+- Do not mark a gate `pass` if the evidence is not reproducible.
+- Do not replace eval, security review and legal review with a link to this document.
+- Do not use automatic source updates as confirmation of content.
+- Do not publish secrets, personal data or local paths in artifacts.
+- High-risk decisions require human approval and specialist review.
 
-## Ограничения
+## Limitations
 
-Продукт помогает организовать работу и сделать пробелы видимыми. Он не гарантирует корректность модели, не заменяет юридическое заключение, аудит безопасности и предметную экспертизу. Проверки не исполняют код из workspace и отклоняют symlink-артефакты; они не подтверждают безопасность содержимого. Если evidence отсутствует, правильный статус — `pending` или `fail`, а не `pass`.
+The product helps organize work and makes gaps visible. It does not guarantee model correctness and does not replace a legal opinion, a security audit or domain expertise. The checks do not execute code from the workspace and reject symlink artifacts; they do not confirm the safety of content. If evidence is missing, the correct status is `pending` or `fail`, not `pass`.

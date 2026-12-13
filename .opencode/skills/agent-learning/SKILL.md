@@ -27,4 +27,4 @@ Return a concise learning brief: trigger, evidence, lesson, target, proposed cha
 - Do not expand permissions, disable checks, or change security policy autonomously.
 - Do not add a universal rule from one example.
 - Mark code/config-specific lessons stale when their target fingerprint changes; revalidate before reuse.
-- Do not claim token or cost savings from character counts; use provider telemetry or mark `н/д`.
+- Do not claim token or cost savings from character counts; use provider telemetry or mark `n/a`.

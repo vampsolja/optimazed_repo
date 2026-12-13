@@ -29,7 +29,7 @@ from pathlib import Path
 DEFAULT_DATA = Path(__file__).resolve().parent / "data"
 DEFAULT_TOP_K = 3
 MIN_SCORE = 0.05
-VECTOR_MIN_SCORE = 0.12
+VECTOR_MIN_SCORE = 0.30
 RRF_K = 60
 ROLES = ("public", "internal")
 
@@ -38,6 +38,37 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 _SECTION_RE = re.compile(r"^##\s+(.+)$", re.MULTILINE)
 
 _STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "do",
+    "does",
+    "for",
+    "from",
+    "how",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "this",
+    "to",
+    "was",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "why",
+    "with",
     "а",
     "без",
     "бы",
@@ -450,11 +481,11 @@ def build_payload(answer: Answer) -> dict[str, typing.Any]:
 def render(answer: Answer) -> str:
     if answer.text is None:
         return (
-            "Ответ не найден в корпусе.\n"
-            "Ни один раздел не преодолел порог релевантности; уточните вопрос."
+            "No answer found in the corpus.\n"
+            "No section passed the relevance threshold; refine the question."
         )
     lines = [answer.text, ""]
-    lines.append("Источники:")
+    lines.append("Sources:")
     for result in answer.results:
         if result.score < MIN_SCORE:
             continue
@@ -466,7 +497,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Offline hybrid RAG over synthetic Markdown documents.",
     )
-    parser.add_argument("question", help="question in Russian or English")
+    parser.add_argument("question", help="question in English")
     parser.add_argument(
         "--data",
         type=Path,

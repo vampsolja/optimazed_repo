@@ -1,4 +1,4 @@
-# Release checklist: Проверка длины входного значения
+# Release checklist: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -7,18 +7,18 @@
 
 ## Checks
 
-Синтетический пример: проверки ниже не выполнялись и не должны считаться release evidence.
+Synthetic example: the checks below were not performed and must not be treated as release evidence.
 
-- [ ] Тесты и eval пройдены.
-- [ ] Security и privacy findings обработаны.
-- [ ] Rollback проверен.
-- [ ] Мониторинг и on-call готовы.
-- [x] Владелец и канал эскалации назначены для демонстрации.
+- [ ] Tests and eval passed.
+- [ ] Security and privacy findings addressed.
+- [ ] Rollback verified.
+- [ ] Monitoring and on-call are ready.
+- [x] Owner and escalation channel assigned for the demo.
 
 ## Rollback
 
-В реальной задаче: откатить изменение и вернуть прежнее поведение. Данные не мигрируются.
+In a real task: revert the change and restore the previous behavior. No data is migrated.
 
 ## Owner
 
-demo-owner; эскалация через обычный канал команды.
+demo-owner; escalation through the team's normal channel.

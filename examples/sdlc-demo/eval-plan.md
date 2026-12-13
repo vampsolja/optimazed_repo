@@ -1,4 +1,4 @@
-# Eval plan: Проверка длины входного значения
+# Eval plan: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
@@ -7,30 +7,30 @@
 
 ## Criteria
 
-- Пустая строка и строка только из пробелов отклоняются с 400.
-- Длина 1 и 80 принимается.
-- Длина 81 отклоняется.
-- Код ошибки `invalid_name_length`; внутренние детали не раскрываются.
-- Существующие проверки проекта проходят.
+- An empty string and a whitespace-only string are rejected with 400.
+- Lengths 1 and 80 are accepted.
+- Length 81 is rejected.
+- The error code is `invalid_name_length`; internal details are not exposed.
+- Existing project checks pass.
 
 ## Evidence
 
-Проверки продукта:
+Product checks:
 
-- `python3 -m unittest discover -s tests -p 'test_*.py'` — тесты документации и скриптов репозитория.
-- `python3 scripts/sdlc.py check examples/sdlc-demo` — артефакты и gates примера.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` — tests for the repository's documentation and scripts.
+- `python3 scripts/sdlc.py check examples/sdlc-demo` — the example's artifacts and gates.
 
-Ожидаемое evidence для API (в примере не выполнено):
+Expected evidence for the API (not performed in the example):
 
-- API-тесты для 0, 1, 80 и 81 символа;
-- проверка кода ошибки и отсутствия значения в логах.
+- API tests for 0, 1, 80, and 81 characters;
+- verification of the error code and that the value does not appear in logs.
 
 ## Results
 
-Структурная проверка продукта проходит. Поведение API не реализовано; пример показывает формат evidence, а не production-результат.
+The product's structural check passes. API behavior is not implemented; the example shows the evidence format, not a production result.
 
 ## Limitations
 
-- Нет реального API-эндпоинта.
-- Не проверены все Unicode-комбинации.
-- Оценка не заменяет тесты в целевом репозитории.
+- There is no real API endpoint.
+- Not all Unicode combinations are tested.
+- The evaluation does not replace tests in the target repository.

@@ -1,16 +1,16 @@
 ---
 related: runbook.md
 ---
-# Ограничения
+# Limits
 
-## Таймауты
+## Timeouts
 
-Запрос к векторному индексу ограничен двумя секундами. Генерация ответа ограничена 30 секундами. При таймауте выполняется один повтор.
+A vector index request is limited to two seconds. Answer generation is limited to 30 seconds. On timeout, one retry is performed.
 
-## Данные
+## Data
 
-Документы с меткой confidential не индексируются. Персональные данные удаляются из запросов до записи в логи.
+Documents marked confidential are not indexed. Personal data is removed from requests before logs are written.
 
-## Качество ответа
+## Answer quality
 
-Ассистент не отвечает, если лучший найденный фрагмент ниже порога релевантности. В этом случае он предлагает уточнить вопрос, а не придумывает ответ.
+The assistant does not answer when the best retrieved fragment is below the relevance threshold. In that case it asks for a more precise question instead of inventing an answer.

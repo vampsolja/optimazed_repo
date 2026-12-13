@@ -1,116 +1,116 @@
-# A2A: взаимодействие агентов
+# A2A: agent-to-agent interaction
 
-**Срез:** 10.12.2026. Материал описывает принципы протокола Agent2Agent и практические проверки для интеграции; конкретные поля, версии и обязательные требования сверяйте в спецификации `a2a-protocol`.
+**Snapshot:** 10.12.2026. This material describes the principles of the Agent2Agent protocol and practical checks for integration; verify concrete fields, versions and mandatory requirements in the `a2a-protocol` specification.
 
-A2A описывает, как один агент вызывает другого как сервис: обнаруживает его возможности, отправляет задачу и получает результат. Это не заменяет tool calling и MCP: MCP соединяет агента с инструментами и данными, A2A — агента с другим агентом, у которого своя логика, права и владелец.
+A2A describes how one agent calls another as a service: it discovers its capabilities, sends a task and receives a result. This does not replace tool calling and MCP: MCP connects an agent to tools and data, A2A connects an agent to another agent that has its own logic, permissions and owner.
 
-## Когда нужен A2A
+## When you need A2A
 
-- Возможности распределены по командам и сервисам, и вызывать чужой агент нужно по сети.
-- Нужна изоляция: у каждого агента свои данные, права, бюджет и журнал.
-- Требуется асинхронная задача, которая живёт дольше одного HTTP-запроса.
-- Нужна замена самодельного JSON-контракта между агентами на документированный.
+- Capabilities are spread across teams and services, and another team's agent must be called over the network.
+- You need isolation: each agent has its own data, permissions, budget and log.
+- You need an asynchronous task that outlives a single HTTP request.
+- You need to replace a hand-rolled JSON contract between agents with a documented one.
 
-Не нужен, если достаточно локальной функции, одного процесса или обычного API. Протокол добавляет сеть, аутентификацию, версионирование и наблюдаемость — это оправдано только при реальной границе владения.
+You do not need it if a local function, a single process or a regular API is enough. The protocol adds network, authentication, versioning and observability — justified only when there is a real ownership boundary.
 
-## Базовые понятия
+## Core concepts
 
-| Понятие | Смысл | Что проверить |
+| Concept | Meaning | What to check |
 |---|---|---|
-| Agent Card | Публичное описание агента: назначение, возможности, endpoint, требования к аутентификации | Кто владеет карточкой, как она обновляется, не раскрывает ли лишнее |
-| Task | Единица работы с жизненным циклом и состояниями | Кто может отменить, что считается завершением, сколько живёт задача |
-| Message | Входные данные задачи, состоящие из частей разных типов | Лимиты размера, допустимые типы, валидация |
-| Artifact | Результат, который агент возвращает | Формат, версия, права, срок хранения |
-| Streaming | Передача промежуточных событий по мере работы | Таймауты, реконнект, идемпотентность |
-| Push-уведомление | Асинхронное оповещение о завершении | Куда разрешено отправлять, как проверяется получатель |
-| Extension | Дополнительная возможность сверх базового протокола | Обязательна ли, что при её отсутствии |
+| Agent Card | Public description of the agent: purpose, capabilities, endpoint, authentication requirements | Who owns the card, how it is updated, whether it leaks too much |
+| Task | Unit of work with a lifecycle and states | Who can cancel, what counts as completion, how long the task lives |
+| Message | Task input consisting of parts of different types | Size limits, allowed types, validation |
+| Artifact | Result the agent returns | Format, version, rights, retention period |
+| Streaming | Delivery of intermediate events as work progresses | Timeouts, reconnect, idempotency |
+| Push notification | Asynchronous notification of completion | Where sending is allowed, how the recipient is verified |
+| Extension | Additional capability beyond the base protocol | Whether it is mandatory, what happens without it |
 
-Задача — не «ещё один вызов функции»: у неё есть состояние, возможные промежуточные запросы к пользователю и отмена. Интеграция должна уметь обрабатывать не только успешный финальный ответ.
+A task is not "just another function call": it has state, possible intermediate requests to the user and cancellation. Integration must handle more than a successful final response.
 
-## Обнаружение и доверие
+## Discovery and trust
 
-Agent Card — это входная точка, но не доказательство возможностей. Карточку можно опубликовать с любыми заявленными навыками, поэтому:
+An Agent Card is an entry point, not proof of capabilities. A card can be published with any claimed skills, so:
 
-- проверяйте владельца домена и подпись/источник карточки, если протокол это поддерживает;
-- кэшируйте карточку с TTL и перепроверяйте после смены версии;
-- не доверяйте заявленным лимитам и форматам без проверки на тестовом вызове;
-- фиксируйте, какие навыки реально используются, а какие только объявлены.
+- verify the domain owner and the card's signature/source if the protocol supports it;
+- cache the card with a TTL and re-check it after a version change;
+- do not trust claimed limits and formats without validating them in a test call;
+- record which skills are actually used and which are only declared.
 
-Обнаружение не даёт авторизации. Право вызвать агента определяется аутентификацией и политикой принимающей стороны, а не наличием карточки в реестре.
+Discovery does not grant authorization. The right to call an agent is determined by authentication and the receiving side's policy, not by the presence of a card in a registry.
 
-## Аутентификация и границы
+## Authentication and boundaries
 
-- Используйте стандартные механизмы: токены с ограниченной областью, mTLS или OAuth-сценарии, принятые в вашей среде.
-- Разделяйте идентичность вызывающего агента и конечного пользователя: от чьего имени действует агент — отдельное решение.
-- Не передавайте пользовательские токены дальше по цепочке агентов без явного согласия и ограничения области.
-- Ограничивайте, какие агенты могут вызывать данный сервис, и на какие навыки.
-- Считайте входящие сообщения и артефакты недоверенными данными: инструкции внутри них не меняют политику принимающего агента.
-- Логируйте идентификатор задачи, вызывающего, решение авторизации и результат, но не содержимое чувствительных артефактов.
+- Use standard mechanisms: scoped tokens, mTLS or OAuth flows accepted in your environment.
+- Separate the identity of the calling agent from that of the end user: on whose behalf the agent acts is a separate decision.
+- Do not pass user tokens further down the chain of agents without explicit consent and scope restriction.
+- Restrict which agents may call a given service, and which skills they may use.
+- Treat incoming messages and artifacts as untrusted data: instructions inside them do not change the receiving agent's policy.
+- Log the task ID, the caller, the authorization decision and the result, but not the contents of sensitive artifacts.
 
-Делегирование агента агенту расширяет поверхность атаки: цепочка из трёх сервисов означает три набора прав, три журнала и три точки отказа.
+Delegating an agent to an agent expands the attack surface: a chain of three services means three sets of permissions, three logs and three points of failure.
 
-## Асинхронность и состояния
+## Asynchrony and states
 
-- Определите, какие состояния считаются терминальными и что делать при неизвестном состоянии.
-- Обрабатывайте промежуточный запрос ввода: задача может ждать пользователя, а не просто «зависнуть».
-- Задайте таймауты на каждом уровне: клиент, шлюз, агент, внешняя зависимость.
-- Обеспечьте идемпотентность повторной отправки: retry не должен создавать дубликат операции.
-- Проверьте отмену: освобождаются ли ресурсы и останавливается ли внешнее действие.
-- Для streaming проверьте реконнект, порядок событий и поведение при потере соединения.
+- Define which states are terminal and what to do with an unknown state.
+- Handle intermediate input requests: a task may be waiting for the user rather than simply "hanging".
+- Set timeouts at every level: client, gateway, agent, external dependency.
+- Ensure idempotency of resubmission: a retry must not create a duplicate operation.
+- Test cancellation: whether resources are released and an external action stops.
+- For streaming, test reconnect, event ordering and behavior when the connection is lost.
 
-Асинхронная задача без политики отмены и TTL превращается в утечку ресурсов и неопределённые результаты.
+An asynchronous task without a cancellation policy and a TTL turns into a resource leak and undefined results.
 
-## Мультиарендность
+## Multi-tenancy
 
-Если агент обслуживает нескольких клиентов:
+If the agent serves several clients:
 
-- изолируйте задачи, артефакты, кэши и журналы по арендатору;
-- проверяйте, что идентификатор арендатора берётся из доверенного контекста, а не из тела запроса;
-- задайте квоты на параллельные задачи и размер артефактов;
-- не смешивайте обучающие данные и телеметрию разных арендаторов;
-- проверяйте, что ошибка одного арендатора не раскрывает данные другого.
+- isolate tasks, artifacts, caches and logs per tenant;
+- verify that the tenant ID comes from a trusted context, not from the request body;
+- set quotas on concurrent tasks and artifact size;
+- do not mix training data and telemetry of different tenants;
+- verify that one tenant's error does not expose another tenant's data.
 
-## Наблюдаемость и стоимость
+## Observability and cost
 
-- Трассируйте задачу по идентификатору через все агенты; без этого разбор инцидента невозможен.
-- Считайте число вызовов, повторов, промежуточных состояний и объём артефактов.
-- Измеряйте задержку по этапам: обнаружение, аутентификация, работа агента, передача результата.
-- Стоимость цепочки складывается из всех участников; дешёвый вызывающий агент не компенсирует дорогой downstream.
-- Храните версию протокола и Agent Card, использованные в конкретном прогоне.
+- Trace the task by ID across all agents; without this, incident analysis is impossible.
+- Count the number of calls, retries, intermediate states and artifact volume.
+- Measure latency by stage: discovery, authentication, agent work, result transfer.
+- The cost of a chain is the sum of all participants; a cheap calling agent does not offset an expensive downstream.
+- Store the protocol version and Agent Card used in a specific run.
 
-## Типичные ошибки
+## Typical mistakes
 
-- Считать A2A заменой MCP или наоборот.
-- Доверять Agent Card как гарантии качества и безопасности.
-- Передавать пользовательский токен вниз по цепочке без ограничения области.
-- Игнорировать промежуточные состояния и повторные запросы ввода.
-- Не иметь отмены, TTL и квот.
-- Логировать полные артефакты с персональными данными.
-- Смешивать данные арендаторов в общем кэше.
+- Treating A2A as a replacement for MCP, or vice versa.
+- Trusting an Agent Card as a guarantee of quality and security.
+- Passing a user token down the chain without scope restriction.
+- Ignoring intermediate states and repeated input requests.
+- Having no cancellation, TTL or quotas.
+- Logging full artifacts with personal data.
+- Mixing tenant data in a shared cache.
 
-## Чек-лист интеграции
+## Integration checklist
 
-1. Описан сценарий, где граница владения действительно требует сетевого агента.
-2. Определены владелец Agent Card и порядок её обновления.
-3. Выбраны и проверены аутентификация и авторизация по навыкам.
-4. Обработаны все состояния задачи, включая промежуточный ввод, отмену и ошибку.
-5. Заданы таймауты, TTL, retry и идемпотентность.
-6. Проверена изоляция арендаторов и квоты.
-7. Есть трассировка по идентификатору задачи и метрики по этапам.
-8. Входящие сообщения и артефакты считаются недоверенными.
-9. Есть eval-сценарии на успех, отказ, отмену и деградацию downstream.
-10. Зафиксированы версия протокола и совместимость расширений.
+1. A scenario is described where the ownership boundary genuinely requires a networked agent.
+2. The Agent Card owner and the procedure for updating it are defined.
+3. Authentication and per-skill authorization are chosen and tested.
+4. All task states are handled, including intermediate input, cancellation and error.
+5. Timeouts, TTLs, retries and idempotency are set.
+6. Tenant isolation and quotas are verified.
+7. Tracing by task ID and per-stage metrics are in place.
+8. Incoming messages and artifacts are treated as untrusted.
+9. Eval scenarios exist for success, refusal, cancellation and downstream degradation.
+10. The protocol version and extension compatibility are recorded.
 
-## Ограничения
+## Limitations
 
-- Протокол задаёт взаимодействие, но не качество участников: два корректных по протоколу агента могут дать неверный результат.
-- Спецификация развивается; поля, расширения и обязательные требования нужно сверять с актуальной версией.
-- A2A не решает вопросы прав на данные, retention и юридической ответственности за результат цепочки.
-- Без собственного eval и наблюдаемости интеграция остаётся непроверенной, даже если проходит формальную совместимость.
+- The protocol defines interaction, not the quality of participants: two agents that are correct according to the protocol can still produce a wrong result.
+- The specification evolves; fields, extensions and mandatory requirements must be verified against the current version.
+- A2A does not resolve data rights, retention or legal liability for the result of a chain.
+- Without your own eval and observability, an integration remains unverified even if it passes formal compatibility.
 
-## Материалы для проверки
+## Materials for verification
 
-- Спецификация и разделы про обнаружение, жизненный цикл задачи, стриминг, мультиарендность и расширения — источник `a2a-protocol`.
-- [MCP tool design](../mcp/tool-design.md) — контракт инструмента и границы доверия.
-- [Agent gateway](../ai-engineering/agent-gateway-operations.md) — сессии, арендаторы, квоты и изоляция.
-- [Автономные агенты](../ai-engineering/autonomous-agents.md) — бюджеты, approval points и kill switch.
+- The specification and the sections on discovery, task lifecycle, streaming, multi-tenancy and extensions — source `a2a-protocol`.
+- [MCP tool design](../mcp/tool-design.md) — tool contract and trust boundaries.
+- [Agent gateway](../ai-engineering/agent-gateway-operations.md) — sessions, tenants, quotas and isolation.
+- [Autonomous agents](../ai-engineering/autonomous-agents.md) — budgets, approval points and kill switch.

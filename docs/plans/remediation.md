@@ -1,60 +1,60 @@
-# План ремедиации репозитория
+# Repository remediation plan
 
-**Создан:** 2026-12-09
-**Режим:** одна задача за запуск, один PR на задачу.
-**Владелец процесса:** agent-assisted; решения человека фиксируются в колонке «Решение человека».
-**Источник правил:** `AGENTS.md`, `docs/QUALITY.md`, `docs/MAINTENANCE.md`, `docs/ROADMAP.md`.
+**Created:** 2026-12-09
+**Mode:** one task per run, one PR per task.
+**Process owner:** agent-assisted; human decisions are recorded in the "Human decision" column.
+**Source of rules:** `AGENTS.md`, `docs/QUALITY.md`, `docs/MAINTENANCE.md`, `docs/ROADMAP.md`.
 
-## Как пользоваться
+## How to use
 
-1. `STATUS` — показать таблицу без изменений.
-2. `NEXT` — выполнить задачу с минимальным ID, у которой `status: todo` и все зависимости `done` или `waived`.
-3. `Txx` — выполнить конкретную задачу.
-4. `AUDIT` — обновить baseline и факты без исправлений.
-5. Один запуск — одна задача. Следующую задачу не начинать.
+1. `STATUS` — show the table without changes.
+2. `NEXT` — execute the task with the lowest ID whose `status: todo` and whose dependencies are all `done` or `waived`.
+3. `Txx` — execute a specific task.
+4. `AUDIT` — update the baseline and facts without fixes.
+5. One run — one task. Do not start the next task.
 
-Статусы: `todo`, `in_progress`, `blocked`, `done`, `waived`.
+Statuses: `todo`, `in_progress`, `blocked`, `done`, `waived`.
 
-- `waived` требует причину, владельца, дату и остаточный риск.
-- `blocked` требует, чего ждём и кто разблокирует.
-- `done` ставится только после проверок и записи evidence.
-- Новые найденные пробелы добавляются как `T31+`, но не исправляются в текущем запуске.
+- `waived` requires a reason, owner, date and residual risk.
+- `blocked` requires what we are waiting for and who will unblock it.
+- `done` is set only after checks and evidence are recorded.
+- Newly found gaps are added as `T31+` but are not fixed in the current run.
 
-## Baseline на 2026-12-09
+## Baseline as of 2026-12-09
 
-Проверено в корне репозитория:
+Checked in the repository root:
 
-| Проверка | Результат |
+| Check | Result |
 |---|---|
-| `git ls-files` | 131 отслеживаемый файл |
-| Документы в `docs/` | 62 Markdown-файла, около 37 тыс. слов |
-| `python3 scripts/check_docs.py` | PASS, 96 Markdown-файлов |
-| `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS, 92 теста |
-| `python3 scripts/sdlc.py check --all` | PASS, 1 задача, gates pass/waived |
-| `python3 scripts/automate.py` | PASS после T02 |
-| Теги git | отсутствуют |
-| История | 35 коммитов, основной автор один, плюс bot |
-| `pyproject.toml`, `SECURITY`, `CONTRIBUTING`, `CHANGELOG` | отсутствуют; `LICENSE` добавлена в `T01` |
+| `git ls-files` | 131 tracked files |
+| Documents in `docs/` | 62 Markdown files, about 37k words |
+| `python3 scripts/check_docs.py` | PASS, 96 Markdown files |
+| `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS, 92 tests |
+| `python3 scripts/sdlc.py check --all` | PASS, 1 task, gates pass/waived |
+| `python3 scripts/automate.py` | PASS after T02 |
+| Git tags | none |
+| History | 35 commits, single main author, plus bot |
+| `pyproject.toml`, `SECURITY`, `CONTRIBUTING`, `CHANGELOG` | missing; `LICENSE` added in `T01` |
 
-Проверены 2026-12-09 и внесены в baseline: `google-genai`, `huggingface-transformers`, `langchain`, `vllm`.
+Checked on 2026-12-09 and added to the baseline: `google-genai`, `huggingface-transformers`, `langchain`, `vllm`.
 
-Известные пробелы: нет runnable examples и измеренного эффекта; покрытие трендов неровное (A2A, computer use, voice/realtime, SLM/on-device, GraphRAG/vector DB, synthetic data, EU AI Act/GDPR/ISO 42001 и другие); нет docs site и English-версии; bus factor равен одному.
+Known gaps: no runnable examples and no measured effect; trend coverage is uneven (A2A, computer use, voice/realtime, SLM/on-device, GraphRAG/vector DB, synthetic data, EU AI Act/GDPR/ISO 42001 and others); no docs site and no English version; bus factor is one.
 
-## Реестр задач
+## Task registry
 
-| ID | P | Задача | Зависит от | Статус | Владелец | Обновлено | Критерий готовности | Решение человека | Evidence |
+| ID | P | Task | Depends on | Status | Owner | Updated | Acceptance criterion | Human decision | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| T00 | P0 | Реестр ремедиации и baseline | — | done | agent-assisted | 2026-12-09 | Реестр и лог созданы; `check_docs` pass | — | `docs/plans/remediation.md`, `docs/plans/remediation-log.md` |
-| T01 | P0 | Лицензия | T00 | done | agent-assisted | 2026-12-09 | `LICENSE`, `NOTICE`/third-party, раздел в README; `check_docs` pass | MIT (выбрано 2026-12-09) | `LICENSE`, `docs/reference/third-party.md`, README |
-| T02 | P0 | Зелёный reference review | T00 | done | agent-assisted | 2026-12-09 | 4 источника проверены; baseline обновлён; `automate.py` PASS | Review подтверждён; advisory не потребовался | историческая запись; реестр источников удалён 2026-12-11 (T32) |
-| T03 | P0 | Упаковка и версия | T00 | done | agent-assisted | 2026-12-09 | `pyproject.toml`, entry point, `--version`, `CHANGELOG.md`; tests pass | Без dev deps: только stdlib, backend setuptools | `pyproject.toml`, `CHANGELOG.md`, CI job `packaging`, `automate.py` PASS |
-| T04 | P0 | Product scaffolding | T00 | done | agent-assisted | 2026-12-09 | CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, SUPPORT, GOVERNANCE | — | корневые документы, `.github/ISSUE_TEMPLATE/`, README |
-| T05 | P0 | README и positioning | T01, T03, T04 | done | agent-assisted | 2026-12-09 | README отвечает на 5 вопросов; demo; ROADMAP обновлён | Preview 0.1.0 (выбрано 2026-12-09) | `README.md`, `docs/ROADMAP.md` |
-| T06 | P0 | Legal/compliance map | T00 | done | agent-assisted | 2026-12-09 | EU AI Act/GDPR/ISO 42001 вопросы в tracker; no conclusions; release limitation | Вопросы подготовлены; ответы counsel остаются открытой зависимостью релиза | `docs/ai-engineering/legal-review-tracker.md`, `docs/MAINTENANCE.md`, `docs/README.md` |
-| T07 | P1 | Политика цитирования | T05 | done | agent-assisted | 2026-12-10 | Решение по `AGENTS.md:4`; citations registry или inline links; QUALITY обновлён | Реестр ID без внешних ссылок (выбрано 2026-12-10) | `AGENTS.md`, `docs/QUALITY.md`, `docs/QUALITY.md`, `docs/agent-engineering/research-pipeline.md` |
-| T08 | P1 | Расширить источники | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | Утверждены 13 источников (2026-12-10) | материалы встроены в руководства; реестр удалён 2026-12-11 (T32) |
-| T09 | P1 | Supply chain | T03, T04 | done | agent-assisted | 2026-12-10 | actions по SHA, Dependabot, CodeQL, secret scan, pin `@latest`, offline docs; CI green | Разрешён полный набор: CodeQL, Dependabot, локальный secret scan (2026-12-10) | `.github/workflows/*` (SHA-пины), `codeql.yml`, `dependabot.yml`, `scripts/secret_scan.py`, `tests/test_secret_scan.py` |
-| T10 | P1 | Python quality | T03 | done | agent-assisted | 2026-12-11 | ruff, mypy/pyright, coverage, CI; violations fixed | venv-only: `.venv` с Python 3.12.16 (решение владельца) | `pyproject.toml` (ruff config, dev extra), `pyrightconfig.json`, `scripts/coverage_report.py`, шаги в `quality.yml` |
+| T00 | P0 | Remediation registry and baseline | — | done | agent-assisted | 2026-12-09 | Registry and log created; `check_docs` pass | — | `docs/plans/remediation.md`, `docs/plans/remediation-log.md` |
+| T01 | P0 | License | T00 | done | agent-assisted | 2026-12-09 | `LICENSE`, `NOTICE`/third-party, section in README; `check_docs` pass | MIT (chosen 2026-12-09) | `LICENSE`, `docs/reference/third-party.md`, README |
+| T02 | P0 | Green reference review | T00 | done | agent-assisted | 2026-12-09 | 4 sources checked; baseline updated; `automate.py` PASS | Review confirmed; advisory not required | historical record; the source registry was removed 2026-12-11 (T32) |
+| T03 | P0 | Packaging and version | T00 | done | agent-assisted | 2026-12-09 | `pyproject.toml`, entry point, `--version`, `CHANGELOG.md`; tests pass | No dev deps: stdlib only, setuptools backend | `pyproject.toml`, `CHANGELOG.md`, CI job `packaging`, `automate.py` PASS |
+| T04 | P0 | Product scaffolding | T00 | done | agent-assisted | 2026-12-09 | CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, SUPPORT, GOVERNANCE | — | root documents, `.github/ISSUE_TEMPLATE/`, README |
+| T05 | P0 | README and positioning | T01, T03, T04 | done | agent-assisted | 2026-12-09 | README answers 5 questions; demo; ROADMAP updated | Preview 0.1.0 (chosen 2026-12-09) | `README.md`, `docs/ROADMAP.md` |
+| T06 | P0 | Legal/compliance map | T00 | done | agent-assisted | 2026-12-09 | EU AI Act/GDPR/ISO 42001 questions in the tracker; no conclusions; release limitation | Questions prepared; counsel answers remain an open dependency of the release | `docs/ai-engineering/legal-review-tracker.md`, `docs/MAINTENANCE.md`, `docs/README.md` |
+| T07 | P1 | Citation policy | T05 | done | agent-assisted | 2026-12-10 | Decision on `AGENTS.md:4`; citations registry or inline links; QUALITY updated | ID registry without external links (chosen 2026-12-10) | `AGENTS.md`, `docs/QUALITY.md`, `docs/QUALITY.md`, `docs/agent-engineering/research-pipeline.md` |
+| T08 | P1 | Expand sources | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | 13 sources approved (2026-12-10) | materials incorporated into the guides; registry removed 2026-12-11 (T32) |
+| T09 | P1 | Supply chain | T03, T04 | done | agent-assisted | 2026-12-10 | actions by SHA, Dependabot, CodeQL, secret scan, pin `@latest`, offline docs; CI green | Full set approved: CodeQL, Dependabot, local secret scan (2026-12-10) | `.github/workflows/*` (SHA pins), `codeql.yml`, `dependabot.yml`, `scripts/secret_scan.py`, `tests/test_secret_scan.py` |
+| T10 | P1 | Python quality | T03 | done | agent-assisted | 2026-12-11 | ruff, mypy/pyright, coverage, CI; violations fixed | venv-only: `.venv` with Python 3.12.16 (owner's decision) | `pyproject.toml` (ruff config, dev extra), `pyrightconfig.json`, `scripts/coverage_report.py`, steps in `quality.yml` |
 | T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted `remediation-log.md` |
 | T12 | P1 | Evidence/case study | T02, T05 | done | agent-assisted | 2026-12-10 | reproducible before/after; metrics; limitations; tracked | — | `docs/case-studies/quality-gates.md`, `quality-gates.json`, `scripts/case_study_quality.py` |
 | T13 | P1 | RAG example | T03, T12 | done | agent-assisted | 2026-12-10 | offline runnable RAG + tests + README + synthetic data | — | `examples/rag-offline/`, `tests/test_rag_example.py` |
@@ -67,115 +67,116 @@
 | T20 | P2 | Trends: SLM/on-device + long context/memory | T07, T08 | done | agent-assisted | 2026-12-11 | 2 docs; sources; navigation | — | `small-models-on-device.md`, `long-context-and-memory.md`, `ollama`, `onnxruntime` |
 | T21 | P2 | Trends: observability + guardrails/red team | T07, T08 | done | agent-assisted | 2026-12-11 | 2 docs; sources; navigation | — | `observability.md`, `guardrails-and-red-team.md`, `opentelemetry-genai`, `owasp-genai` |
 | T22 | P2 | Trends: spec-driven + AI product UX | T07, T08 | done | agent-assisted | 2026-12-11 | 2 docs; sources; navigation | — | `spec-driven-development.md`, `ai-product-ux.md`, `spec-kit`, `microsoft-hax` |
-| T23 | P2 | Docs site | T05, T11 | done | agent-assisted | 2026-12-11 | Docs site: build + search + nav; CI build; deploy | MkDocs заменён stdlib-генератором `scripts/build_site.py` (PyPI недоступен); deploy разрешён владельцем | `scripts/build_site.py`, `.github/workflows/docs-site.yml`, Pages enabled (workflow build) |
-| T24 | P2 | English | T05, T07 | done | agent-assisted | 2026-12-11 | EN summary + README; scope note; links | Scope: EN summary в `README.en.md`, глубокие руководства остаются русскими (решение владельца 2026-12-11) | `README.en.md`, ссылки в `README.md`, строка в `docs/MAINTENANCE.md` |
+| T23 | P2 | Docs site | T05, T11 | done | agent-assisted | 2026-12-11 | Docs site: build + search + nav; CI build; deploy | MkDocs replaced by the stdlib generator `scripts/build_site.py` (PyPI unavailable); deploy permitted by the owner | `scripts/build_site.py`, `.github/workflows/docs-site.yml`, Pages enabled (workflow build) |
+| T24 | P2 | English | T05, T07 | done | agent-assisted | 2026-12-11 | EN summary + README; scope note; links | Scope: EN summary in `README.en.md`, the deep guides remain Russian (owner's decision 2026-12-11) | `README.en.md`, links in `README.md`, a line in `docs/MAINTENANCE.md` |
 | T25 | P2 | JSON Schema | T03 | done | agent-assisted | 2026-12-11 | `task.schema.json`; `sdlc` validation; tests; migration | — | `docs/sdlc/task.schema.json`, `scripts/sdlc.py`, 6 schema tests |
 | T26 | P2 | CLI UX | T03 | done | agent-assisted | 2026-12-11 | `--version`, `init`, help, exit codes, JSON consistency; tests | — | `scripts/sdlc.py`, `docs/sdlc/README.md`, 7 CLI tests |
-| T27 | P2 | Governance/bus factor | T04 | done | agent-assisted | 2026-12-11 | GOVERNANCE, maintainers, labels, good-first-issues, review | Владелец поручил self-review вместо внешнего reviewer | `docs/plans/self-review-1.0.0.md`, labels `quality-gates`/`docs-site`, issues #2 и #3, обновлён `GOVERNANCE.md` |
-| T28 | P2 | Product decision | T05 | done | agent-assisted | 2026-12-11 | positioning doc: methodology vs CLI vs SaaS | Позиционирование: методология + CLI (решение владельца 2026-12-11) | `docs/POSITIONING.md` |
-| T29 | P0 | Release v0.1.0-preview | T01–T06 | done | agent-assisted | 2026-12-11 | full P0 audit, CHANGELOG, release notes, tag; all checks pass | Разрешение на tag/release получено 2026-12-11 | `docs/plans/release-audit-0.1.0-preview.md`, tag `v0.1.0-preview`, GitHub release, CHANGELOG `[0.1.0-preview]` |
-| T30 | P2 | Release v1.0.0 | все P1/P2 | done | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Разрешение на release получено 2026-12-11 | tag `v1.0.0` на `145c9ae`, GitHub release, `CHANGELOG.md` `[1.0.0]`, Pages deploy |
-| T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device провайдер; remote — по ключу | `examples/rag-real/`, `tests/test_rag_real.py`, eval 14 вопросов |
-| T32 | P1 | Удалить ссылки на сторонние репозитории и fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | убрать реестр источников, fingerprints, упоминания сторонних репозиториев; сохранить выводы | Решение владельца 2026-12-11: репозитории и fingerprints не упоминаются, смысл сохраняется | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, удалены `docs/reference/` (кроме third-party), скрипты и workflow реестра |
-| T33 | P2 | Поднять порог coverage | T10 | done | agent-assisted | 2026-12-11 | tests для tooling и examples; порог 85% | закрыт good-first-issue #2 | `scripts/coverage_report.py --min 85`, факт 89.8%, CI `quality.yml` |
-| T34 | P2 | Английский summary в SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 строк, ссылки на артефакты, CLI-контракт; lint и check_docs pass | закрыт good-first-issue #3 | `docs/sdlc/README.md` (раздел English summary), issue #3 |
-| T35 | P1 | Проверка достоверности и свежести | T07, T10 | done | agent-assisted | 2026-12-12 | skill и read-only agent; окно 14 дней; stale блокирует release; lint и check_docs pass | решение владельца 2026-12-12 | `.opencode/skills/claim-freshness/`, `.opencode/agents/freshness-reviewer.md`, `docs/QUALITY.md` |
+| T27 | P2 | Governance/bus factor | T04 | done | agent-assisted | 2026-12-11 | GOVERNANCE, maintainers, labels, good-first-issues, review | The owner assigned self-review instead of an external reviewer | `docs/plans/self-review-1.0.0.md`, labels `quality-gates`/`docs-site`, issues #2 and #3, updated `GOVERNANCE.md` |
+| T28 | P2 | Product decision | T05 | done | agent-assisted | 2026-12-11 | positioning doc: methodology vs CLI vs SaaS | Positioning: methodology + CLI (owner's decision 2026-12-11) | `docs/POSITIONING.md` |
+| T29 | P0 | Release v0.1.0-preview | T01–T06 | done | agent-assisted | 2026-12-11 | full P0 audit, CHANGELOG, release notes, tag; all checks pass | Permission for tag/release received 2026-12-11 | `docs/plans/release-audit-0.1.0-preview.md`, tag `v0.1.0-preview`, GitHub release, CHANGELOG `[0.1.0-preview]` |
+| T30 | P2 | Release v1.0.0 | all P1/P2 | done | agent-assisted | 2026-12-11 | full audit, all checks, docs site, evidence, tag | Permission for release received 2026-12-11 | tag `v1.0.0` on `145c9ae`, GitHub release, `CHANGELOG.md` `[1.0.0]`, Pages deploy |
+| T31 | P2 | Real vector DB/GraphRAG | T16 | done | agent-assisted | 2026-12-11 | real embeddings/vector DB, entity graph, eval on a real corpus | Apple on-device provider; remote — by key | `examples/rag-real/`, `tests/test_rag_real.py`, eval of 14 questions |
+| T32 | P1 | Remove links to third-party repositories and fingerprints | T08, T22 | done | agent-assisted | 2026-12-11 | remove the source registry, fingerprints, mentions of third-party repositories; keep the conclusions | Owner's decision 2026-12-11: repositories and fingerprints are not mentioned, the meaning is preserved | `docs/QUALITY.md`, `docs/ecosystem/repository-patterns.md`, `docs/reference/` (except third-party), registry scripts and workflow removed |
+| T33 | P2 | Raise the coverage threshold | T10 | done | agent-assisted | 2026-12-11 | tests for tooling and examples; threshold 85% | closed good-first-issue #2 | `scripts/coverage_report.py --min 85`, actual 89.8%, CI `quality.yml` |
+| T34 | P2 | English summary in the SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 lines, links to artifacts, CLI contract; lint and check_docs pass | closed good-first-issue #3 | `docs/sdlc/README.md` (English summary section), issue #3 |
+| T35 | P1 | Reliability and freshness check | T07, T10 | done | agent-assisted | 2026-12-12 | skill and read-only agent; 14-day window; stale blocks release; lint and check_docs pass | owner's decision 2026-12-12 | `.opencode/skills/claim-freshness/`, `.opencode/agents/freshness-reviewer.md`, `docs/QUALITY.md` |
+| T36 | P0 | English-canonical migration | T24, T35 | done | agent-assisted | 2026-12-12 | All canonical Markdown in English; complete Russian copies; parity and Cyrillic-leak checks in CI; docs site language switch | owner's decision 2026-12-12: English is canonical, Russian is a maintained secondary translation | `docs/TRANSLATION.md`, `scripts/check_translations.py`, `tests/test_check_translations.py`, `docs/ru/**`, `*.ru.md`, `examples/ru/**`, `build_site.py` |
 
-## Принятые решения
+## Decisions taken
 
-- **2026-12-09 — T01.** Выбрана лицензия MIT для кода и документации. Copyright holder: `vampsolja`.
-- **2026-12-09 — T02.** 4 изменившихся источника проверены, baseline обновлён, advisory не потребовался.
+- **2026-12-09 — T01.** MIT license chosen for code and documentation. Copyright holder: `vampsolja`.
+- **2026-12-09 — T02.** 4 changed sources checked, baseline updated, advisory not required.
 
-## Блокеры
+## Blockers
 
-- **T06 — legal review.** Подготовка tracker не блокируется, но финальные выводы делает профильный специалист. До этого статус остаётся `pending counsel` или `not assessed`.
-- **Публичный репозиторий.** История коммитов доступна всем; секреты и личные материалы в историю запрещены.
-- **T23 — docs site.** Нужен доступ к PyPI (MkDocs и тема) и явное разрешение на deploy; без этого возможен только локальный статический build после установки зависимостей.
-- **Публичный репозиторий (2026-12-11).** Репозиторий переведён в public владельцем; в историю нельзя добавлять секреты и личные материалы.
+- **T06 — legal review.** Preparing the tracker is not blocked, but the final conclusions are made by a qualified specialist. Until then the status remains `pending counsel` or `not assessed`.
+- **Public repository.** The commit history is available to everyone; secrets and personal materials are prohibited in the history.
+- **T23 — docs site.** Access to PyPI (MkDocs and theme) and explicit permission to deploy are required; without them only a local static build after installing dependencies is possible.
+- **Public repository (2026-12-11).** The repository was made public by the owner; secrets and personal materials must not be added to the history.
 
-## Критерии готовности релиза
+## Release acceptance criteria
 
 ### v0.1.0-preview
 
-- Все P0 закрыты или waived с владельцем и датой.
-- Аудит и release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
+- All P0 closed or waived with an owner and a date.
+- Audit and release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
 - `automate.py` PASS.
-- Есть LICENSE, SECURITY, CONTRIBUTING, CHANGELOG.
-- README отвечает на 5 вопросов.
-- Нет секретов, локальных путей и красных проверок.
-- Legal review либо закрыт, либо явно ограничивает release.
+- LICENSE, SECURITY, CONTRIBUTING, CHANGELOG present.
+- README answers 5 questions.
+- No secrets, local paths or red checks.
+- Legal review either closed or explicitly limits the release.
 
 ### v1.0.0
 
-- Все P1/P2 закрыты или waived.
-- CI зелёный, включая reference review, lint, типы и coverage.
-- Есть runnable example и измеренный case study.
-- Docs site собирается и деплоится; English summary доступен.
-- JSON Schema и CLI UX готовы.
-- Трендовые пробелы закрыты или явно вынесены за scope с владельцем.
-- Review: self-review по чек-листу ([self-review-1.0.0](self-review-1.0.0.md)); внешнее review — рекомендация на следующий major.
+- All P1/P2 closed or waived.
+- CI green, including reference review, lint, types and coverage.
+- There is a runnable example and a measured case study.
+- Docs site builds and deploys; English summary is available.
+- JSON Schema and CLI UX are ready.
+- Trend gaps are closed or explicitly moved out of scope with an owner.
+- Review: self-review against the checklist ([self-review-1.0.0](self-review-1.0.0.md)); external review is a recommendation for the next major.
 
-## Правила выполнения задач
+## Task execution rules
 
-### Документация
+### Documentation
 
-- Русский язык, английские названия API и терминов сохраняются.
-- Внутренние ссылки относительные; внешние адреса в Markdown не добавляются до `T07`.
-- Нет меняющихся цен, рейтингов, модельных таблиц и тарифов.
-- Утверждения маркируются по `docs/QUALITY.md`.
-- Быстро меняющиеся страницы обновляются в `docs/MAINTENANCE.md`.
-- После правок запускается `python3 scripts/check_docs.py`.
+- Russian language, English API and technical names are preserved.
+- Internal links are relative; external addresses are not added to Markdown until `T07`.
+- No changing prices, ratings, model tables or tariffs.
+- Claims are labeled according to `docs/QUALITY.md`.
+- Fast-changing pages are updated in `docs/MAINTENANCE.md`.
+- After edits, `python3 scripts/check_docs.py` is run.
 
-### Код
+### Code
 
-- Сохраняется стиль окружающего кода, добавляются тесты.
-- Сначала узкие проверки, затем полный набор unit-тестов.
-- Новые runtime-зависимости не добавляются.
-- Dev-зависимости только pinned, документированные и после разрешения.
-- Обновляются `--help`, README и CHANGELOG, если меняется поведение.
+- The style of the surrounding code is preserved and tests are added.
+- Narrow checks first, then the full unit test suite.
+- No new runtime dependencies are added.
+- Dev dependencies are pinned only, documented, and added after permission.
+- `--help`, README and CHANGELOG are updated if behavior changes.
 
-### CI и безопасность
+### CI and security
 
-- Минимальные `permissions`.
-- Actions закрепляются по SHA.
-- Секреты не попадают в логи и артефакты.
-- Сетевые проверки выносятся в отдельный opt-in job; unit-тесты работают offline.
-- Для новых actions и зависимостей нужно разрешение человека.
+- Minimal `permissions`.
+- Actions are pinned by SHA.
+- Secrets do not get into logs and artifacts.
+- Network checks are moved to a separate opt-in job; unit tests run offline.
+- New actions and dependencies require human permission.
 
-## Формат записи в журнал
+## Log entry format
 
-После каждой задачи в `docs/plans/remediation-log.md` добавляется запись:
+After each task, an entry is added to `docs/plans/remediation-log.md`:
 
 ```text
 ## YYYY-MM-DD — Txx — done|blocked|waived
 
-Что изменено:
+What changed:
 - ...
 
-Проверки:
-- команда -> exit code -> ключевой вывод
+Checks:
+- command -> exit code -> key output
 
 Evidence:
 - ...
 
-Остаточный риск / ограничения:
+Residual risk / limitations:
 - ...
 
 Rollback:
 - ...
 
-Следующая задача:
-- Tyy (не начинать в этом запуске)
+Next task:
+- Tyy (do not start in this run)
 ```
 
-## Следующий шаг
+## Next step
 
-- `T29` закрыта: разрешение владельца получено, проведён полный прогон, созданы tag `v0.1.0-preview` и GitHub release.
-- Аудит и release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
-- `T10`, `T23`, `T24`, `T27` и `T28` закрыты 2026-12-11; решения зафиксированы в журнале.
-- `T30` закрыта: все P0/P1/P2 задачи выполнены, `v1.0.0` зарелизена (tag, GitHub release, docs site).
-- `T32` закрыта: реестр источников, fingerprints и упоминания сторонних репозиториев удалены; выводы встроены в руководства, политика QUALITY сохранена.
-- `T33` закрыта: порог coverage поднят до 85% (факт 89.8%), CI проверяет его на каждом прогоне.
-- `T34` закрыта: английский summary добавлен в `docs/sdlc/README.md`.
-- `T35` закрыта: добавлены skill `claim-freshness` и subagent `freshness-reviewer` с окном свежести 14 дней.
-- Tag, GitHub release и публикация запрещены без отдельного разрешения.
+- `T29` closed: owner permission received, a full run performed, tag `v0.1.0-preview` and GitHub release created.
+- Audit and release notes: [release-audit-0.1.0-preview.md](release-audit-0.1.0-preview.md).
+- `T10`, `T23`, `T24`, `T27` and `T28` closed 2026-12-11; decisions recorded in the log.
+- `T30` closed: all P0/P1/P2 tasks completed, `v1.0.0` released (tag, GitHub release, docs site).
+- `T32` closed: the source registry, fingerprints and mentions of third-party repositories removed; conclusions incorporated into the guides, QUALITY policy preserved.
+- `T33` closed: coverage threshold raised to 85% (actual 89.8%), CI checks it on every run.
+- `T34` closed: English summary added to `docs/sdlc/README.md`.
+- `T35` closed: skill `claim-freshness` and subagent `freshness-reviewer` with a 14-day freshness window added.
+- Tag, GitHub release and publication are prohibited without separate permission.

@@ -1,78 +1,78 @@
-# Privacy и инциденты в AI-системах
+# Privacy and incidents in AI systems
 
-AI-системы могут передавать, логировать, индексировать и повторно использовать пользовательские данные через модель, инструменты и инфраструктуру. Privacy нужно проверять по всему потоку данных, а не только по тексту prompt. Эта памятка не заменяет юридическую оценку требований конкретной юрисдикции.
+AI systems can transmit, log, index, and reuse user data through the model, tools, and infrastructure. Privacy must be verified across the entire data flow, not just across the prompt text. This memo does not replace a legal assessment of the requirements of a specific jurisdiction.
 
-## Privacy до запуска
+## Privacy before launch
 
-### Карта данных
+### Data map
 
-Для каждого сценария отметьте:
+For each scenario, note:
 
-- категории входов/выходов, владельца, цель и ожидаемый объём;
-- персональные, чувствительные, детские, медицинские, финансовые и конфиденциальные данные;
-- места обработки: клиент, backend, provider/API, retrieval, logs, traces, cache, backup и сторонние инструменты;
-- пользователей и сотрудников с доступом, регион/передачу и сроки хранения;
-- назначение повторного использования, обучения, аналитики и human review;
-- способ исправления, экспорта и проверяемого удаления данных и derived artifacts.
+- categories of inputs/outputs, the owner, the purpose, and the expected volume;
+- personal, sensitive, children's, medical, financial, and confidential data;
+- processing locations: client, backend, provider/API, retrieval, logs, traces, cache, backup, and third-party tools;
+- users and employees with access, region/transfer, and retention periods;
+- the purpose of reuse, training, analytics, and human review;
+- the method for correction, export, and verifiable deletion of data and derived artifacts.
 
-Запрашивайте и передавайте только необходимые поля. Если функция работает без идентификатора, не отправляйте идентификатор. Не полагайтесь на удаление имени как гарантию анонимности, если контекст позволяет повторную идентификацию.
+Request and transmit only the necessary fields. If a function works without an identifier, do not send the identifier. Do not rely on removing a name as a guarantee of anonymity if the context allows re-identification.
 
-### Провайдеры и логи
+### Providers and logs
 
-- Проверьте применимые договоры, retention, использование данных провайдером, расположение обработки, subprocessors и условия использования outputs.
-- Настройте redaction и минимальные поля до логирования; скрытие в UI не удаляет данные из исходного хранилища.
-- Не сохраняйте полные prompts, ответы, документы retrieval и tool arguments по умолчанию.
-- Если sampling нужен для качества/отладки, задайте разрешённую цель, минимальный объём, срок, аудит доступа и удаление.
-- Разделяйте production data и eval/training sets; переносите данные между ними только при наличии разрешения и контроля качества.
-- Не сохраняйте секреты в репозитории, примерах, telemetry, trace labels и URL.
+- Review the applicable contracts, retention, the provider's use of data, processing location, subprocessors, and the terms of use of outputs.
+- Configure redaction and minimal fields before logging; hiding in the UI does not delete data from the source store.
+- Do not store full prompts, responses, retrieval documents, and tool arguments by default.
+- If sampling is needed for quality/debugging, define the permitted purpose, minimal volume, duration, access audit, and deletion.
+- Separate production data from eval/training sets; move data between them only with permission and quality control.
+- Do not store secrets in the repository, examples, telemetry, trace labels, and URLs.
 
-### Проверка перед релизом
+### Pre-release verification
 
-Проверьте отсутствие утечек между users/tenants, редактирование логов, доступ сотрудников, retention/deletion, поведение backup и отказ провайдера. Испытайте удаление на всех производных копиях: индексе, кэше, аналитике и резервных данных. Зафиксируйте владельца, срок и evidence проверки.
+Verify that there are no leaks between users/tenants, that log redaction works, that employee access is controlled, that retention/deletion is in place, and how backups behave and how a provider failure is handled. Test deletion on all derived copies: index, cache, analytics, and backups. Record the owner, deadline, and evidence of the check.
 
-## AI-инциденты
+## AI incidents
 
-Примеры событий для планирования реагирования:
+Examples of events for planning incident response:
 
-- раскрытие персональных/секретных данных или межпользовательская утечка;
-- prompt injection, обход доступа или неожиданный tool call с последствиями;
-- устойчиво вредные/неверные ответы или деградация критической группы;
-- poisoning данных/индекса, неверная модельная версия или нарушенная цепочка поставки;
-- runaway cost, DoS, компрометация credentials, сбой провайдера/сервинга;
-- нарушение заявленного назначения или неожиданные действия системы.
+- disclosure of personal/secret data or a cross-user leak;
+- prompt injection, access bypass, or an unexpected tool call with consequences;
+- persistently harmful/incorrect responses or degradation of a critical group;
+- data/index poisoning, a wrong model version, or a broken supply chain;
+- runaway cost, DoS, compromised credentials, provider/serving failure;
+- violation of the stated purpose or unexpected actions of the system.
 
 ## Runbook
 
-### Подготовка
+### Preparation
 
-- Назначьте incident commander, технические, privacy/security и product контакты.
-- Определите уровни severity, способы связи, требования к внешней эскалации и кто вправе остановить систему.
-- Держите проверенный kill switch для модели, tool, retrieval source или интеграции; регулярно тестируйте его.
-- Подготовьте безопасный fallback или ручной процесс и процедуру rollback.
+- Appoint an incident commander and technical, privacy/security, and product contacts.
+- Define severity levels, communication channels, external escalation requirements, and who may stop the system.
+- Keep a verified kill switch for the model, tool, retrieval source, or integration; test it regularly.
+- Prepare a safe fallback or manual process and a rollback procedure.
 
-### Реакция
+### Response
 
-1. **Классифицировать:** что произошло, когда началось, какие версии/пользователи/данные затронуты, продолжается ли событие.
-2. **Ограничить:** остановить или сузить рискованный маршрут, отключить tool/source, закрыть доступ или переключить fallback. Не ждать полной root cause, если вред продолжается.
-3. **Сохранить минимальные доказательства:** timestamps, версии, request IDs, конфигурацию и sanitized traces; не размножать чувствительные payload.
-4. **Оценить воздействие:** масштаб, возможность повторения, целостность и конфиденциальность данных, последствия для людей, внешних систем и финансов.
-5. **Эскалировать:** уведомить назначенных security/privacy/product владельцев; внешние уведомления выполнять по утверждённым требованиям и с ответственным специалистом.
-6. **Устранить и проверить:** исправить причину, добавить regression tests и повторить security/eval на безопасной среде.
-7. **Возобновить контролируемо:** только после одобрения владельца и наблюдаемого ограниченного rollout.
+1. **Classify:** what happened, when it started, which versions/users/data are affected, and whether the event is ongoing.
+2. **Contain:** stop or narrow the risky path, disable the tool/source, close access, or switch to the fallback. Do not wait for a full root cause if harm continues.
+3. **Preserve minimal evidence:** timestamps, versions, request IDs, configuration, and sanitized traces; do not replicate sensitive payloads.
+4. **Assess the impact:** scale, repeatability, data integrity and confidentiality, consequences for people, external systems, and finances.
+5. **Escalate:** notify the designated security/privacy/product owners; carry out external notifications according to approved requirements and with a responsible specialist.
+6. **Remediate and verify:** fix the cause, add regression tests, and repeat security/evaluation in a safe environment.
+7. **Resume in a controlled way:** only after the owner's approval and an observed limited rollout.
 
-### После инцидента
+### After the incident
 
-Зафиксируйте timeline, impact, root cause, обнаружение, меры containment, неудавшиеся контроли и открытые риски. Назначьте ответственных и сроки для исправлений. Не возвращайте чувствительные данные в тестовые примеры, постмортемы или prompt logs.
+Record the timeline, impact, root cause, detection, containment measures, failed controls, and open risks. Assign owners and deadlines for fixes. Do not return sensitive data to test examples, postmortems, or prompt logs.
 
-## Контрольный список готовности
+## Readiness checklist
 
-- [ ] Потоки и владельцы данных документированы.
-- [ ] Цель обработки, доступ и retention определены и проверены ответственным специалистом.
-- [ ] Provider/tool условия и регионы обработки понятны.
-- [ ] Redaction и минимизация логов испытаны на реальных форматах.
-- [ ] Удаление распространяется на индексы, кэши, backups и производные данные.
-- [ ] Есть kill switch, fallback и назначенный incident owner.
-- [ ] Команда отрепетировала обнаружение, containment, эскалацию и безопасное возобновление.
-- [ ] Изменения в data flow, провайдере и назначении требуют повторной privacy/security оценки.
+- [ ] Data flows and owners are documented.
+- [ ] The processing purpose, access, and retention are defined and verified by a responsible specialist.
+- [ ] Provider/tool terms and processing regions are clear.
+- [ ] Log redaction and minimization have been tested on real formats.
+- [ ] Deletion covers indexes, caches, backups, and derived data.
+- [ ] There is a kill switch, a fallback, and a designated incident owner.
+- [ ] The team has rehearsed detection, containment, escalation, and safe resumption.
+- [ ] Changes in the data flow, provider, and purpose require a repeated privacy/security assessment.
 
-Связанные процедуры: [управление данными](data-governance.md), [управление AI-рисками](risk-management.md), [serving и эксплуатация](serving-and-operations.md).
+Related procedures: [data governance](data-governance.md), [AI risk management](risk-management.md), [serving and operations](serving-and-operations.md).

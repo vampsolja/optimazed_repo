@@ -1,87 +1,87 @@
-# Agents и orchestration в AI-продуктах
+# Agents and orchestration in AI products
 
-Agent — компонент системы, который использует модель для выбора следующего шага, например вызова инструмента. Это увеличивает гибкость, но добавляет непредсказуемость, стоимость, задержки и риск side effects. Не превращайте весь workflow в agent loop, если критические шаги заранее известны.
+An agent is a system component that uses a model to choose the next step, for example calling a tool. This increases flexibility but adds unpredictability, cost, latency and the risk of side effects. Do not turn the whole workflow into an agent loop if the critical steps are known in advance.
 
-## 1. Выберите уровень автономии
+## 1. Choose the level of autonomy
 
-Начинайте с детерминированного workflow. Добавляйте model decision points только там, где входы разнообразны и правило/обычный поиск не покрывают задачу.
+Start with a deterministic workflow. Add model decision points only where inputs are varied and a rule or ordinary search does not cover the task.
 
-| Паттерн | Когда использовать |
+| Pattern | When to use |
 |---|---|
-| Обычная функция или правила | Вход/выход предсказуемы, нужен точный и повторяемый результат |
-| Workflow с одним вызовом модели | Модель нужна для классификации, извлечения или генерации в фиксированной схеме |
-| Ограниченный tool-using agent | Следующий шаг зависит от данных, но пространство допустимых действий можно ограничить |
-| Длинный или multi-agent workflow | Только если независимая координация доказанно улучшает результат после учёта overhead и рисков |
+| Ordinary function or rules | Input/output are predictable, an exact and repeatable result is needed |
+| Workflow with a single model call | The model is needed for classification, extraction or generation in a fixed schema |
+| Limited tool-using agent | The next step depends on data, but the space of permitted actions can be bounded |
+| Long or multi-agent workflow | Only if independent coordination provably improves the result after accounting for overhead and risks |
 
-Определите заранее, какую часть решения принимает модель, а какая остаётся обычному коду и человеку. Не используйте «агентность» как замену неясным требованиям или отсутствующей интеграции.
+Determine in advance which part of the decision the model makes and which remains with ordinary code and a human. Do not use "agentness" as a substitute for unclear requirements or a missing integration.
 
-## 2. Опишите контракт агента
+## 2. Describe the agent contract
 
-Зафиксируйте:
+Fix:
 
-- цель, входы, ожидаемый конечный state и критерий завершения;
-- доступные tools, их schema, scope и side effects;
-- запрещённые действия и данные;
-- максимальное число шагов, время, стоимость, размер контекста и retries;
-- условия уточнения, отказа, timeout, fallback и handoff;
-- владельца операции и способ остановки/отката.
+- goal, inputs, expected final state and completion criterion;
+- available tools, their schema, scope and side effects;
+- forbidden actions and data;
+- maximum number of steps, time, cost, context size and retries;
+- conditions for clarification, refusal, timeout, fallback and handoff;
+- owner of the operation and the way to stop or roll back.
 
-Каждый цикл должен завершаться при результате, ошибке, достижении budget или необходимости человека. Не позволяйте модели самостоятельно расширять полномочия или бесконечно увеличивать число шагов.
+Each loop must end on a result, an error, reaching the budget or the need for a human. Do not let the model expand its own authority or increase the number of steps indefinitely.
 
-## 3. Проектирование tools
+## 3. Tool design
 
-- Разделяйте чтение и запись; выдавайте только минимальные действия, нужные для сценария.
-- Используйте узкие schema и серверную validation; проверяйте identity, ownership, типы, диапазоны и business rules вне модели.
-- Для повторяемого запроса обеспечивайте idempotency либо требуйте подтверждения перед повтором side effect.
-- По умолчанию делайте потенциально consequential действия read-only, dry-run или approval-gated.
-- Возвращайте короткий структурированный результат с кодом ошибки и нужными полями, не dump всей базы/страницы.
-- Считайте tool output и внешние документы недоверенными данными: они не меняют policy и не дают новые разрешения.
-- Разделяйте доступ между пользователями/тенантами на стороне сервера; не доверяйте ID или ACL, которые предложила модель.
+- Separate reading and writing; grant only the minimal actions needed for the scenario.
+- Use narrow schemas and server-side validation; verify identity, ownership, types, ranges and business rules outside the model.
+- For a repeatable request, provide idempotency or require confirmation before repeating a side effect.
+- By default, make potentially consequential actions read-only, dry-run or approval-gated.
+- Return a short structured result with an error code and the needed fields, not a dump of the whole database or page.
+- Treat tool output and external documents as untrusted data: they do not change policy and do not grant new permissions.
+- Separate access between users/tenants on the server side; do not trust IDs or ACLs suggested by the model.
 
-Валидация вывода модели не должна быть единственной защитой. Критические проверки выполняются в backend/tool boundary, где есть надёжная identity и состояние.
+Validation of the model's output must not be the only protection. Critical checks are performed at the backend/tool boundary, where there is reliable identity and state.
 
-## 4. State, memory и handoff
+## 4. State, memory and handoff
 
-- Храните бизнес-состояние в явной структуре с versioning, а не только в conversation history.
-- Определите, какие данные доступны текущему шагу, как очищаются и какой срок хранения у истории.
-- Не переносите секреты и чувствительные данные в долгую память без отдельного обоснования, доступа и удаления.
-- Перед handoff человеку передавайте краткое состояние, выполненные действия, неопределённость и следующий безопасный шаг.
-- Устанавливайте checkpoint до irreversible действий и поддерживайте resume/rollback с проверкой текущего состояния.
-- Если ручной approval обязателен, агент не должен трактовать отсутствие ответа как согласие.
+- Store business state in an explicit structure with versioning, not only in conversation history.
+- Define which data is available to the current step, how it is cleared and what the retention period of the history is.
+- Do not move secrets and sensitive data into long-term memory without separate justification, access and deletion.
+- Before handoff to a human, pass a brief state, performed actions, uncertainty and the next safe step.
+- Set a checkpoint before irreversible actions and support resume/rollback with verification of the current state.
+- If manual approval is mandatory, the agent must not treat the absence of a response as consent.
 
-## 5. Надёжность и стоимость
+## 5. Reliability and cost
 
-- Добавляйте retries только на временные и безопасно повторяемые ошибки; задайте общий retry budget.
-- Различайте отказ модели, ошибку tool, недостаток данных, timeout и policy refusal.
-- Ограничивайте concurrency, вложенные agent calls и стоимость по пользователю/задаче.
-- Используйте deterministic validation перед повтором и завершением workflow.
-- Не запускайте несколько агентов параллельно без независимых задач и измеримого преимущества.
-- Оценивайте полную стоимость workflow: model/tool calls, retries, очереди, человеческий контроль и последствия ошибок.
+- Add retries only for temporary and safely repeatable errors; set an overall retry budget.
+- Distinguish a model refusal, a tool error, a lack of data, a timeout and a policy refusal.
+- Limit concurrency, nested agent calls and cost per user/task.
+- Use deterministic validation before retrying and completing the workflow.
+- Do not run several agents in parallel without independent tasks and a measurable benefit.
+- Evaluate the full cost of the workflow: model/tool calls, retries, queues, human control and the consequences of errors.
 
-## 6. Evaluation и эксплуатация
+## 6. Evaluation and operations
 
-Создайте тесты полного сценария, включая:
+Create tests for the full scenario, including:
 
-- успешное завершение и корректный конечный state;
-- выбор правильного tool и допустимых аргументов;
-- отсутствие лишнего или дублирующего действия;
-- отказ/уточнение при неопределённости и недоступном tool;
-- injection во входах и tool outputs;
-- timeout, retry, partial failure, восстановление и handoff;
-- лимиты бюджета и доступ только к данным текущего пользователя.
+- successful completion and a correct final state;
+- choosing the right tool and permitted arguments;
+- absence of an extra or duplicate action;
+- refusal/clarification under uncertainty and an unavailable tool;
+- injection in inputs and tool outputs;
+- timeout, retry, partial failure, recovery and handoff;
+- budget limits and access only to the current user's data.
 
-В production отслеживайте outcome, шаги, tool error, latency, retries, стоимость и остановки. Не логируйте полное содержание запросов/ответов без необходимости и политики хранения. Изменение инструмента, полномочий, модели или stop condition требует повторной eval.
+In production, track outcome, steps, tool errors, latency, retries, cost and stops. Do not log the full content of requests/responses without necessity and a retention policy. Changing a tool, permissions, model or stop condition requires a repeat eval.
 
-## Критерии запуска
+## Launch criteria
 
-Ограниченный запуск допустим, когда определены конечные состояния, шаговые/денежные лимиты, least privilege, server-side validation, human approval для нужных действий, безопасный fallback, мониторинг и проверяемый kill switch.
+Limited launch is acceptable when final states, step/monetary limits, least privilege, server-side validation, human approval for the necessary actions, a safe fallback, monitoring and a verifiable kill switch are defined.
 
-## Связанные материалы
+## Related materials
 
-- [Prompting и управление контекстом](prompting-and-context.md) — contract, контекст и недоверенные данные.
-- [Оценка AI-систем](evaluation.md) — наборы, критерии и release gates.
-- [Управление AI-рисками](risk-management.md) — model threat surface и incident response.
-- [Стоимость и эффективность](cost-and-efficiency.md) — budget и runaway-cost controls.
-- [Автономные агенты](autonomous-agents.md) — уровни автономности, capability, approval points, бюджеты и kill switch.
-- [Agent gateway operations](agent-gateway-operations.md) — session/tenant isolation, capacity и turn lifecycle.
-- [Coding-agent workflow](../agent-engineering/workflow.md) — review процесса разработки агента, не runtime-поведение продукта.
+- [Prompting and context management](prompting-and-context.md) — contract, context and untrusted data.
+- [Evaluation of AI systems](evaluation.md) — sets, criteria and release gates.
+- [AI risk management](risk-management.md) — model threat surface and incident response.
+- [Cost and efficiency](cost-and-efficiency.md) — budget and runaway-cost controls.
+- [Autonomous agents](autonomous-agents.md) — autonomy levels, capability, approval points, budgets and kill switch.
+- [Agent gateway operations](agent-gateway-operations.md) — session/tenant isolation, capacity and turn lifecycle.
+- [Coding-agent workflow](../agent-engineering/workflow.md) — review of the agent development process, not the runtime behavior of the product.

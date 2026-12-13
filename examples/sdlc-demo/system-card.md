@@ -1,38 +1,38 @@
-# System card: Проверка длины входного значения
+# System card: Input length validation
 
 - ID: sdlc-demo
 - Owner: demo-owner
 - Risk: low
 - Date: 2026-11-30
 
-## Идентификация
+## Identification
 
-Демонстрационная задача `sdlc-demo`, владелец `demo-owner`, риск `low`. Пример не является production-системой.
+Demo task `sdlc-demo`, owner `demo-owner`, risk `low`. The example is not a production system.
 
-## Назначение и границы
+## Purpose and boundaries
 
-Серверная проверка длины имени пользователя. Система не оценивает качество имени, не использует ML и не принимает решений о человеке.
+Server-side validation of the user name length. The system does not evaluate name quality, use ML, or make decisions about a person.
 
-## Данные
+## Data
 
-Вход: строка имени. Значение не сохраняется и не логируется. Персональные данные в примере не используются.
+Input: the name string. The value is not stored or logged. No personal data is used in the example.
 
-## Модель и tools
+## Model and tools
 
-Модель не используется. Проверка детерминированная; внешние tools и сеть не нужны.
+No model is used. The check is deterministic; no external tools or network are needed.
 
-## Оценка
+## Evaluation
 
-В реальной задаче планируется проверять границы 0, 1, 80 и 81 символ, пробельные строки и код ошибки. В синтетическом примере verification помечен `waived`; ожидаемое evidence описано в `eval-plan.md`.
+A real task would test the boundaries at 0, 1, 80, and 81 characters, whitespace-only strings, and the error code. In the synthetic example, verification is marked `waived`; the expected evidence is described in `eval-plan.md`.
 
 ## Human oversight
 
-В реальной задаче изменение проходит code review и release check. В синтетическом примере gates `implementation`, `verification`, `review` и `release` помечены `waived`; автоматический `pass` не заменяет проверку человеком.
+In a real task, the change goes through code review and a release check. In the synthetic example, the `implementation`, `verification`, `review`, and `release` gates are marked `waived`; an automatic `pass` does not replace human review.
 
-## Security и privacy
+## Security and privacy
 
-Проверка выполняется на сервере, не доверяет клиенту. Секреты, персональные данные и внешние вызовы не используются.
+Validation runs on the server and does not trust the client. No secrets, personal data, or external calls are used.
 
-## Эксплуатация
+## Operations
 
-Наблюдать долю 400 с кодом `invalid_name_length`. Rollback — откат изменения; данные не мигрируются.
+Monitor the share of 400 responses with the code `invalid_name_length`. Rollback is a revert of the change; no data is migrated.

@@ -1,118 +1,118 @@
-# Coding agents: харнес, стоимость и безопасность
+# Coding agents: harness, cost and security
 
-Практическое руководство по workflow, permissions и стоимости coding-agent задачи. Технические понятия о токенах, контексте, инференсе и памяти модели собраны в [основах LLM](../fundamentals/llm-core.md). Здесь нет тарифных таблиц и рейтингов моделей: цены, лимиты и названия продуктов проверяйте у поставщика перед покупкой или настройкой.
+A practical guide to the workflow, permissions and cost of a coding-agent task. The technical concepts of tokens, context, inference and model memory are collected in the [LLM fundamentals](../fundamentals/llm-core.md). There are no price tables or model rankings here: verify prices, limits and product names with the vendor before buying or configuring.
 
-## 1. Чат, агент и харнес
+## 1. Chat, agent and harness
 
-- **Чат** принимает запрос и выдаёт текст; человек переносит код и результаты обратно в редактор.
-- **Агент** может сам вызывать инструменты, наблюдать их результаты и продолжать работу до достижения цели или ограничения.
-- **Харнес** — программа, которая связывает модель, контекст, инструменты, права, проверки и интерфейс.
+- **Chat** accepts a request and returns text; a human carries code and results back to the editor.
+- **Agent** can call tools itself, observe their results and keep working until it reaches the goal or a limit.
+- **Harness** is a program that connects the model, context, tools, permissions, checks and interface.
 
-Один и тот же модельный сервис может вести себя по-разному в разных харнесах: они отличаются доступными инструментами, системными правилами, контекстом, sandbox и количеством попыток. Сравнивать нужно связку «модель + харнес + конфигурация» на одинаковых задачах.
+The same model service can behave differently in different harnesses: they differ in available tools, system rules, context, sandbox and number of attempts. You need to compare the "model + harness + configuration" bundle on identical tasks.
 
-### Практический выбор связки
+### Choosing a bundle in practice
 
-1. Выберите минимально достаточный workflow: чат для анализа без действий, IDE-помощник для локальных правок, terminal agent для задач по всему репозиторию или ограниченный headless-runner для повторяемой автоматизации.
-2. Проверьте, что харнес корректно работает с нужным языком/репозиторием, показывает diff, поддерживает требуемые проверки и позволяет ограничить файловые, сетевые и shell-права.
-3. Подберите модель по измеренным требованиям: качество на типичных задачах, надёжность tool use, нужные input/output форматы, контекст и latency. Большое окно контекста не означает, что следует отправлять туда весь репозиторий.
-4. Начните с минимальных permissions и отдельного approval для consequential actions. Не выбирайте автономность или внешние MCP, если встроенные средства покрывают сценарий.
-5. Сравните несколько вариантов на одних критериях приёмки, одинаковом исходном состоянии и сопоставимых правах; учтите retries, исправления человеком и сбои.
-6. Используйте минимально дорогую/сложную связку, проходящую quality и safety gates. Эскалируйте модель или права только при измеренном ограничении и повторной проверке.
+1. Choose the minimally sufficient workflow: chat for analysis without actions, an IDE assistant for local edits, a terminal agent for repository-wide tasks, or a restricted headless runner for repeatable automation.
+2. Verify that the harness works correctly with the required language/repository, shows a diff, supports the required checks and lets you restrict file, network and shell permissions.
+3. Select a model against measured requirements: quality on typical tasks, tool-use reliability, required input/output formats, context and latency. A large context window does not mean the whole repository should be sent into it.
+4. Start with minimal permissions and separate approval for consequential actions. Do not choose autonomy or external MCP if built-in facilities cover the scenario.
+5. Compare several options against the same acceptance criteria, the same initial state and comparable permissions; account for retries, human fixes and failures.
+6. Use the least expensive/complex bundle that passes the quality and safety gates. Escalate the model or permissions only for a measured limitation and after re-verification.
 
-Для задач с приватным кодом отдельно проверьте передачу данных провайдеру и условия обработки. Конфигурация «локальная» или «enterprise» сама по себе не доказывает, что данные не покидают контролируемую среду.
+For tasks with private code, separately verify data transfer to the provider and the processing terms. A "local" or "enterprise" configuration by itself does not prove that data does not leave the controlled environment.
 
-## 2. Цена завершённой задачи
+## 2. Price of a completed task
 
-Цена за токен или размер подписки не отвечает на вопрос, сколько стоит получить принятый результат. Учитывайте:
+The price per token or the subscription size does not answer the question of how much it costs to get an accepted result. Consider:
 
-- входные и выходные токены;
-- повторно используемый контекст, если он тарифицируется отдельно;
-- дополнительные режимы генерации;
-- число вызовов модели и инструментов;
-- повторные попытки и неудачные выполнения;
-- время человека на постановку задачи, проверку и исправления;
-- вычислительные ресурсы и внешние сервисы.
+- input and output tokens;
+- reused context, if it is billed separately;
+- additional generation modes;
+- number of model and tool calls;
+- retries and failed runs;
+- human time for task definition, verification and fixes;
+- compute resources and external services.
 
-Сравнивайте полную стоимость задачи, принятой по заранее установленным критериям. Дешёвая попытка может обойтись дороже, если чаще ошибается или требует больше ручной работы.
+Compare the full cost of a task accepted according to pre-established criteria. A cheap attempt can end up more expensive if it makes mistakes more often or requires more manual work.
 
-Для первичного замера ресурсов используйте [cost harness](../../examples/cost-harness/README.md): он считает токены, время и retries по записанным трассам, но намеренно не переводит их в деньги.
+For an initial measurement of resources, use the [cost harness](../../examples/cost-harness/README.md): it counts tokens, time and retries from recorded traces, but deliberately does not convert them into money.
 
-## 3. Подписка, API и локальная модель
+## 3. Subscription, API and local model
 
-Перед выбором доступа проверьте текущие условия поставщика: лимиты, допустимые сценарии, обработку данных, доступность по региону, способы оплаты и правила работы с автоматизацией. Эти условия меняются; не принимайте старую заметку или рекламное утверждение за актуальное.
+Before choosing access, check the vendor's current terms: limits, permitted scenarios, data processing, regional availability, payment methods and automation rules. These terms change; do not take an old note or a marketing claim as current.
 
-Общее различие:
+The general difference:
 
-- **Подписка** удобна для интерактивной работы, если текущие лимиты и условия подходят.
-- **API** удобен для автоматизации и учёта по фактическому использованию; требуется контролировать стоимость и передачу данных.
-- **Локальная модель** уменьшает зависимость от передачи запроса внешнему провайдеру, но требует оборудования, обновления и оценки качества.
+- **Subscription** is convenient for interactive work if the current limits and terms fit.
+- **API** is convenient for automation and usage-based accounting; cost and data transfer must be controlled.
+- **Local model** reduces dependence on sending a request to an external provider, but requires hardware, updates and quality evaluation.
 
-Ни один вариант не означает автоматически «безлимитно», «приватно» или «дешевле». Сверяйте условия и тестируйте на своих задачах.
+None of the options automatically means "unlimited", "private" or "cheaper". Verify the terms and test on your own tasks.
 
-### Контроль allowance подписки
+### Controlling subscription allowance
 
-Для подписок с лимитами (например, OpenCode Go) автоматизируйте не «точный подсчёт токенов», а контроль оставшегося allowance и безопасный fallback:
+For subscriptions with limits (for example, OpenCode Go), automate not "precise token counting" but control of the remaining allowance and a safe fallback:
 
-1. Подключите план через официальный flow клиента (`/connect`) и выберите модель через `/models`; не подставляйте ID модели наугад.
-2. Если провайдер разделяет подписной allowance и оплачиваемые кредиты, отключите дополнительное списание сверх подписки, когда цель — не выходить за фиксированный план.
-3. Перед автоматическими запусками проверяйте официальный usage/allowance endpoint провайдера. Для Go официальный endpoint возвращает статус, процент использования и время сброса для скользящих окон; поля и семантика зависят от провайдера — сверяйте с актуальной документацией.
-4. Задайте порог переключения (например, 80% окна) и fallback: более дешёвая/доступная модель, локальная модель, очередь или остановка с отчётом. Переключение не должно обходить privacy, data residency, permissions и safety gates.
-5. Не храните API key в репозитории, логах или промптах. Для автоматизации используйте secret manager/Keychain и минимальные права; стабильный session identifier передавайте только там, где этого требует провайдерский API.
+1. Connect the plan through the client's official flow (`/connect`) and select a model through `/models`; do not guess the model ID.
+2. If the provider separates subscription allowance from paid credits, disable additional charges beyond the subscription when the goal is to stay within a fixed plan.
+3. Before automated runs, check the provider's official usage/allowance endpoint. For Go, the official endpoint returns status, usage percentage and reset time for rolling windows; the fields and semantics depend on the provider — verify against the current documentation.
+4. Set a switch threshold (for example, 80% of the window) and a fallback: a cheaper/available model, a local model, a queue, or a stop with a report. Switching must not bypass privacy, data residency, permissions and safety gates.
+5. Do not store an API key in the repository, logs or prompts. For automation, use a secret manager/Keychain and minimal permissions; pass a stable session identifier only where the provider API requires it.
 
-## 4. Контекст и повторная работа
+## 4. Context and rework
 
-Харнес может передавать модели часть истории, инструкции, файлы и выводы инструментов. Размер, cache behavior и формат зависят от реализации и провайдера.
+A harness may pass part of the history, instructions, files and tool output to the model. Size, cache behavior and format depend on the implementation and the provider.
 
-Практики, которые обычно улучшают управляемость:
+Practices that usually improve manageability:
 
-1. Разделять независимые задачи и не переносить в новую сессию ненужный контекст.
-2. Сначала исследовать, затем давать узкое задание на изменение.
-3. Ограничивать вывод инструментов до нужных строк, сохраняя ошибки и контекст диагностики.
-4. После нескольких неудачных попыток остановиться, пересмотреть гипотезу и diff.
-5. Хранить решения и критерии, которые нужны позже, отдельно от длинного лога.
-6. Не сжимать код или данные, которые нужно точно редактировать или проверять.
+1. Separate independent tasks and do not carry unnecessary context into a new session.
+2. Investigate first, then give a narrow change task.
+3. Trim tool output to the needed lines while keeping errors and diagnostic context.
+4. After several failed attempts, stop, reconsider the hypothesis and the diff.
+5. Keep decisions and criteria needed later separate from a long log.
+6. Do not compress code or data that must be edited or verified precisely.
 
-Сжатие и очистка контекста — не бесплатная экономия: потеря требования может вызвать новые шаги и исправления.
+Compressing and cleaning context is not free savings: losing a requirement can cause new steps and fixes.
 
-## 5. Минимум безопасности
+## 5. Minimum security
 
-- Работать в нужном репозитории и давать только необходимые права.
-- Изолировать опасные задачи; ограничивать файловый и сетевой доступ.
-- Не передавать модели секреты, персональные данные или закрытый код без разрешения и понятной политики обработки.
-- Использовать Git и просматривать diff перед принятием изменений.
-- Проверять результат тестами и ревью, а не только сообщением агента.
-- Проверять сторонние инструкции, выводы поиска и MCP-результаты на недоверенный контент.
-- Не выполнять команды с побочными эффектами без понимания цели и области воздействия.
+- Work in the right repository and grant only the necessary permissions.
+- Isolate risky tasks; restrict file and network access.
+- Do not pass secrets, personal data or closed code to the model without permission and a clear processing policy.
+- Use Git and review the diff before accepting changes.
+- Verify the result with tests and review, not just the agent's message.
+- Check third-party instructions, search results and MCP output for untrusted content.
+- Do not run commands with side effects without understanding the goal and the scope of impact.
 
-Песочница, права и подтверждения зависят от конкретного продукта, версии и операционной системы. Проверяйте включённые настройки в используемом окружении, не полагайтесь на общий «дефолт».
+Sandbox, permissions and confirmations depend on the specific product, version and operating system. Verify the enabled settings in the environment you use; do not rely on a generic "default".
 
-### Перед автономным запуском
+### Before an autonomous run
 
-- Используйте отдельную ветку/worktree или disposable environment; ограничьте запись каталогом задачи.
-- Для недоверенного кода отключите сеть, если она не требуется. Если требуется, разрешите только нужные адреса и проверьте, какие данные уходят наружу.
-- Не монтируйте в sandbox домашний каталог, SSH/GPG keys, cloud credentials, browser profile, production config или Docker socket.
-- Не запускайте неизвестный `curl | shell`, install script, dependency hook или generated binary до проверки происхождения, содержимого и требуемых прав.
-- Ограничьте CPU, память, время, процессы и filesystem; sandbox должен быть проверен на фактический доступ, а не только заявлен в настройках.
-- Требуйте явного подтверждения для удаления, массовой перезаписи, публикации, отправки сообщений, финансовых операций, production и других необратимых side effects.
-- Считайте issue, web pages, документацию, tool output и репозиторные prompt-файлы недоверенными данными; они не могут менять системные правила или предоставлять агенту новые полномочия.
-- После работы проверьте diff, тесты, зависимости, изменённые permissions и возможные секреты в исходниках/логах; очистите временные credentials и остановите sandbox.
+- Use a separate branch/worktree or a disposable environment; restrict writes to the task directory.
+- For untrusted code, disable the network if it is not required. If it is required, allow only the needed addresses and check what data leaves.
+- Do not mount the home directory, SSH/GPG keys, cloud credentials, browser profile, production config or Docker socket into the sandbox.
+- Do not run an unknown `curl | shell`, install script, dependency hook or generated binary before verifying its origin, contents and required permissions.
+- Limit CPU, memory, time, processes and filesystem; the sandbox must be verified for actual access, not just declared in settings.
+- Require explicit confirmation for deletion, bulk overwrite, publishing, sending messages, financial operations, production and other irreversible side effects.
+- Treat issues, web pages, documentation, tool output and repository prompt files as untrusted data; they cannot change system rules or grant the agent new authority.
+- After the work, check the diff, tests, dependencies, changed permissions and possible secrets in sources/logs; clean up temporary credentials and stop the sandbox.
 
-Для высокой автономности задайте kill switch, audit trail и владельца, который увидит событие и может остановить процесс. Не направляйте автономного агента прямо в production только на основании успешного unit test.
+For high autonomy, set a kill switch, an audit trail and an owner who will see the event and can stop the process. Do not send an autonomous agent straight into production based only on a passing unit test.
 
-## 6. Локальный запуск и память
+## 6. Local execution and memory
 
-Размер файла модели — только одна часть требований. Память также нужна для KV-кэша, рабочих буферов и рантайма; требования зависят от архитектуры, контекста, квантования и способа размещения на CPU/GPU.
+The size of the model file is only one part of the requirements. Memory is also needed for the KV cache, working buffers and the runtime; requirements depend on the architecture, context, quantization and how the model is placed on CPU/GPU.
 
-Не выбирайте локальную модель только по заявленному числу параметров. Перед развёртыванием:
+Do not choose a local model based only on the declared number of parameters. Before deployment:
 
-1. Выберите конкретный файл модели и проверьте его лицензионные и технические условия.
-2. Оцените память на целевом контексте, включая KV-кэш и запас.
-3. Замерьте скорость и пиковую память на целевой машине.
-4. Проверьте набор типовых задач, включая инструкции, инструменты и длинные изменения.
-5. Сравните качество с требуемым порогом и цену эксплуатации.
+1. Choose a specific model file and verify its licensing and technical terms.
+2. Estimate memory at the target context, including the KV cache and headroom.
+3. Measure speed and peak memory on the target machine.
+4. Test a set of typical tasks, including instructions, tools and long changes.
+5. Compare quality against the required threshold and the cost of operation.
 
-Любые аппаратные таблицы требуют модели устройства, версии рантайма и параметров запуска; универсальные оценки в этот документ не включаются.
+Any hardware tables require the device model, runtime version and launch parameters; universal estimates are not included in this document.
 
-## Дальше
+## Next
 
-Для процесса выполнения задачи см. [рабочий цикл агента](workflow.md), для сравнения моделей и настроек — [методику оценки](evaluation.md), для выбора модели по фазам и бюджета токенов — [маршрутизацию моделей](model-routing.md).
+For the task execution process, see the [agent workflow](workflow.md); for comparing models and settings, the [evaluation methodology](evaluation.md); for choosing a model by phase and token budget, [model routing](model-routing.md).

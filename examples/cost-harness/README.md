@@ -1,10 +1,10 @@
-# Cost harness: tokens, время и retry
+# Cost harness: tokens, time and retries
 
-Разбор записанных прогонов агента без цен и валют: сколько токенов, времени и повторов ушло на задачи. Скрипт работает офлайн, читает JSONL и не вызывает моделей.
+An analysis of recorded agent runs without prices and currencies: how many tokens, how much time and how many retries a task took. The script works offline, reads JSONL and does not call models.
 
-Слово «cost» здесь означает ресурсы, а не деньги. Тарифы и цены намеренно не используются: они меняются и зависят от провайдера.
+The word "cost" here means resources, not money. Rates and prices are deliberately not used: they change and depend on the provider.
 
-## Запуск
+## Running
 
 ```bash
 python3 examples/cost-harness/harness.py
@@ -12,7 +12,7 @@ python3 examples/cost-harness/harness.py --json
 python3 examples/cost-harness/harness.py runs.jsonl --fail-under-success 0.9
 ```
 
-Фактический результат на `runs.jsonl`:
+Actual result on `runs.jsonl`:
 
 ```text
 Tasks: 5  attempts: 6  retries: 1  retried tasks: 1
@@ -22,47 +22,47 @@ Time: 3900.0 ms  avg per attempt: 650.0 ms
 No prices or currency are computed.
 ```
 
-`--fail-under-success RATE` возвращает exit 1, если доля успешных задач ниже порога. Некорректный файл или аргумент дают exit 2.
+`--fail-under-success RATE` returns exit 1 if the share of successful tasks is below the threshold. An invalid file or argument gives exit 2.
 
-## Формат записи
+## Record format
 
-Одна строка JSONL — одна попытка:
+One JSONL line is one attempt:
 
 ```json
 {"run_id": "r1", "task_id": "task-1", "attempt": 1, "status": "failed", "prompt_tokens": 800, "completion_tokens": 100, "duration_ms": 500}
 ```
 
-- `run_id` — уникальный идентификатор попытки.
-- `task_id` — задача; попытки нумеруются с 1 без пропусков.
-- `status` — `ok` или `failed`.
-- `prompt_tokens`, `completion_tokens` — целые неотрицательные числа.
-- `duration_ms` — неотрицательное время попытки.
+- `run_id` — unique identifier of the attempt.
+- `task_id` — the task; attempts are numbered from 1 without gaps.
+- `status` — `ok` or `failed`.
+- `prompt_tokens`, `completion_tokens` — non-negative integers.
+- `duration_ms` — non-negative attempt time.
 
-Успех задачи определяется последней попыткой. `retries = attempts - tasks`, то есть каждый повтор сверх первой попытки.
+Task success is determined by the last attempt. `retries = attempts - tasks`, i.e. each retry beyond the first attempt.
 
-## Что считается
+## What is counted
 
-- задачи, попытки, повторы и задачи с повторами;
-- успешные и проваленные задачи, failed attempts и success rate;
-- prompt, completion и total tokens, среднее на задачу;
-- суммарное и среднее время попытки.
+- tasks, attempts, retries and tasks with retries;
+- successful and failed tasks, failed attempts and success rate;
+- prompt, completion and total tokens, average per task;
+- total and average attempt time.
 
-Отчёт не содержит денег, тарифов и валют. Проверка в тестах явно запрещает ценовые поля и символы валют.
+The report contains no money, rates or currencies. A check in the tests explicitly forbids price fields and currency symbols.
 
-## Ограничения
+## Limitations
 
-- Вход — уже записанные traces; harness не перехватывает реальные вызовы и не считает токены сам.
-- Время берётся из поля `duration_ms`, а не измеряется заново; часы разных машин могут быть несопоставимы.
-- Нет разбивки по фазам, кэшу, reasoning-токенам и стоимости; это следующий уровень детализации.
-- Нет статистической значимости: несколько прогонов не доказывают различие конфигураций.
-- Формат намеренно строгий; для реальных логов нужен адаптер, а не ослабление проверок.
+- The input is already recorded traces; the harness does not intercept real calls and does not count tokens itself.
+- Time is taken from the `duration_ms` field rather than measured again; clocks of different machines may not be comparable.
+- There is no breakdown by phase, cache, reasoning tokens or cost; that is the next level of detail.
+- There is no statistical significance: a few runs do not prove a difference between configurations.
+- The format is deliberately strict; real logs need an adapter rather than weaker checks.
 
-## Проверка
+## Verification
 
 ```bash
 python3 -m unittest tests.test_cost_harness -v
 ```
 
-Связанные материалы: [харнесы и стоимость](../../docs/agent-engineering/harnesses-and-costs.md).
+Related material: [harnesses and cost](../../docs/agent-engineering/harnesses-and-costs.md).
 
-Вернуться к продукту: [AI SDLC Control Plane](../../docs/sdlc/README.md).
+Back to the product: [AI SDLC Control Plane](../../docs/sdlc/README.md).
