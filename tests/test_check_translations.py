@@ -38,6 +38,11 @@ class MappingTests(unittest.TestCase):
         self.assertIsNone(check_translations.russian_counterpart(Path("README.en.md")))
         self.assertIsNone(check_translations.russian_counterpart(Path("LICENSE")))
 
+    def test_root_russian_counterparts_are_not_canonical(self):
+        self.assertIsNone(check_translations.russian_counterpart(Path("AGENTS.ru.md")))
+        self.assertIsNone(check_translations.russian_counterpart(Path("README.ru.md")))
+        self.assertIsNone(check_translations.russian_counterpart(Path("CHANGELOG.ru.md")))
+
 
 class CheckTests(unittest.TestCase):
     def test_check_reports_missing_and_untranslated(self):

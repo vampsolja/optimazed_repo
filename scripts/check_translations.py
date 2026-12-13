@@ -17,6 +17,8 @@ def russian_counterpart(path: Path) -> Path | None:
     parts = path.parts
     if path.name == "README.en.md":
         return None
+    if path.name.endswith(".ru.md"):
+        return None
     if len(parts) == 1 and path.suffix == ".md":
         return Path(f"{path.stem}.ru.md")
     if parts[0] == "docs" and parts[:2] != ("docs", "ru"):
