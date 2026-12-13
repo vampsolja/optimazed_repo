@@ -530,14 +530,23 @@ def normalize_base_url(value: str | None) -> str | None:
     """Return a trailing-slash http(s) base URL, or None when unset."""
     if value is None:
         return None
-    raw = value.strip()
+    raw = value.strip(" ")
     if not raw:
         return None
-    parts = urlsplit(raw)
-    if parts.scheme not in {"http", "https"} or not parts.netloc:
-        raise ValueError("base URL must be an absolute http or https URL")
-    if parts.query or parts.fragment:
+    if "\\" in raw or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in raw):
+        raise ValueError("base URL must not include whitespace, control characters, or backslashes")
+    if "?" in raw or "#" in raw:
         raise ValueError("base URL must not include a query or fragment")
+    try:
+        parts = urlsplit(raw)
+        # urlsplit validates port ranges only when the port is accessed.
+        _ = parts.port
+    except ValueError as error:
+        raise ValueError("base URL has an invalid host or port") from error
+    if parts.scheme not in {"http", "https"} or not parts.hostname or parts.netloc.endswith(":"):
+        raise ValueError("base URL must be an absolute http or https URL with a host and valid port")
+    if parts.username is not None:
+        raise ValueError("base URL must not include credentials")
     path = parts.path if parts.path.endswith("/") else parts.path + "/"
     return f"{parts.scheme}://{parts.netloc}{path}"
 

@@ -501,10 +501,30 @@ class SitemapAndIconTests(unittest.TestCase):
             build_site.normalize_base_url("http://example.test/"),
             "http://example.test/",
         )
+        self.assertEqual(
+            build_site.normalize_base_url(" http://[::1]:8080/project%20docs "),
+            "http://[::1]:8080/project%20docs/",
+        )
         self.assertIsNone(build_site.normalize_base_url(""))
         self.assertIsNone(build_site.normalize_base_url(None))
-        for bad in ("example.test", "ftp://example.test/", "https://example.test/a?b=1", "https://example.test/a#frag"):
-            with self.assertRaises(ValueError):
+        for bad in (
+            "example.test",
+            "ftp://example.test/",
+            "https://example.test/a?b=1",
+            "https://example.test/a#frag",
+            "https://example.test/a?",
+            "https://example.test/a#",
+            "https://:443/project",
+            "https://user@example.test/",
+            "https://example.test:bad/",
+            "https://example.test:65536/",
+            "https://example.test:/",
+            "https://example.test/project docs/",
+            "https://example.test/project\n",
+            "https://example.test/pro\tject/",
+            "https://example.test/project\\docs/",
+        ):
+            with self.subTest(base_url=bad), self.assertRaises(ValueError):
                 build_site.normalize_base_url(bad)
 
     def test_sitemap_lists_every_page_and_robots_points_to_it(self):

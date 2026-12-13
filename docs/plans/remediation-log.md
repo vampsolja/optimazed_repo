@@ -1,5 +1,11 @@
 # Remediation log
 
+## 2026-12-13 — T56 — done
+
+- The Docs site workflow resolves the Pages base URL in the build step and passes it as one quoted argument, without an intermediate step output.
+- Base URL validation rejects missing hosts, invalid ports, credentials, query and fragment delimiters, internal whitespace, control characters, and backslashes before the build writes `sitemap.xml` or `robots.txt`. IPv6 hosts and percent-encoded paths remain supported.
+- The base URL regression covers rejected values and a valid IPv6 URL with an encoded path.
+
 ## 2026-12-13 — T55 — done
 
 - The Docs site build step sets `SITE_BASE_URL` from the resolver step and invokes the builder with `--base-url "$SITE_BASE_URL"`. The URL is passed as one argument without being interpolated into shell source.

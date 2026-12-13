@@ -25,6 +25,8 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Fixed
 
+- The site builder rejects malformed base URLs before writing crawler files, and the Docs site workflow resolves the URL in the build step.
+
 - The SVG and ICO favicons now share one mark definition, including colors, rounded corners, and stroke geometry.
 
 - The offline site audit now fails if `robots.txt` declares a missing `sitemap.xml`.
