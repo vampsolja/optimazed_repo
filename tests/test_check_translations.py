@@ -14,6 +14,26 @@ import check_translations
 
 
 class MappingTests(unittest.TestCase):
+    def test_language_mapping_round_trips(self):
+        paths = (
+            "README.md",
+            "CHANGELOG.md",
+            "docs/QUALITY.md",
+            "docs/opencode/README.md",
+            "docs/opencode/skills-and-agents.md",
+            "docs/sdlc/templates/design.md",
+            "examples/rag-real/README.md",
+            ".opencode/agents/fact-checker.md",
+            ".github/pull_request_template.md",
+        )
+        for name in paths:
+            with self.subTest(path=name):
+                path = Path(name)
+                counterpart = check_translations.russian_counterpart(path)
+                self.assertIsNotNone(counterpart)
+                assert counterpart is not None
+                self.assertEqual(check_translations.english_counterpart(counterpart), path)
+
     def test_root_and_tree_mappings(self):
         self.assertEqual(check_translations.russian_counterpart(Path("README.md")), Path("README.ru.md"))
         self.assertEqual(

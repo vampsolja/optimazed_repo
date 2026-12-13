@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -23,6 +24,44 @@ def make_root(root: Path) -> None:
 
 
 class BuildSiteTests(unittest.TestCase):
+    def test_bilingual_language_switches_have_correct_existing_targets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = {
+                "README.md": "# Home\n",
+                "README.ru.md": "# Russian home\n",
+                "CHANGELOG.md": "# Changes\n",
+                "CHANGELOG.ru.md": "# Russian changes\n",
+                "docs/nested/guide.md": "# Guide\n",
+                "docs/ru/nested/guide.md": "# Russian guide\n",
+                "docs/ru/github/pull_request_template.md": "# Reference only\n",
+            }
+            for name, text in sources.items():
+                source = root / name
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text(text, encoding="utf-8")
+            with mock.patch.object(build_site, "ROOT", root):
+                out = root / "site"
+                result = build_site.build(out, quiet=True)
+            self.assertEqual(result["pages"], 7)
+            reference = (out / "docs/ru/github/pull_request_template.html").read_text(encoding="utf-8")
+            self.assertNotIn('<div class="lang-switch">', reference)
+            switches = {
+                "index.html": ("en", "README.ru.html"),
+                "README.ru.html": ("ru", "index.html"),
+                "CHANGELOG.html": ("en", "CHANGELOG.ru.html"),
+                "CHANGELOG.ru.html": ("ru", "CHANGELOG.html"),
+                "docs/nested/guide.html": ("en", "../ru/nested/guide.html"),
+                "docs/ru/nested/guide.html": ("ru", "../../nested/guide.html"),
+            }
+            for name, (language, href) in switches.items():
+                with self.subTest(page=name):
+                    page = out / name
+                    text = page.read_text(encoding="utf-8")
+                    self.assertIn(f'<html lang="{language}">', text)
+                    self.assertIn(f'<div class="lang-switch"><a href="{href}">', text)
+                    self.assertTrue((page.parent / href).resolve().is_file())
+
     def test_builds_pages_nav_and_search_index(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -128,7 +167,7 @@ class HelperTests(unittest.TestCase):
             self.assertTrue((root / "site" / ".nojekyll").is_file())
             page = (root / "site" / "index.html").read_text(encoding="utf-8")
             self.assertIn('var SITE_ROOT = ""', page)
-            self.assertIn('class="lang-switch"', page)
+            self.assertNotIn('<div class="lang-switch">', page)
 
 class RendererTests(unittest.TestCase):
     def test_blockquote_frontmatter_and_unclosed_fence(self):

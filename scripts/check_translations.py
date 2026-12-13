@@ -39,12 +39,12 @@ def english_counterpart(path: Path) -> Path | None:
         return Path("README.md")
     if len(parts) == 1 and path.name.endswith(".ru.md"):
         return Path(path.name[:-6] + ".md")
-    if parts[:3] == ("docs", "ru", "opencode"):
+    if parts[:3] == ("docs", "ru", "opencode") and parts[3:4] in (("skills",), ("agents",)):
         return Path(".opencode", *parts[3:])
     if parts[:3] == ("docs", "ru", "github"):
         return Path(".github", *parts[3:])
     if parts[:2] == ("docs", "ru"):
-        return Path(*parts[2:])
+        return Path("docs", *parts[2:])
     if parts[:2] == ("examples", "ru"):
         return Path("examples", *parts[2:])
     return None

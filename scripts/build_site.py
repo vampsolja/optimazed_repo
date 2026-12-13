@@ -22,7 +22,7 @@ from check_translations import english_counterpart, russian_counterpart
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "site"
-CORPUS_FILES = ("README.md", "CHANGELOG.md")
+CORPUS_FILES = ("README.md", "CHANGELOG.md", "README.ru.md", "CHANGELOG.ru.md")
 CORPUS_DIRS = ("docs", "examples")
 SKIP_PARTS = {"__pycache__", "work", ".venv", "site", "node_modules", "reports", ".git", ".github", ".opencode", "skills", "agents"}
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
@@ -405,8 +405,11 @@ def build(out: Path, quiet: bool = False) -> dict:
         nav.append("</nav>")
 
         counterpart = russian_counterpart(page["path"]) if not is_russian else english_counterpart(page["path"])
-        lang_url = relative_url(page_url(counterpart), page_dir) if counterpart is not None else ""
-        lang_label = labels["switch"]
+        lang_switch = ""
+        if counterpart in titles:
+            assert counterpart is not None
+            lang_url = relative_url(page_url(counterpart), page_dir)
+            lang_switch = f'<div class="lang-switch"><a href="{lang_url}">{escape(labels["switch"])}</a></div>'
 
         index = [item for item in nav_corpus if item != page["path"]]
         prev_url = relative_url(page_url(index[0]), page_dir) if index else page["url"]
@@ -421,8 +424,7 @@ def build(out: Path, quiet: bool = False) -> dict:
             nav="\n".join(nav),
             content=page["body"],
             site_root=site_root,
-            lang_url=lang_url,
-            lang_label=escape(lang_label),
+            lang_switch=lang_switch,
             search_empty=escape("Ничего не найдено." if is_russian else "Nothing found."),
             prev_label=labels["prev"],
             next_label=labels["next"],
@@ -457,7 +459,7 @@ TEMPLATE = """<!DOCTYPE html>
 <div class="layout">
 {nav}
 <main>
-<div class="lang-switch"><a href="{lang_url}">{lang_label}</a></div>
+{lang_switch}
 <article class="content">
 {content}
 </article>

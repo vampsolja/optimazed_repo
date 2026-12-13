@@ -20,6 +20,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Changed
 
+- Fixed bilingual site navigation: restored Russian-to-English documentation paths, included Russian root pages, and omitted language switches without a published counterpart.
 - Translation scaffolding now preserves existing files and symlinks, skips Russian source paths, and works independently of the caller's working directory.
 - `docs/QUALITY.md`: rules for working with primary sources without a registry; `docs/ecosystem/repository-patterns.md` is anonymized without losing conclusions.
 - The RAG example corpus, questions, output, and tests are in English; the lexer keeps optional Russian ending normalization.

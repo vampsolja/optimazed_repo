@@ -1,5 +1,33 @@
 # Remediation log
 
+## 2026-12-13 — T38 — done
+
+**What changed:**
+
+- Verified T37 commit `5125b88`: Quality run `49046628308`, CodeQL run `49046628364`, and Docs site run `49046628285` all completed successfully.
+- Repaired reverse language mappings for documentation, including the distinction between OpenCode documentation and inactive skill/agent copies.
+- Included Russian root pages in the site and rendered switches only for published counterparts.
+- Added mapping round-trip and bilingual build regression tests.
+
+**Checks and evidence:**
+
+- Before: 79 broken language-switch targets across 197 built pages.
+- After: 199 built pages, 198 language switches, zero broken switch targets; all 126 canonical mappings round-trip.
+- Unit tests: 234 passed; coverage: 89.7% against the 85% threshold.
+
+**Residual risk / limitations:**
+
+- This verifies language-switch targets, not all rendered links or translated anchor equivalence.
+- Reference-only pages without a published counterpart intentionally have no switch.
+
+**Rollback:**
+
+- Revert the T38 changes as a unit.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T37 — done
 
 **What changed:**
