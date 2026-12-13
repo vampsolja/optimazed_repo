@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T47 — done
+
+**What changed:**
+
+- Covered the schema engine's untested keywords: `uniqueItems`, `maxLength`, `maximum`, boolean/null/tuple types, enum values, `additionalProperties` schemas, and non-dict `properties`.
+- Covered JSON pointer resolution, including `~1` escaping, and the three failure modes: unsupported external references, unresolved references, and non-object targets.
+- Fixed two defects: a non-object `$ref` target raised `TypeError` through `validate_manifest_schema` instead of returning an error, and nested `uniqueItems` compared `true` with `1` as equal.
+- Added tests for symlinked and non-object schemas, non-object manifests, 14 semantic validation rules, missing/unreadable/placeholder artifacts, invalid creation arguments, symlinked templates, and CLI error paths (missing path, non-JSON failures, multi-task output, create/migrate failures, empty JSON scans, already-current migrations, write failures).
+
+**Checks and evidence:**
+
+- `scripts/sdlc.py` coverage rose from 84.8% to 96.9%; repository coverage from 90.4% to 92.8%.
+- Remaining uncovered lines are defensive race checks (symlink/inode replacement during creation) or branches unreachable after earlier validation; they are kept intentionally.
+- Full suite: 296 tests passed with no skips; ruff, pyright, docs, translation, and secret checks pass; site build/audit unchanged at 250 pages and 0 errors.
+
+**Residual risk / limitations:**
+
+- The schema validator still treats unknown `type` names as permissive instead of rejecting the schema; the repository schema uses only valid names.
+- Race-condition defenses are reviewed but not exercised because tests cannot deterministically replace a directory between checks.
+- Tests assert message substrings, so wording changes require test updates.
+
+**Rollback:**
+
+- Revert T47 to drop the new tests and restore the two prior validation behaviors; the non-object reference would raise again and nested boolean/number uniqueness would regress.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T46 — done
 
 **What changed:**

@@ -373,8 +373,14 @@ def _matches_type(value: object, expected: str) -> bool:
 
 
 def _json_equal(left: object, right: object) -> bool:
-    if isinstance(left, bool) != isinstance(right, bool):
-        return False
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left is right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_json_equal(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _json_equal(first, second) for first, second in zip(left, right)
+        )
     return left == right
 
 
@@ -483,7 +489,7 @@ def validate_manifest_schema(manifest: dict, manifest_path: Path, schema: dict |
     root = schema if schema is not None else load_task_schema()
     try:
         return _validate_schema_value(manifest, root, "$", root, manifest_path, [])
-    except ValueError as error:
+    except (TypeError, ValueError) as error:
         return [f"{display(manifest_path)}: schema: {error}"]
 
 

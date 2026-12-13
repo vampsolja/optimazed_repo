@@ -869,5 +869,376 @@ class SdlcTests(unittest.TestCase):
         self.assertTrue(all(status in {"pass", "waived"} for status in sdlc.gate_report(manifest).values()))
 
 
+class SchemaEngineTests(unittest.TestCase):
+    def test_keyword_constraints_cover_all_value_kinds(self):
+        schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "tags": {"type": "array", "uniqueItems": True, "items": {"type": "string"}},
+                "nested": {"type": "array", "uniqueItems": True, "items": {}},
+                "code": {"type": "string", "maxLength": 3},
+                "count": {"type": "number", "maximum": 5},
+                "flag": {"type": "boolean"},
+                "nothing": {"type": "null"},
+                "choice": {"enum": ["a", True]},
+                "flexible": {"type": ["string", "null"]},
+            },
+        }
+        manifest = {
+            "tags": ["a", "a", True, 1],
+            "nested": [{"ok": True}, {"ok": 1}],
+            "code": "abcd",
+            "count": 6,
+            "flag": "yes",
+            "nothing": 0,
+            "choice": False,
+            "flexible": 3,
+            "extra": 1,
+        }
+        errors = sdlc.validate_manifest_schema(manifest, Path("task.json"), schema)
+        expected = [
+            "$.tags[1] must be unique",
+            "$.code must have at most 3 character(s)",
+            "$.count must be <= 5",
+            "$.flag must be boolean",
+            "$.nothing must be null",
+            "$.choice must be one of",
+            "$.flexible must be",
+            "$.extra is not an allowed property",
+        ]
+        for message in expected:
+            self.assertTrue(any(message in error for error in errors), message)
+        self.assertFalse(any("$.tags[3] must be unique" in error for error in errors))
+        self.assertFalse(any("$.nested[1] must be unique" in error for error in errors))
+
+    def test_references_resolve_escaped_pointer_segments(self):
+        schema = {
+            "$defs": {
+                "value": {"type": "string", "minLength": 2},
+                "a/b": {"type": "integer"},
+            },
+            "type": "object",
+            "properties": {
+                "name": {"$ref": "#/$defs/value"},
+                "nested": {"$ref": "#/$defs/a~1b"},
+            },
+        }
+        path = Path("task.json")
+        self.assertEqual(
+            sdlc.validate_manifest_schema({"name": "ok", "nested": 2}, path, schema), []
+        )
+        errors = sdlc.validate_manifest_schema({"name": "x", "nested": "no"}, path, schema)
+        self.assertTrue(any("$.name must have at least 2 character(s)" in error for error in errors))
+        self.assertTrue(any("$.nested must be integer" in error for error in errors))
+
+    def test_invalid_references_are_reported_not_raised(self):
+        path = Path("task.json")
+        cases = [
+            ({"$ref": "other.schema.json#/value"}, "unsupported schema reference"),
+            ({"$ref": "#/$defs/missing"}, "unresolved schema reference"),
+            ({"$defs": {"scalar": "text"}, "$ref": "#/$defs/scalar"}, "is not an object"),
+        ]
+        for schema, message in cases:
+            with self.subTest(message=message):
+                errors = sdlc.validate_manifest_schema({}, path, schema)
+                self.assertTrue(any(message in error for error in errors), errors)
+
+    def test_additional_property_schemas_apply_to_unknown_keys(self):
+        schema = {"type": "object", "properties": [], "additionalProperties": {"type": "string"}}
+        errors = sdlc.validate_manifest_schema(
+            {"ok": "text", "extra": 1}, Path("task.json"), schema
+        )
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("$.extra must be string", errors[0])
+
+    def test_task_schema_rejects_symlinks_and_non_objects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            valid = root / "task.schema.json"
+            valid.write_text('{"type": "object"}', encoding="utf-8")
+            link = root / "linked.schema.json"
+            link.symlink_to(valid)
+            with self.assertRaises(ValueError):
+                sdlc.load_task_schema(link)
+            non_object = root / "array.schema.json"
+            non_object.write_text("[]", encoding="utf-8")
+            with self.assertRaises(TypeError):
+                sdlc.load_task_schema(non_object)
+            self.assertEqual(sdlc.load_task_schema(valid), {"type": "object"})
+
+    def test_validate_task_reports_symlinked_schema(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            task_dir = make_task(root)
+            valid = root / "task.schema.json"
+            valid.write_text('{"type": "object"}', encoding="utf-8")
+            link = root / "linked.schema.json"
+            link.symlink_to(valid)
+            with unittest.mock.patch.object(sdlc, "TASK_SCHEMA", link):
+                errors, _, _ = sdlc.validate_task(task_dir)
+            self.assertTrue(any("task schema must not be a symlink" in error for error in errors))
+
+    def test_validate_task_reports_non_object_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            (task_dir / "task.json").write_text("[]", encoding="utf-8")
+            errors, _, manifest = sdlc.validate_task(task_dir)
+            self.assertIsNone(manifest)
+            self.assertTrue(any("invalid task.json: task.json must contain an object" in error for error in errors))
+
+    def test_task_validation_reports_semantic_rule_failures(self):
+        def set_autonomy(**changes):
+            def mutate(data):
+                data["autonomy"].update(changes)
+            return mutate
+
+        def set_gates(value):
+            def mutate(data):
+                data["gates"] = value
+            return mutate
+
+        cases = {
+            "schema version": (lambda data: data.__setitem__("schema_version", 3), "unsupported schema_version"),
+            "title": (lambda data: data.__setitem__("title", ""), "title must be a non-empty string"),
+            "id pattern": (
+                lambda data: data.__setitem__("id", "Bad_ID"),
+                "does not match ^[a-z0-9][a-z0-9-]{0,63}$",
+            ),
+            "autonomy object": (
+                lambda data: data.__setitem__("autonomy", "approve"),
+                "autonomy must be an object",
+            ),
+            "autonomy owner": (set_autonomy(owner=""), "autonomy.owner must be a non-empty string"),
+            "max steps": (set_autonomy(max_steps=0), "autonomy.max_steps must be a positive integer"),
+            "max retries": (
+                set_autonomy(max_retries=-1),
+                "autonomy.max_retries must be a non-negative integer",
+            ),
+            "network access": (
+                set_autonomy(network_access="enabled"),
+                "autonomy.network_access must be disabled, allowlisted, or required",
+            ),
+            "filesystem scope": (
+                set_autonomy(filesystem_scope="docs"),
+                "autonomy.filesystem_scope must be a non-empty string list",
+            ),
+            "approval points": (
+                set_autonomy(approval_points=[]),
+                "autonomy.approval_points must be a non-empty string list",
+            ),
+            "kill switch": (set_autonomy(kill_switch=""), "autonomy.kill_switch must be documented"),
+            "network allowlist": (
+                set_autonomy(network_allowlist="example.invalid"),
+                "autonomy.network_allowlist must be a string list",
+            ),
+            "gates object": (set_gates([]), "gates must be an object"),
+            "waived reason": (
+                lambda data: data["gates"].__setitem__(
+                    "intake",
+                    {
+                        "status": "waived",
+                        "owner": "owner",
+                        "evidence": "task-contract.md: criteria",
+                        "reason": "",
+                    },
+                ),
+                "gate intake is waived but reason is empty",
+            ),
+        }
+        for label, (mutate, expected) in cases.items():
+            with self.subTest(label):
+                with tempfile.TemporaryDirectory() as directory:
+                    task_dir = make_task(Path(directory))
+                    update_manifest(task_dir, mutate)
+                    errors, _, _ = sdlc.validate_task(task_dir)
+                    self.assertTrue(any(expected in error for error in errors), errors)
+
+    def test_task_validation_reports_artifact_problems(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            (task_dir / "design.md").unlink()
+            errors, _, _ = sdlc.validate_task(task_dir)
+            self.assertTrue(any("missing design.md" in error for error in errors))
+
+            (task_dir / "design.md").write_bytes(b"\xff\xfe\x00")
+            errors, _, _ = sdlc.validate_task(task_dir)
+            self.assertTrue(any("design.md: unreadable:" in error for error in errors))
+
+            (task_dir / "design.md").write_text("## Decision\n\n{{title}}\n", encoding="utf-8")
+            (task_dir / "learning-record.md").write_bytes(b"\xff\xfe\x00")
+            errors, _, _ = sdlc.validate_task(task_dir)
+            self.assertTrue(any("design.md: unreplaced placeholder" in error for error in errors))
+            self.assertTrue(any("learning-record.md: unreadable:" in error for error in errors))
+
+    def test_create_task_rejects_invalid_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = [
+                (("demo", "Demo", "owner", "critical"), ValueError),
+                (("demo", "   ", "owner"), ValueError),
+                (("demo", "Demo", " "), ValueError),
+            ]
+            for args, expected in cases:
+                with self.subTest(args=args):
+                    with self.assertRaises(expected):
+                        sdlc.create_task(root / "unused", *args)
+            self.assertFalse((root / "unused").exists())
+
+    def test_render_template_rejects_symlinked_template(self):
+        with tempfile.TemporaryDirectory() as directory:
+            templates = Path(directory) / "templates"
+            templates.mkdir()
+            target = templates / "real.md"
+            target.write_text("# Real\n", encoding="utf-8")
+            (templates / "linked.md").symlink_to(target)
+            with unittest.mock.patch.object(sdlc, "TEMPLATE_DIR", templates):
+                with self.assertRaises(ValueError):
+                    sdlc.render_template("linked.md", {})
+
+
+class CliErrorPathTests(unittest.TestCase):
+    def test_check_without_path_is_a_usage_error(self):
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = sdlc.main(["check"])
+        self.assertEqual(code, 2)
+        self.assertIn("Provide a task directory or use --all.", stderr.getvalue())
+
+    def test_check_prints_errors_open_gates_and_failure_without_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            update_manifest(task_dir, lambda data: data.__setitem__("gates", {}))
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(["check", str(task_dir)])
+            self.assertEqual(code, 1)
+            self.assertIn("Task: demo", stdout.getvalue())
+            self.assertIn("missing gate intake", stderr.getvalue())
+            self.assertIn("Open gates: intake", stderr.getvalue())
+            self.assertIn("SDLC check failed: close errors and open gates.", stderr.getvalue())
+
+    def test_check_all_separates_multiple_task_reports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            make_task(root, "one")
+            make_task(root, "two")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = sdlc.main(["check", "--all", "--root", str(root)])
+            text = stdout.getvalue()
+            self.assertEqual(code, 1)
+            self.assertEqual(text.count("Task: "), 2)
+            self.assertIn("\n\nTask: two", text)
+
+    def test_init_reports_creation_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(
+                    [
+                        "init", "demo", "--title", "Demo", "--owner", "owner",
+                        "--output", str(task_dir),
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("Cannot create task:", stderr.getvalue())
+
+    def test_migrate_reports_validation_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            update_manifest(task_dir, lambda data: data.__setitem__("gates", {}))
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(["migrate", str(task_dir)])
+            self.assertEqual(code, 1)
+            self.assertIn("Cannot migrate task: fix validation errors first.", stderr.getvalue())
+            self.assertIn("Error: ", stderr.getvalue())
+
+    def test_migrate_reports_current_schema_without_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            before = (task_dir / "task.json").read_text(encoding="utf-8")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = sdlc.main(["migrate", str(task_dir)])
+            self.assertEqual(code, 0)
+            self.assertIn(f"already uses schema v{sdlc.SCHEMA_VERSION}", stdout.getvalue())
+            self.assertEqual((task_dir / "task.json").read_text(encoding="utf-8"), before)
+
+    def test_migrate_reports_release_blocked_for_high_risk_legacy_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+
+            def legacy(data):
+                data["schema_version"] = 1
+                data["risk_level"] = "high"
+                data.pop("autonomy")
+
+            update_manifest(task_dir, legacy)
+            close_all_gates(task_dir)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = sdlc.main(["migrate", str(task_dir)])
+            self.assertEqual(code, 0)
+            self.assertIn("Release remains blocked", stdout.getvalue())
+
+    def test_check_all_json_reports_empty_list_for_root_without_tasks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = sdlc.main(["check", "--all", "--root", directory, "--json"])
+            self.assertEqual(code, 1)
+            self.assertEqual(json.loads(stdout.getvalue()), [])
+
+    def test_migrate_json_reports_already_current_schema(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = sdlc.main(["migrate", str(task_dir), "--json"])
+            payload = json.loads(stdout.getvalue())
+            self.assertEqual(code, 0)
+            self.assertFalse(payload["migrated"])
+            self.assertEqual(payload["schema_version"], sdlc.SCHEMA_VERSION)
+
+    def test_learn_write_failure_returns_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            stderr = io.StringIO()
+            with unittest.mock.patch.object(
+                sdlc.tempfile, "NamedTemporaryFile", side_effect=OSError("disk full")
+            ):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                    code = sdlc.main(["learn", str(task_dir), "--force"])
+            self.assertEqual(code, 1)
+            self.assertIn("Cannot write learning record: disk full", stderr.getvalue())
+            self.assertFalse((task_dir / "learning-record.md").exists())
+
+    def test_migrate_write_failure_preserves_legacy_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+
+            def legacy(data):
+                data["schema_version"] = 1
+
+            update_manifest(task_dir, legacy)
+            before = (task_dir / "task.json").read_text(encoding="utf-8")
+            stderr = io.StringIO()
+            with unittest.mock.patch.object(
+                sdlc.tempfile, "NamedTemporaryFile", side_effect=OSError("disk full")
+            ):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                    code = sdlc.main(["migrate", str(task_dir)])
+            self.assertEqual(code, 1)
+            self.assertIn("Cannot migrate task: disk full", stderr.getvalue())
+            self.assertEqual((task_dir / "task.json").read_text(encoding="utf-8"), before)
+
+    def test_gate_report_handles_invalid_manifest(self):
+        self.assertEqual(sdlc.gate_report(None), {})
+        self.assertEqual(sdlc.gate_report({"gates": []}), {})
+
+
 if __name__ == "__main__":
     unittest.main()
