@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -466,3 +467,11 @@ class RendererTests(unittest.TestCase):
     def test_html_in_code_is_escaped(self):
         body, _ = build_site.markdown_to_html("```text\n<script>x</script>\n```", Path("."))
         self.assertIn("&lt;script&gt;", body)
+
+    def test_duplicate_heading_ids_get_unique_suffixes(self):
+        md = "# Guide\n\n## Checks\n\n## Checks\n\n## Checks\n\n## checks-2\n\n## Guide\n"
+        body, _ = build_site.markdown_to_html(md, Path("."))
+        self.assertEqual(
+            re.findall(r'id="([^"]+)"', body),
+            ["guide", "checks", "checks-2", "checks-3", "checks-2-2", "guide-2"],
+        )

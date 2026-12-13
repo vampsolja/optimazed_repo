@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T45 — done
+
+**What changed:**
+
+- Repeated headings on one page now get unique IDs (`checks`, `checks-2`, `checks-3`, and so on) while the first occurrence keeps its existing anchor.
+- The site audit now rejects duplicate `id` values and duplicate `<a name>` anchors, so a future regression fails the build instead of shipping invalid HTML.
+- Confirmed the previous output: both changelog pages repeated three IDs (`added` three times, `changed` twice) before the fix.
+
+**Checks and evidence:**
+
+- Before: 2 of 250 pages had duplicate heading IDs. After rebuilding: 0 of 250 pages, with `added`, `added-2`, `added-3`, `changed`, `changed-2` in the changelog output.
+- `scripts/check_site.py`: 250 pages, 33,404 local references, 8 anchors, 0 errors.
+- New regressions cover repeated headings, pre-existing suffix collisions, and duplicate IDs and anchor names in the audit.
+- Full suite: 272 tests passed with no skips; coverage 90.4% against the 85% gate; ruff, pyright, docs, translation, and secret checks pass.
+
+**Residual risk / limitations:**
+
+- Cross-page links to a repeated anchor still resolve to the first occurrence; only generated page-local anchors are guaranteed unique.
+- The audit checks IDs and anchor names separately, so an element carrying the same value as both is not treated as a duplicate.
+- Existing external links or bookmarks to the later repeated sections previously landed on the first section and are unchanged.
+
+**Rollback:**
+
+- Revert T45 to restore repeated IDs; the audit change must then be reverted with it or the build will fail.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T44 — done
 
 **What changed:**

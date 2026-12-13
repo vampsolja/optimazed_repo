@@ -18,6 +18,10 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 - Translation policy in `docs/TRANSLATION.md`, parity checker `scripts/check_translations.py`, tests, and a CI step.
 - The docs site builds English and Russian pages with a language switch.
 
+### Fixed
+
+- Repeated page headings now receive unique in-page IDs (`-2`, `-3`, …), and the site audit fails on duplicate IDs; the changelog pages previously repeated `added` and `changed` IDs.
+
 ### Changed
 
 - Search results now render titles, snippets, loading, failure, and empty messages as text rather than HTML; unsafe or out-of-site result URLs and malformed index entries are rejected. Added executable malicious-content regressions.

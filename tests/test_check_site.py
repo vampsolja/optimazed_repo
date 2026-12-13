@@ -62,6 +62,23 @@ class CheckSiteTests(unittest.TestCase):
             self.assertEqual(sum("symlinked HTML" in error for error in errors), 2)
             self.assertTrue(any("escapes site root" in error for error in errors))
 
+    def test_reports_duplicate_ids_and_anchor_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text(
+                '<h2 id="added">One</h2><h2 id="added">Two</h2>'
+                '<a name="home"></a><a name="home"></a>'
+                '<a id="unique" name="unique"></a><h2 id="changed">Only</h2>'
+                '<a href="#added">Anchor</a>',
+                encoding="utf-8",
+            )
+            audit = check_site.audit_site(root)
+            self.assertEqual(len(audit.errors), 2)
+            self.assertEqual(sum("duplicate id" in error for error in audit.errors), 2)
+            self.assertTrue(any("'added'" in error for error in audit.errors))
+            self.assertTrue(any("'home'" in error for error in audit.errors))
+            self.assertEqual(audit.anchors, 1)
+
     def test_main_reports_success_and_empty_site_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

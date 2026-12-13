@@ -171,6 +171,7 @@ def markdown_to_html(text: str, page_dir: Path) -> tuple[str, str]:
 
     body: list[str] = []
     title = ""
+    used_ids: set[str] = set()
     fence: str | None = None
     fence_buffer: list[str] = []
     list_stack: list[str] = []
@@ -201,6 +202,16 @@ def markdown_to_html(text: str, page_dir: Path) -> tuple[str, str]:
                 open_li = False
             body.append(f"</{list_stack.pop()}>")
 
+    def unique_slug(text: str) -> str:
+        base = slug(text)
+        candidate = base
+        suffix = 1
+        while candidate in used_ids:
+            suffix += 1
+            candidate = f"{base}-{suffix}"
+        used_ids.add(candidate)
+        return candidate
+
     for line in lines:
         fence_match = FENCE.match(line)
         if fence_match:
@@ -230,7 +241,7 @@ def markdown_to_html(text: str, page_dir: Path) -> tuple[str, str]:
             title_text = heading.group(2).strip()
             if level == 1 and not title:
                 title = title_text
-            identifier = slug(title_text)
+            identifier = unique_slug(title_text)
             body.append(
                 f"<h{level} id=\"{identifier}\">{inline(title_text, page_dir)}</h{level}>"
             )

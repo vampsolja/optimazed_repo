@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check rendered local links, assets, and HTML anchors without network access."""
+"""Check rendered local links, assets, anchors, and unique IDs without network access."""
 
 from __future__ import annotations
 
@@ -14,15 +14,23 @@ class PageLinks(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.ids: set[str] = set()
+        self.names: set[str] = set()
+        self.duplicates: list[str] = []
         self.links: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
         identifier = attributes.get("id")
         if identifier is not None:
+            if identifier in self.ids:
+                self.duplicates.append(identifier)
             self.ids.add(identifier)
-        if tag == "a" and attributes.get("name"):
-            self.ids.add(attributes["name"] or "")
+        name = attributes.get("name")
+        if tag == "a" and name:
+            if name in self.names:
+                self.duplicates.append(name)
+            self.names.add(name)
+            self.ids.add(name)
         key = {"a": "href", "link": "href", "script": "src", "img": "src"}.get(tag)
         if key is not None and attributes.get(key) is not None:
             self.links.append(attributes[key] or "")
@@ -48,6 +56,8 @@ def audit_site(directory: Path) -> SiteAudit:
         page.feed(path.read_text(encoding="utf-8"))
         page.close()
         pages[path] = page
+        for duplicate in sorted(set(page.duplicates)):
+            errors.append(f"{path.relative_to(root)}: duplicate id {duplicate!r}")
     if not pages:
         errors.append("no HTML pages found")
     references = 0
