@@ -99,6 +99,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 | T52 | P2 | Check sitemap coverage against published HTML | T51 | done | agent-assisted | 2026-12-13 | Offline audit rejects unexpected or duplicate page URLs and reports omitted HTML pages; regression covers project prefixes and encoded filenames | T51 audited sitemap structure only | `scripts/check_site.py`, `tests/test_check_site.py` |
 | T53 | P2 | Reject a declared but missing sitemap | T52 | done | agent-assisted | 2026-12-13 | Offline audit fails when `robots.txt` declares `sitemap.xml` and the file is absent; previews without a declaration still pass | T52 returned early if the sitemap was absent | `scripts/check_site.py`, `tests/test_check_site.py` |
 | T54 | P2 | Generate both favicon formats from one mark | T53 | done | agent-assisted | 2026-12-13 | SVG and ICO use shared geometry and colors; a build regression changes the mark and inspects both generated files | Separate favicon definitions could drift | `scripts/build_site.py`, `tests/test_build_site.py` |
+| T55 | P2 | Pass the Pages base URL as a shell argument | T54 | done | agent-assisted | 2026-12-13 | Build step receives the resolved URL through its environment and passes it as one quoted argument | Workflow embedded the resolved URL in shell source | `.github/workflows/docs-site.yml` |
 
 ## Decisions taken
 

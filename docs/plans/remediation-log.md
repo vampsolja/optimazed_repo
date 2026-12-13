@@ -1,5 +1,10 @@
 # Remediation log
 
+## 2026-12-13 — T55 — done
+
+- The Docs site build step sets `SITE_BASE_URL` from the resolver step and invokes the builder with `--base-url "$SITE_BASE_URL"`. The URL is passed as one argument without being interpolated into shell source.
+- Verify by building with the resolved Pages base URL, running `python3 scripts/check_site.py --site site/t55-verify`, and comparing the deployed sitemap and robots declaration with that audited output.
+
 ## 2026-12-13 — T54 — done
 
 - Both favicon renderers use one mark definition for the canvas, corners, colors, points, and stroke width. The ICO fallback rasterizes the same geometry into a 32×32 bitmap with transparent corners.
