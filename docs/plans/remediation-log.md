@@ -1,5 +1,11 @@
 # Remediation log
 
+## 2026-12-13 — T54 — done
+
+- Both favicon renderers use one mark definition for the canvas, corners, colors, points, and stroke width. The ICO fallback rasterizes the same geometry into a 32×32 bitmap with transparent corners.
+- `python3 -m unittest tests.test_build_site.SitemapAndIconTests.test_both_published_favicons_follow_the_shared_mark` builds with a different mark and checks the published SVG attributes and ICO pixels.
+- Rollback: revert T54 to restore the separately defined SVG and ICO artwork.
+
 ## 2026-12-13 — T53 — done
 
 - The offline audit reads the `robots.txt` sitemap declaration before checking whether `sitemap.xml` exists. It reports a missing file as an error when the declaration is present.

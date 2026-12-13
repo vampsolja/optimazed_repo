@@ -25,6 +25,8 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Fixed
 
+- The SVG and ICO favicons now share one mark definition, including colors, rounded corners, and stroke geometry.
+
 - The offline site audit now fails if `robots.txt` declares a missing `sitemap.xml`.
 
 - Task schema validation now reports a non-object `$ref` target instead of raising, and unique-item checks distinguish booleans from numbers inside nested objects and arrays.

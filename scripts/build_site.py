@@ -19,6 +19,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from xml.sax.saxutils import escape as xml_escape
@@ -67,14 +69,6 @@ SITE_ASSETS = (
 )
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 ROBOTS = "User-agent: *\nAllow: /\n"
-FAVICON = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"'
-    ' aria-label="AI SDLC Control Plane">\n'
-    '<rect width="64" height="64" rx="14" fill="#0f1117"/>\n'
-    '<path d="M18 34l9 9 19-21" fill="none" stroke="#6ea8fe" stroke-width="7"'
-    ' stroke-linecap="round" stroke-linejoin="round"/>\n'
-    "</svg>\n"
-)
 BASE_URL = os.environ.get("SITE_BASE_URL", "")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
@@ -608,6 +602,39 @@ def sitemap_xml(pages: list[dict], base_url: str, lastmods: dict[Path, str] | No
     return "\n".join(lines) + "\n"
 
 
+@dataclass(frozen=True)
+class FaviconMark:
+    extent: int
+    radius: int
+    background: str
+    accent: str
+    stroke: int
+    points: tuple[tuple[int, int], ...]
+
+
+FAVICON_MARK = FaviconMark(
+    extent=64,
+    radius=14,
+    background="#0f1117",
+    accent="#6ea8fe",
+    stroke=7,
+    points=((18, 34), (27, 43), (46, 22)),
+)
+
+
+def favicon_svg() -> str:
+    mark = FAVICON_MARK
+    points = " ".join(f"{x},{y}" for x, y in mark.points)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {mark.extent} {mark.extent}"'
+        ' role="img" aria-label="AI SDLC Control Plane">\n'
+        f'<rect width="{mark.extent}" height="{mark.extent}" rx="{mark.radius}" fill="{mark.background}"/>\n'
+        f'<polyline points="{points}" fill="none" stroke="{mark.accent}" stroke-width="{mark.stroke}"'
+        ' stroke-linecap="round" stroke-linejoin="round"/>\n'
+        "</svg>\n"
+    )
+
+
 def _distance_to_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
     dx, dy = bx - ax, by - ay
     length = dx * dx + dy * dy
@@ -618,33 +645,36 @@ def _distance_to_segment(px: float, py: float, ax: float, ay: float, bx: float, 
 
 
 def favicon_ico(size: int = 32) -> bytes:
-    """Rasterize the SVG mark into a single-image, 32-bit ICO fallback."""
-    scale = 64 / size
-    radius = 14 / scale
-    half_stroke = 4.0
-    background = (23, 17, 15, 255)  # BGRA for #0f1117
-    accent = (254, 168, 110, 255)  # BGRA for #6ea8fe
+    """Rasterize the shared mark into a single-image, 32-bit ICO fallback."""
+    mark = FAVICON_MARK
+    scale = mark.extent / size
+    radius = mark.radius
+    half_stroke = mark.stroke / 2
+    background = bytes.fromhex(mark.background[1:])[::-1] + b"\xff"
+    accent = bytes.fromhex(mark.accent[1:])[::-1] + b"\xff"
+    segments = tuple(pairwise(mark.points))
     xor = bytearray()
+    mask_stride = ((size + 31) // 32) * 4
+    mask = bytearray(mask_stride * size)
     for y in range(size - 1, -1, -1):
         for x in range(size):
             px, py = (x + 0.5) * scale, (y + 0.5) * scale
-            corner_x = min(max(px, radius), 64 - radius)
-            corner_y = min(max(py, radius), 64 - radius)
+            corner_x = min(max(px, radius), mark.extent - radius)
+            corner_y = min(max(py, radius), mark.extent - radius)
             inside = (px - corner_x) ** 2 + (py - corner_y) ** 2 <= radius**2
             if not inside:
                 xor.extend((0, 0, 0, 0))
+                mask[(size - 1 - y) * mask_stride + x // 8] |= 0x80 >> (x % 8)
                 continue
             stroke = min(
-                _distance_to_segment(px, py, 18, 34, 27, 43),
-                _distance_to_segment(px, py, 27, 43, 46, 22),
+                _distance_to_segment(px, py, *start, *end) for start, end in segments
             )
             xor.extend(accent if stroke <= half_stroke else background)
-    mask = bytes(4 * size)
     header = struct.pack(
         "<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, len(xor) + len(mask), 0, 0, 0, 0
     )
     entry = struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(header) + len(xor) + len(mask), 22)
-    return struct.pack("<HHH", 0, 1, 1) + entry + header + bytes(xor) + mask
+    return struct.pack("<HHH", 0, 1, 1) + entry + header + xor + mask
 
 
 def build(out: Path, quiet: bool = False, base_url: str | None = None) -> dict:
@@ -803,7 +833,7 @@ def _render_site(out: Path, corpus: list[Path], base_url: str | None = None) -> 
     )
     (out / ".nojekyll").write_text("", encoding="utf-8")
     (out / "robots.txt").write_text(robots_txt(base_url), encoding="utf-8")
-    (out / "favicon.svg").write_text(FAVICON, encoding="utf-8")
+    (out / "favicon.svg").write_text(favicon_svg(), encoding="utf-8")
     (out / "favicon.ico").write_bytes(favicon_ico())
     if base_url:
         lastmods = git_lastmods([page["path"] for page in pages])

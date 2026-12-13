@@ -390,13 +390,12 @@ class BuildSiteTests(unittest.TestCase):
                 "User-agent: *\nAllow: /\n",
             )
             self.assertEqual(
-                (out / "favicon.svg").read_text(encoding="utf-8"), build_site.FAVICON
+                (out / "favicon.svg").read_text(encoding="utf-8"), build_site.favicon_svg()
             )
             self.assertEqual(
                 (out / "favicon.ico").read_bytes(), build_site.favicon_ico()
             )
             self.assertFalse((out / "sitemap.xml").exists())
-            self.assertIn("<svg xmlns=", build_site.FAVICON)
             index_page = (out / "index.html").read_text(encoding="utf-8")
             guide = (out / "docs" / "guide.html").read_text(encoding="utf-8")
             self.assertIn(
@@ -632,6 +631,41 @@ class SitemapAndIconTests(unittest.TestCase):
             root = Path(directory)
             out = self.build(root, None)
             self.assertEqual((out / "favicon.ico").read_bytes(), data)
+
+    def test_both_published_favicons_follow_the_shared_mark(self):
+        mark = build_site.FaviconMark(
+            extent=32, radius=8, background="#123456", accent="#abcdef",
+            stroke=4, points=((6, 8), (26, 8)),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(build_site, "FAVICON_MARK", mark):
+                out = self.build(Path(directory), None)
+            svg = ElementTree.parse(out / "favicon.svg").getroot()
+            ico = (out / "favicon.ico").read_bytes()
+
+        self.assertEqual(svg.attrib["viewBox"], "0 0 32 32")
+        rectangle, line = svg
+        self.assertEqual(rectangle.attrib, {"width": "32", "height": "32", "rx": "8", "fill": "#123456"})
+        self.assertEqual(line.attrib["points"], "6,8 26,8")
+        self.assertEqual(line.attrib["stroke"], "#abcdef")
+        self.assertEqual(line.attrib["stroke-width"], "4")
+        self.assertEqual(line.attrib["stroke-linecap"], "round")
+
+        bitmap = struct.unpack_from("<I", ico, 18)[0]
+        pixels = bitmap + struct.unpack_from("<I", ico, bitmap)[0]
+        for (x, y), expected in {
+            (0, 0): b"\x00\x00\x00\x00",
+            (12, 8): b"\xef\xcd\xab\xff",
+            (12, 9): b"\xef\xcd\xab\xff",
+            (12, 10): b"\x56\x34\x12\xff",
+            (0, 16): b"\x56\x34\x12\xff",
+        }.items():
+            with self.subTest(x=x, y=y):
+                offset = pixels + ((31 - y) * 32 + x) * 4
+                self.assertEqual(ico[offset : offset + 4], expected)
+        mask = pixels + 32 * 32 * 4
+        self.assertEqual(ico[mask + 31 * 4] & 0x80, 0x80)
+        self.assertEqual(ico[mask + 15 * 4] & 0x80, 0)
 
 
 class HelperTests(unittest.TestCase):
