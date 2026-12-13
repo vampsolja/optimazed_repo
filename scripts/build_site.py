@@ -392,7 +392,11 @@ def build(out: Path, quiet: bool = False) -> dict:
             top = candidate.parts[0]
             section = labels["docs"] if top == "docs" else (labels["examples"] if top == "examples" else labels["overview"])
             groups.setdefault(section, []).append((label, url, str(candidate)))
-        nav = ['<nav class="sidebar">', '<h1><a href="index.html">AI SDLC Control Plane</a></h1>']
+        home = Path("README.ru.md") if is_russian else Path("README.md")
+        if home not in titles:
+            home = Path("README.md")
+        home_url = relative_url(page_url(home), page_dir)
+        nav = ['<nav class="sidebar">', f'<h1><a href="{home_url}">AI SDLC Control Plane</a></h1>']
         nav.append(f'<input id="search-box" type="search" placeholder="{escape(labels["search"])}" autocomplete="off">')
         nav.append('<div id="search-results"></div>')
         for section in sorted(groups):

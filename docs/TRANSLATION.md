@@ -23,6 +23,8 @@ English is the canonical language of the repository. Russian is a secondary, com
 
 The documentation site includes both English and Russian home pages and changelogs. Language switches are shown only when the counterpart is included in the site build. Reference-only pages without a published counterpart have no language switch.
 
+The sidebar title links to the current language's home page using a path relative to the current page. If the Russian home page is not built, it falls back to the English home page.
+
 ## Creating missing drafts
 
 Run `python3 scripts/create_ru_copies.py` to scaffold missing Russian pages from tracked canonical Markdown. It preserves existing files and symlinks, excludes Russian paths, and rewrites relative links outside code fences. Run it from any working directory.

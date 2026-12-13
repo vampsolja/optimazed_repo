@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T39 — done
+
+**What changed:**
+
+- Audited internal links and anchors across the generated bilingual site.
+- Replaced the sidebar's hard-coded home link with a page-relative, language-aware target; partial builds fall back to the English home page.
+- Added a regression test covering nested documentation, examples, both languages, and a missing Russian home page.
+- Queued remaining content and asset failures as T40 without expanding this implementation.
+
+**Checks and evidence:**
+
+- Before: 199 pages, 21,458 links, 275 missing-file links; 195 failures were sidebar home links.
+- After: 80 missing content/asset links remain; all 20,000 sidebar links resolve, and all 8 anchor references checked resolve.
+- New regression: 9 failing subcases before the fix; passes after the fix.
+- Full suite: 235 tests passed; coverage: 89.7% against the 85% threshold; ruff and pyright passed.
+
+**Residual risk / limitations:**
+
+- T40 covers omitted root policies, `LICENSE`, linked skill/agent references, script references, `docs/sdlc/task.schema.json`, and `docs/case-studies/quality-gates.json`.
+- Anchor verification covers anchors present in generated HTML links, not translation equivalence of headings without incoming links.
+
+**Rollback:**
+
+- Revert the T39 changes as a unit.
+
+**Next task:**
+
+- T40; do not start it in this run.
+
 ## 2026-12-13 — T38 — done
 
 **What changed:**

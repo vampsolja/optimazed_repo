@@ -24,6 +24,40 @@ def make_root(root: Path) -> None:
 
 
 class BuildSiteTests(unittest.TestCase):
+    def test_sidebar_home_links_resolve_for_each_language_and_depth(self):
+        for russian_home in (True, False):
+            with self.subTest(russian_home=russian_home), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                names = [
+                    "README.md",
+                    "docs/nested/guide.md",
+                    "docs/ru/nested/guide.md",
+                    "examples/demo/README.md",
+                    "examples/ru/demo/README.md",
+                ]
+                if russian_home:
+                    names.append("README.ru.md")
+                for name in names:
+                    source = root / name
+                    source.parent.mkdir(parents=True, exist_ok=True)
+                    source.write_text("# Page\n", encoding="utf-8")
+                with mock.patch.object(build_site, "ROOT", root):
+                    out = root / "site"
+                    build_site.build(out, quiet=True)
+                for name in names:
+                    with self.subTest(page=name):
+                        source = Path(name)
+                        russian = "/ru/" in name or name.endswith(".ru.md")
+                        home = "README.ru.html" if russian and russian_home else "index.html"
+                        expected = "../" * (len(source.parts) - 1) + home
+                        page = out / build_site.page_url(source)
+                        text = page.read_text(encoding="utf-8")
+                        self.assertIn(
+                            f'<h1><a href="{expected}">AI SDLC Control Plane</a></h1>',
+                            text,
+                        )
+                        self.assertTrue((page.parent / expected).resolve().is_file())
+
     def test_bilingual_language_switches_have_correct_existing_targets(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

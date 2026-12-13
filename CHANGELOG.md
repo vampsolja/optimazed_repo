@@ -20,6 +20,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Changed
 
+- Fixed sidebar home links on nested documentation and example pages; Russian pages retain their language when returning home, with an English fallback for partial builds.
 - Fixed bilingual site navigation: restored Russian-to-English documentation paths, included Russian root pages, and omitted language switches without a published counterpart.
 - Translation scaffolding now preserves existing files and symlinks, skips Russian source paths, and works independently of the caller's working directory.
 - `docs/QUALITY.md`: rules for working with primary sources without a registry; `docs/ecosystem/repository-patterns.md` is anonymized without losing conclusions.
