@@ -11,13 +11,16 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import posixpath
 import re
 import shutil
+import struct
 import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.sax.saxutils import escape as xml_escape
 
 from check_site import audit_site
 from check_translations import english_counterpart, russian_counterpart
@@ -71,6 +74,8 @@ FAVICON = (
     ' stroke-linecap="round" stroke-linejoin="round"/>\n'
     "</svg>\n"
 )
+BASE_URL = os.environ.get("SITE_BASE_URL", "")
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 TABLE_SPLIT = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*]|\d+[.)])\s+(.*)$")
@@ -526,7 +531,81 @@ def page_description(raw: str, title: str, fallback: str | None = None) -> str:
     return summary
 
 
-def build(out: Path, quiet: bool = False) -> dict:
+def normalize_base_url(value: str | None) -> str | None:
+    """Return a trailing-slash http(s) base URL, or None when unset."""
+    if value is None:
+        return None
+    raw = value.strip()
+    if not raw:
+        return None
+    parts = urlsplit(raw)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        raise ValueError("base URL must be an absolute http or https URL")
+    if parts.query or parts.fragment:
+        raise ValueError("base URL must not include a query or fragment")
+    path = parts.path if parts.path.endswith("/") else parts.path + "/"
+    return f"{parts.scheme}://{parts.netloc}{path}"
+
+
+def robots_txt(base_url: str | None) -> str:
+    text = ROBOTS
+    if base_url:
+        text += f"Sitemap: {base_url}sitemap.xml\n"
+    return text
+
+
+def sitemap_xml(pages: list[dict], base_url: str) -> str:
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<urlset xmlns="{SITEMAP_NS}">',
+    ]
+    for page in pages:
+        lines.append(f"<url><loc>{xml_escape(base_url + page['url'])}</loc></url>")
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
+
+
+def _distance_to_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    if not length:
+        return ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length))
+    return ((px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2) ** 0.5
+
+
+def favicon_ico(size: int = 32) -> bytes:
+    """Rasterize the SVG mark into a single-image, 32-bit ICO fallback."""
+    scale = 64 / size
+    radius = 14 / scale
+    half_stroke = 4.0
+    background = (23, 17, 15, 255)  # BGRA for #0f1117
+    accent = (254, 168, 110, 255)  # BGRA for #6ea8fe
+    xor = bytearray()
+    for y in range(size - 1, -1, -1):
+        for x in range(size):
+            px, py = (x + 0.5) * scale, (y + 0.5) * scale
+            corner_x = min(max(px, radius), 64 - radius)
+            corner_y = min(max(py, radius), 64 - radius)
+            inside = (px - corner_x) ** 2 + (py - corner_y) ** 2 <= radius**2
+            if not inside:
+                xor.extend((0, 0, 0, 0))
+                continue
+            stroke = min(
+                _distance_to_segment(px, py, 18, 34, 27, 43),
+                _distance_to_segment(px, py, 27, 43, 46, 22),
+            )
+            xor.extend(accent if stroke <= half_stroke else background)
+    mask = bytes(4 * size)
+    header = struct.pack(
+        "<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, len(xor) + len(mask), 0, 0, 0, 0
+    )
+    entry = struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(header) + len(xor) + len(mask), 22)
+    return struct.pack("<HHH", 0, 1, 1) + entry + header + bytes(xor) + mask
+
+
+def build(out: Path, quiet: bool = False, base_url: str | None = None) -> dict:
+    base_url = normalize_base_url(base_url if base_url is not None else BASE_URL)
     out = validate_output_path(
         out, ROOT, (*CORPUS_DIRS, "scripts", "tests", "work", "reports")
     )
@@ -537,7 +616,7 @@ def build(out: Path, quiet: bool = False) -> dict:
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".site-build-", dir=out.parent) as directory:
         stage = Path(directory) / "content"
-        result = _render_site(stage, corpus)
+        result = _render_site(stage, corpus, base_url)
         write_manifest(stage)
         validate_output_path(out, ROOT, (*CORPUS_DIRS, "scripts", "tests", "work", "reports"))
         publish_output(stage, out, previous)
@@ -546,7 +625,7 @@ def build(out: Path, quiet: bool = False) -> dict:
     return {"pages": result["pages"], "out": str(out.relative_to(ROOT.resolve()))}
 
 
-def _render_site(out: Path, corpus: list[Path]) -> dict:
+def _render_site(out: Path, corpus: list[Path], base_url: str | None = None) -> dict:
     out.mkdir(parents=True)
     for name in SITE_ASSETS:
         asset = Path(name)
@@ -680,8 +759,11 @@ def _render_site(out: Path, corpus: list[Path]) -> dict:
         json.dumps(entries, ensure_ascii=False), encoding="utf-8"
     )
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    (out / "robots.txt").write_text(ROBOTS, encoding="utf-8")
+    (out / "robots.txt").write_text(robots_txt(base_url), encoding="utf-8")
     (out / "favicon.svg").write_text(FAVICON, encoding="utf-8")
+    (out / "favicon.ico").write_bytes(favicon_ico())
+    if base_url:
+        (out / "sitemap.xml").write_text(sitemap_xml(pages, base_url), encoding="utf-8")
     audit = audit_site(out)
     if audit.errors:
         raise ValueError(f"site link check failed ({len(audit.errors)} errors):\n" + "\n".join(audit.errors[:20]))
@@ -694,6 +776,7 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="{site_root}favicon.svg">
+<link rel="icon" href="{site_root}favicon.ico" sizes="32x32">
 <meta name="description" content="{description}">
 <title>{title} — AI SDLC Control Plane</title>
 <style>{style}</style>
@@ -729,9 +812,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument(
+        "--base-url",
+        default=BASE_URL,
+        help="absolute deployed site URL; enables sitemap.xml and its robots.txt declaration",
+    )
     args = parser.parse_args(argv)
     try:
-        result = build(Path(args.out).expanduser(), quiet=args.quiet)
+        result = build(Path(args.out).expanduser(), quiet=args.quiet, base_url=args.base_url)
     except (OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

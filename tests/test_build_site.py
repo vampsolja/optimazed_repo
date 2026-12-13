@@ -1,10 +1,12 @@
 import json
 import re
+import struct
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -126,8 +128,8 @@ class BuildSiteTests(unittest.TestCase):
                 previous = (out / "index.html").read_bytes()
                 render = build_site._render_site
 
-                def add_user_file(stage, corpus):
-                    result = render(stage, corpus)
+                def add_user_file(stage, corpus, base_url=None):
+                    result = render(stage, corpus, base_url)
                     (out / "notes.txt").write_text("New user notes\n", encoding="utf-8")
                     return result
 
@@ -375,7 +377,7 @@ class BuildSiteTests(unittest.TestCase):
                 build_site.CORPUS_FILES = ("README.md",)
                 build_site.CORPUS_DIRS = ("docs",)
                 out = root / "site"
-                build_site.build(out, quiet=True)
+                build_site.build(out, quiet=True, base_url="")
             finally:
                 build_site.ROOT = original_root
                 build_site.CORPUS_FILES = original_files
@@ -387,6 +389,10 @@ class BuildSiteTests(unittest.TestCase):
             self.assertEqual(
                 (out / "favicon.svg").read_text(encoding="utf-8"), build_site.FAVICON
             )
+            self.assertEqual(
+                (out / "favicon.ico").read_bytes(), build_site.favicon_ico()
+            )
+            self.assertFalse((out / "sitemap.xml").exists())
             self.assertIn("<svg xmlns=", build_site.FAVICON)
             index_page = (out / "index.html").read_text(encoding="utf-8")
             guide = (out / "docs" / "guide.html").read_text(encoding="utf-8")
@@ -397,6 +403,10 @@ class BuildSiteTests(unittest.TestCase):
             self.assertIn(
                 '<link rel="icon" type="image/svg+xml" href="../favicon.svg">',
                 guide,
+            )
+            self.assertIn('<link rel="icon" href="favicon.ico" sizes="32x32">', index_page)
+            self.assertIn(
+                '<link rel="icon" href="../favicon.ico" sizes="32x32">', guide
             )
 
     def test_refuses_repository_root_output(self) -> None:
@@ -461,6 +471,83 @@ class MetaDescriptionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SitemapAndIconTests(unittest.TestCase):
+    def build(self, root: Path, base_url: str | None) -> Path:
+        make_root(root)
+        original_root = build_site.ROOT
+        original_files = build_site.CORPUS_FILES
+        original_dirs = build_site.CORPUS_DIRS
+        try:
+            build_site.ROOT = root
+            build_site.CORPUS_FILES = ("README.md",)
+            build_site.CORPUS_DIRS = ("docs",)
+            out = root / "site"
+            build_site.build(out, quiet=True, base_url=base_url)
+            return out
+        finally:
+            build_site.ROOT = original_root
+            build_site.CORPUS_FILES = original_files
+            build_site.CORPUS_DIRS = original_dirs
+
+    def test_normalizes_and_rejects_base_urls(self):
+        self.assertEqual(
+            build_site.normalize_base_url("https://example.test/docs"),
+            "https://example.test/docs/",
+        )
+        self.assertEqual(
+            build_site.normalize_base_url("http://example.test/"),
+            "http://example.test/",
+        )
+        self.assertIsNone(build_site.normalize_base_url(""))
+        self.assertIsNone(build_site.normalize_base_url(None))
+        for bad in ("example.test", "ftp://example.test/", "https://example.test/a?b=1", "https://example.test/a#frag"):
+            with self.assertRaises(ValueError):
+                build_site.normalize_base_url(bad)
+
+    def test_sitemap_lists_every_page_and_robots_points_to_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = self.build(Path(directory), "https://example.test/docs")
+            sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn('<?xml version="1.0" encoding="UTF-8"?>', sitemap)
+            self.assertIn('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"', sitemap)
+            tree = ElementTree.fromstring(sitemap)
+            locs = [node.text for node in tree.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+            self.assertEqual(
+                locs,
+                [
+                    "https://example.test/docs/index.html",
+                    "https://example.test/docs/docs/guide.html",
+                ],
+            )
+            self.assertEqual(
+                (out / "robots.txt").read_text(encoding="utf-8"),
+                "User-agent: *\nAllow: /\nSitemap: https://example.test/docs/sitemap.xml\n",
+            )
+
+    def test_without_base_url_no_sitemap_is_claimed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = self.build(Path(directory), None)
+            self.assertFalse((out / "sitemap.xml").exists())
+            self.assertNotIn("Sitemap:", (out / "robots.txt").read_text(encoding="utf-8"))
+
+    def test_favicon_ico_is_a_valid_single_32px_image(self):
+        data = build_site.favicon_ico()
+        reserved, kind, count = struct.unpack("<HHH", data[:6])
+        self.assertEqual((reserved, kind, count), (0, 1, 1))
+        width, height, colors, entry_reserved, planes, bits, length, offset = struct.unpack(
+            "<BBBBHHII", data[6:22]
+        )
+        self.assertEqual((width, height, colors, entry_reserved), (32, 32, 0, 0))
+        self.assertEqual((planes, bits, offset), (1, 32, 22))
+        self.assertEqual(length, len(data) - offset)
+        header_size, header_width, header_height = struct.unpack("<Iii", data[22:34])
+        self.assertEqual((header_size, header_width, header_height), (40, 32, 64))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = self.build(root, None)
+            self.assertEqual((out / "favicon.ico").read_bytes(), data)
+
 
 class HelperTests(unittest.TestCase):
     def test_strip_markdown_removes_markup(self):

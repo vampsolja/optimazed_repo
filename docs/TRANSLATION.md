@@ -27,7 +27,7 @@ The sidebar title links to the current language's home page using a path relativ
 
 ## Site publication checks
 
-The site publishes root policy pages and explicitly allowlisted skill, agent, and pull-request references as HTML. Downloadable licenses, scripts, schemas, case-study data, and issue forms are limited to `SITE_ASSETS` in `scripts/build_site.py`. Configuration, workflow, environment, unapproved reference files, and symlinked sources are not published by these allowlists. Every page links to a generated SVG favicon at the site root, and the build emits `robots.txt`; neither is copied from repository sources.
+The site publishes root policy pages and explicitly allowlisted skill, agent, and pull-request references as HTML. Downloadable licenses, scripts, schemas, case-study data, and issue forms are limited to `SITE_ASSETS` in `scripts/build_site.py`. Configuration, workflow, environment, unapproved reference files, and symlinked sources are not published by these allowlists. Every page links to a generated SVG favicon with an ICO fallback at the site root, and the build emits `robots.txt`; neither icon is copied from repository sources. When a deployed base URL is supplied, the build also emits `sitemap.xml` and declares it in `robots.txt`.
 
 Reviewed sources from hidden directories are published under `reference/`, with links rewritten to that public namespace. Raw hidden directories are not copied into the site.
 
@@ -43,7 +43,7 @@ Run `python3 -m unittest tests.test_search_js -v` for executable search regressi
 
 ## Safe build output
 
-`python3 scripts/build_site.py --out site` accepts repository-local output paths only. Repository roots and ancestors, source/workspace paths, hidden paths, and symlinked paths are refused. An absent or empty output directory is allowed; a nonempty one requires a valid `.site-build.json` ownership manifest with matching generated-file hashes and no unknown entries.
+`python3 scripts/build_site.py --out site` accepts repository-local output paths only. Repository roots and ancestors, source/workspace paths, hidden paths, and symlinked paths are refused. An absent or empty output directory is allowed; a nonempty one requires a valid `.site-build.json` ownership manifest with matching generated-file hashes and no unknown entries. Pass the deployed origin with `--base-url` (or `SITE_BASE_URL`) to emit an absolute `sitemap.xml` and declare it in `robots.txt`; without it the build skips the sitemap instead of writing relative locations.
 
 The builder renders and checks links in a temporary staging directory before publishing. The audit rejects broken local links, missing assets, missing anchors, and duplicate HTML IDs within a page; repeated headings receive `-2`, `-3`, and later suffixes. It rechecks ownership before publication, replaces generated files individually, and removes only verified stale files and their empty directories. It never recursively deletes an existing output directory. Failed rendering or link validation leaves previous output untouched.
 

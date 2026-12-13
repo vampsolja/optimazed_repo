@@ -1,5 +1,37 @@
 # Remediation log
 
+## 2026-12-13 — T50 — done
+
+**What changed:**
+
+- Added `--base-url` (defaulting to `SITE_BASE_URL`). It must be an absolute HTTP(S) URL without a query or fragment; paths receive a trailing slash.
+- With a base URL, the build emits an absolute `sitemap.xml` for every published page and appends `Sitemap:` to `robots.txt`. Without one it skips the sitemap rather than writing relative locations.
+- Added a generated 32×32 ICO fallback with the same background and check mark as the SVG, linked from every page with a depth-correct path.
+- The Docs site workflow derives the base URL from repository metadata, with a `SITE_BASE_URL` repository variable as an override, and passes it to the build.
+
+**Checks and evidence:**
+
+- Four new regressions: base-URL normalization and rejection, sitemap contents and robots declaration, sitemap omission without a base URL, and ICO header structure and bytes.
+- Suite: 306 tests passed with no skips.
+- Rebuilt 250 pages into `site/t50-verify` with the deployed base URL; the audit reports 250 pages, 33,904 references (250 more for the ICO links), 8 anchors, 0 errors. The sitemap parses as XML and lists every page.
+- HTTP checks: `/robots.txt` → 200 `text/plain`, `/sitemap.xml` → 200 `application/xml`, `/favicon.ico` → 200 `image/x-icon`, `/favicon.svg` → 200 `image/svg+xml`. `file` reports a 32×32, 32-bit Windows icon; the browser loads it as a 32×32 image.
+- Lighthouse remains 1.0 for accessibility, best practices, and SEO with no failures.
+- ruff, pyright, docs, translations, markdownlint, and secret scans pass.
+
+**Residual risk / limitations:**
+
+- The sitemap has no `lastmod` or changefreq hints; adding reliable timestamps would require a per-page change history rather than filesystem mtimes.
+- `robots.txt` allows all crawlers; the sitemap declaration is the only crawler policy.
+- The ICO is a hand-rasterized fallback, not generated from the SVG at build time, so the two marks must be updated together.
+
+**Rollback:**
+
+- Revert T50 to remove the sitemap, base-URL handling, ICO file and links, and the workflow step; `robots.txt` and the SVG icon remain.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T49 — done
 
 **What changed:**

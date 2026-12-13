@@ -6,6 +6,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
+- Static site emits an absolute `sitemap.xml` and declares it in `robots.txt` when `--base-url` or `SITE_BASE_URL` is set, and always serves a generated 32×32 ICO favicon fallback alongside the SVG icon. The Docs site workflow derives the deployed base URL.
 - Static site emits `robots.txt` and an inline SVG favicon, and every page declares the icon with a depth-correct path; requests for both now return 200 instead of 404.
 - Coverage threshold raised to 85% (actual 89.8%): tests for `check_docs.py`, `secret_scan.py`, `prompt_inventory.py`, `repo_map.py`, `case_study_quality.py`, `build_site.py`, and the RAG examples.
 - English summary in `docs/sdlc/README.md`: purpose, CLI contract, exit codes, and links to artifacts.
