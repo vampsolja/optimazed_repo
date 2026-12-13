@@ -1,33 +1,19 @@
 #!/usr/bin/env python3
-"""Create Russian Markdown copies and rewrite their repository links."""
+"""Create missing Russian Markdown drafts without overwriting translations."""
 
 from __future__ import annotations
 
 import os
 import re
+import subprocess
 from pathlib import Path
 from urllib.parse import unquote
+
+from check_translations import russian_counterpart as ru_path
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"(!?\[[^\]]*\]\()([^)\s]+)(\))")
 FENCE = re.compile(r"^\s*(```|~~~)")
-
-
-def ru_path(path: Path) -> Path | None:
-    parts = path.parts
-    if path.name == "README.en.md":
-        return None
-    if len(parts) == 1 and path.suffix == ".md":
-        return Path(f"{path.stem}.ru.md")
-    if parts[0] == "docs":
-        return Path("docs", "ru", *parts[1:])
-    if parts[0] == "examples":
-        return Path("examples", "ru", *parts[1:])
-    if parts[0] == ".opencode":
-        return Path("docs", "ru", "opencode", *parts[1:])
-    if parts[0] == ".github":
-        return Path("docs", "ru", "github", *parts[1:])
-    return None
 
 
 def rewrite_target(target: str, src: Path, dst: Path) -> str:
@@ -45,25 +31,33 @@ def rewrite_target(target: str, src: Path, dst: Path) -> str:
         new = os.path.relpath(ROOT / mapped_md, ROOT / dst.parent)
         return new.replace(os.sep, "/") + (f"#{anchor}" if anchor else "")
     # Non-Markdown assets stay canonical; point to the English copy explicitly.
-    if original.exists():
+    if (ROOT / original).exists():
         new = os.path.relpath(ROOT / original, ROOT / dst.parent)
         return new.replace(os.sep, "/") + (f"#{anchor}" if anchor else "")
     return target
 
 
 def main() -> int:
+    output = subprocess.run(
+        ["git", "ls-files", "*.md"], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout
     files = [
         Path(line)
-        for line in os.popen("git ls-files '*.md'").read().splitlines()
+        for line in output.splitlines()
         if line
     ]
     copied = 0
+    skipped = 0
     for src in files:
         dst = ru_path(src)
         if dst is None:
             continue
         dest = dst
-        dest.parent.mkdir(parents=True, exist_ok=True)
+        destination = ROOT / dest
+        if destination.exists() or destination.is_symlink():
+            skipped += 1
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
         text = (ROOT / src).read_text(encoding="utf-8")
         lines: list[str] = []
         fence: str | None = None
@@ -86,9 +80,15 @@ def main() -> int:
                     line,
                 )
             )
-        (ROOT / dest).write_text("".join(lines), encoding="utf-8")
+        # Exclusive creation also protects files created after the existence check.
+        try:
+            with destination.open("x", encoding="utf-8") as handle:
+                handle.write("".join(lines))
+        except FileExistsError:
+            skipped += 1
+            continue
         copied += 1
-    print(f"copied {copied} Markdown files to Russian paths")
+    print(f"created {copied} Russian drafts; preserved {skipped} existing paths")
     return 0
 
 

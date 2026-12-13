@@ -81,6 +81,7 @@
 | T34 | P2 | Английский summary в SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 строк, ссылки на артефакты, CLI-контракт; lint и check_docs pass | закрыт good-first-issue #3 | `docs/sdlc/README.md` (раздел English summary), issue #3 |
 | T35 | P1 | Проверка достоверности и свежести | T07, T10 | done | agent-assisted | 2026-12-12 | skill и read-only agent; окно 14 дней; stale блокирует release; lint и check_docs pass | решение владельца 2026-12-12 | `.opencode/skills/claim-freshness/`, `.opencode/agents/freshness-reviewer.md`, `docs/QUALITY.md` |
 | T36 | P0 | Переход на английский как канонический язык | T24, T35 | done | agent-assisted | 2026-12-12 | вся каноническая Markdown-документация на английском; полные русские копии; проверки паритета и утечки кириллицы в CI; переключатель языка на docs site | решение владельца 2026-12-12: английский канонический, русский — поддерживаемый вторичный перевод | `docs/TRANSLATION.md`, `scripts/check_translations.py`, `tests/test_check_translations.py`, `docs/ru/**`, `*.ru.md`, `examples/ru/**`, `build_site.py` |
+| T37 | P1 | Безопасное создание черновиков переводов | T36 | done | agent-assisted | 2026-12-13 | существующие переводы сохранены; нет рекурсивных русских копий; проверяемый вызов Git; регрессионные тесты и проверка идемпотентности | запрос на улучшение репозитория | `scripts/create_ru_copies.py`, `tests/test_create_ru_copies.py`, `docs/TRANSLATION.md` |
 
 ## Принятые решения
 

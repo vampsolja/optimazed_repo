@@ -1,5 +1,33 @@
 # Remediation log
 
+## 2026-12-13 — T37 — done
+
+**What changed:**
+
+- Made the translation generator create missing drafts exclusively, preserving existing files and symlinks.
+- Shared canonical-to-Russian mapping with the checker; excluded translated trees and root `*.ru.md` files.
+- Used a checked Git subprocess rooted at the repository and resolved asset links against that root.
+- Added six regression tests and documented the workflow in both languages.
+
+**Checks and evidence:**
+
+- Unit tests: 232 passed; ruff passed; pyright reported 0 errors.
+- Translation parity: 126 canonical pages passed.
+- Two generator runs from another directory created zero drafts and preserved all 126 translation hashes.
+
+**Residual risk / limitations:**
+
+- Generated drafts still require manual translation and review; existing translations are not automatically synchronized.
+- No tag, release, or deployment performed.
+
+**Rollback:**
+
+- Revert the T37 changes as a unit; do not rerun the previous overwriting generator.
+
+**Next task:**
+
+- Select a separate bounded improvement; do not start another registry task in this run.
+
 ## 2026-12-09 — T00 — done
 
 **What changed:**

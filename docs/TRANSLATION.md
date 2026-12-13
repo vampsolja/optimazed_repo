@@ -19,6 +19,12 @@ English is the canonical language of the repository. Russian is a secondary, com
 - Russian copies stay in Russian; they are not translated again during the English pass.
 - If a term is ambiguous, keep the source meaning and report the term instead of guessing.
 
+## Creating missing drafts
+
+Run `python3 scripts/create_ru_copies.py` to scaffold missing Russian pages from tracked canonical Markdown. It preserves existing files and symlinks, excludes Russian paths, and rewrites relative links outside code fences. Run it from any working directory.
+
+New drafts contain English source text: translate and review them before publication. The generator does not update existing translations; synchronize those manually. Run `python3 scripts/check_translations.py` and `python3 scripts/check_docs.py` afterward. The parity check verifies counterpart presence, not translation quality.
+
 ## Glossary
 
 | Russian | English |

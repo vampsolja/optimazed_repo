@@ -81,6 +81,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 | T34 | P2 | English summary in the SDLC README | T24 | done | agent-assisted | 2026-12-12 | 10–15 lines, links to artifacts, CLI contract; lint and check_docs pass | closed good-first-issue #3 | `docs/sdlc/README.md` (English summary section), issue #3 |
 | T35 | P1 | Reliability and freshness check | T07, T10 | done | agent-assisted | 2026-12-12 | skill and read-only agent; 14-day window; stale blocks release; lint and check_docs pass | owner's decision 2026-12-12 | `.opencode/skills/claim-freshness/`, `.opencode/agents/freshness-reviewer.md`, `docs/QUALITY.md` |
 | T36 | P0 | English-canonical migration | T24, T35 | done | agent-assisted | 2026-12-12 | All canonical Markdown in English; complete Russian copies; parity and Cyrillic-leak checks in CI; docs site language switch | owner's decision 2026-12-12: English is canonical, Russian is a maintained secondary translation | `docs/TRANSLATION.md`, `scripts/check_translations.py`, `tests/test_check_translations.py`, `docs/ru/**`, `*.ru.md`, `examples/ru/**`, `build_site.py` |
+| T37 | P1 | Safe translation scaffolding | T36 | done | agent-assisted | 2026-12-13 | Existing translations preserved; no recursive Russian copies; checked Git invocation; regression tests and idempotence verification | Repository improvement request | `scripts/create_ru_copies.py`, `tests/test_create_ru_copies.py`, `docs/TRANSLATION.md` |
 
 ## Decisions taken
 
