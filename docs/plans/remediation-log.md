@@ -1,5 +1,13 @@
 # Remediation log
 
+## 2026-12-13 — T52 — done
+
+- The offline audit compares sitemap URLs with the published HTML files. It uses the origin and path prefix from the `robots.txt` declaration, decodes URL paths, and reports unexpected URLs, repeated targets, and omitted pages.
+- Without a sitemap declaration, an existing sitemap is treated as root-hosted, using the first absolute URL's origin. Builds without a sitemap still run the HTML audit.
+- `python3 -m unittest tests.test_check_site tests.test_build_site` covers project prefixes, encoded filenames, stale paths, assets, foreign origins, wrong prefixes, traversal, fragments, duplicates and omissions.
+- All 314 tests passed. Rebuilding with the Pages base URL and running `python3 scripts/check_site.py --site site/t52-verify` returned 250 pages, 33,904 local references, 8 anchors, and 0 errors.
+- Rollback: revert T52 to retain XML and date validation without comparing sitemap coverage.
+
 ## 2026-12-13 — T51 — done
 
 **What changed:**

@@ -6,6 +6,8 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
+- The offline site audit now verifies that each published HTML page appears exactly once in the sitemap and reports unexpected URLs and missing pages.
+
 - Sitemap entries now carry `<lastmod>` dates taken from the newest commit per Markdown source, and the offline site audit validates sitemap XML, absolute locations, uniqueness, and ISO dates. The Docs site checkout fetches full history so dates stay per page.
 - Static site emits an absolute `sitemap.xml` and declares it in `robots.txt` when `--base-url` or `SITE_BASE_URL` is set, and always serves a generated 32×32 ICO favicon fallback alongside the SVG icon. The Docs site workflow derives the deployed base URL.
 - Static site emits `robots.txt` and an inline SVG favicon, and every page declares the icon with a depth-correct path; requests for both now return 200 instead of 404.

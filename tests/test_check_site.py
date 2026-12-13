@@ -83,15 +83,53 @@ class CheckSiteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs/Guide & notes.html").touch()
+            (root / "robots.txt").write_text(
+                "Sitemap: https://example.test/project/sitemap.xml\n", encoding="utf-8"
+            )
             (root / "sitemap.xml").write_text(
                 '<?xml version="1.0" encoding="UTF-8"?>'
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-                "<url><loc>https://example.test/index.html</loc><lastmod>2024-05-06</lastmod></url>"
-                "<url><loc>https://example.test/guide.html</loc></url>"
+                "<url><loc>https://example.test/project/index.html</loc><lastmod>2024-05-06</lastmod></url>"
+                "<url><loc>https://example.test/project/docs/Guide%20%26%20notes.html</loc></url>"
                 "</urlset>",
                 encoding="utf-8",
             )
             self.assertEqual(check_site.audit_site(root).errors, [])
+
+    def test_reports_sitemap_urls_that_do_not_match_the_published_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("index.html", "omitted.html", "download.txt"):
+                (root / name).touch()
+            (root / "robots.txt").write_text(
+                "Sitemap: https://example.test/project/sitemap.xml\n", encoding="utf-8"
+            )
+            urls = (
+                "https://example.test/project/index.html",
+                "https://example.test/project/%69ndex.html",
+                "https://example.test/project/deleted.html",
+                "https://example.test/project/download.txt",
+                "https://other.test/project/omitted.html",
+                "https://example.test/project-other/omitted.html",
+                "https://example.test/project/%2e%2e/omitted.html",
+                "https://example.test/project/omitted.html#heading",
+            )
+            (root / "sitemap.xml").write_text(
+                f'<urlset xmlns="{check_site.SITEMAP_NS}">'
+                + "".join(f"<url><loc>{url}</loc></url>" for url in urls)
+                + "</urlset>",
+                encoding="utf-8",
+            )
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(check_site.main(["--site", directory]), 1)
+            report = output.getvalue()
+            self.assertIn("missing published page 'omitted.html'", report)
+            self.assertIn("duplicate published page 'index.html'", report)
+            for url in urls[2:]:
+                self.assertIn(f"unexpected loc {url!r}", report)
+            self.assertIn("8 errors", report)
 
     def test_reports_broken_sitemap_entries(self):
         with tempfile.TemporaryDirectory() as directory:
