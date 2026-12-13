@@ -16,13 +16,14 @@ import posixpath
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from xml.sax.saxutils import escape as xml_escape
 
-from check_site import audit_site
+from check_site import SITEMAP_NS, audit_site
 from check_translations import english_counterpart, russian_counterpart
 from site_output import inspect_output, publish_output, validate_output_path, write_manifest
 
@@ -75,7 +76,7 @@ FAVICON = (
     "</svg>\n"
 )
 BASE_URL = os.environ.get("SITE_BASE_URL", "")
-SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 TABLE_SPLIT = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*]|\d+[.)])\s+(.*)$")
@@ -554,13 +555,55 @@ def robots_txt(base_url: str | None) -> str:
     return text
 
 
-def sitemap_xml(pages: list[dict], base_url: str) -> str:
+def git_lastmods(paths: list[Path]) -> dict[Path, str]:
+    """Map tracked source paths to the commit date of their latest change."""
+    wanted = {path.as_posix() for path in paths}
+    if not wanted:
+        return {}
+    try:
+        completed = subprocess.run(
+            [
+                "git", "-C", str(ROOT), "--literal-pathspecs",
+                "log", "--topo-order", "--format=%x00%cs", "--name-only", "-z",
+                "--", *sorted(wanted),
+            ],
+            capture_output=True,
+            encoding="utf-8",
+            errors="surrogateescape",
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    if completed.returncode != 0:
+        return {}
+    dates: dict[str, str] = {}
+    current = ""
+    for token in completed.stdout.split("\0"):
+        # Git adds one newline between the commit date and the first path.
+        value = token.removeprefix("\n")
+        if not value:
+            continue
+        if ISO_DATE.fullmatch(value):
+            current = value
+        elif value in wanted and value not in dates and current:
+            dates[value] = current
+    return {path: dates[path.as_posix()] for path in paths if path.as_posix() in dates}
+
+
+def sitemap_xml(pages: list[dict], base_url: str, lastmods: dict[Path, str] | None = None) -> str:
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<urlset xmlns="{SITEMAP_NS}">',
     ]
+    dates = lastmods or {}
     for page in pages:
-        lines.append(f"<url><loc>{xml_escape(base_url + page['url'])}</loc></url>")
+        loc = xml_escape(base_url + quote(page["url"]))
+        lastmod = dates.get(page["path"])
+        if lastmod:
+            lines.append(f"<url><loc>{loc}</loc><lastmod>{lastmod}</lastmod></url>")
+        else:
+            lines.append(f"<url><loc>{loc}</loc></url>")
     lines.append("</urlset>")
     return "\n".join(lines) + "\n"
 
@@ -763,7 +806,10 @@ def _render_site(out: Path, corpus: list[Path], base_url: str | None = None) -> 
     (out / "favicon.svg").write_text(FAVICON, encoding="utf-8")
     (out / "favicon.ico").write_bytes(favicon_ico())
     if base_url:
-        (out / "sitemap.xml").write_text(sitemap_xml(pages, base_url), encoding="utf-8")
+        lastmods = git_lastmods([page["path"] for page in pages])
+        (out / "sitemap.xml").write_text(
+            sitemap_xml(pages, base_url, lastmods), encoding="utf-8"
+        )
     audit = audit_site(out)
     if audit.errors:
         raise ValueError(f"site link check failed ({len(audit.errors)} errors):\n" + "\n".join(audit.errors[:20]))

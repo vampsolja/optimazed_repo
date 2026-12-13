@@ -79,6 +79,49 @@ class CheckSiteTests(unittest.TestCase):
             self.assertTrue(any("'home'" in error for error in audit.errors))
             self.assertEqual(audit.anchors, 1)
 
+    def test_accepts_a_well_formed_sitemap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            (root / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                "<url><loc>https://example.test/index.html</loc><lastmod>2024-05-06</lastmod></url>"
+                "<url><loc>https://example.test/guide.html</loc></url>"
+                "</urlset>",
+                encoding="utf-8",
+            )
+            self.assertEqual(check_site.audit_site(root).errors, [])
+
+    def test_reports_broken_sitemap_entries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            (root / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                "<url><loc>index.html</loc></url>"
+                "<url><loc>https://example.test/index.html</loc><lastmod>2024-13-99</lastmod></url>"
+                "<url><loc>https://example.test/index.html</loc></url>"
+                "<url><loc>https://[broken</loc><lastmod>20240506</lastmod></url>"
+                "<url></url>"
+                "</urlset>",
+                encoding="utf-8",
+            )
+            errors = check_site.audit_site(root).errors
+            self.assertEqual(sum("not an absolute http(s) URL" in error for error in errors), 2)
+            self.assertEqual(sum("lastmod is not YYYY-MM-DD" in error for error in errors), 2)
+            self.assertTrue(any("duplicate loc" in error for error in errors))
+            self.assertTrue(any("missing loc" in error for error in errors))
+
+    def test_reports_malformed_sitemap_xml(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "index.html").write_text("<h1>Home</h1>", encoding="utf-8")
+            (root / "sitemap.xml").write_text("<urlset>", encoding="utf-8")
+            errors = check_site.audit_site(root).errors
+            self.assertTrue(any("cannot read or parse XML" in error for error in errors))
+
     def test_main_reports_success_and_empty_site_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

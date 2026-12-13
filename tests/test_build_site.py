@@ -1,6 +1,9 @@
 import json
+import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -524,6 +527,88 @@ class SitemapAndIconTests(unittest.TestCase):
                 (out / "robots.txt").read_text(encoding="utf-8"),
                 "User-agent: *\nAllow: /\nSitemap: https://example.test/docs/sitemap.xml\n",
             )
+
+    def test_sitemap_adds_lastmod_only_for_known_pages(self):
+        pages = [
+            {"path": Path("README.md"), "url": "index.html"},
+            {"path": Path("docs/new & ñ.md"), "url": "docs/new & ñ.html"},
+        ]
+        xml = build_site.sitemap_xml(
+            pages, "https://example.test/", {Path("README.md"): "2024-05-06"}
+        )
+        self.assertIn(
+            "<url><loc>https://example.test/index.html</loc><lastmod>2024-05-06</lastmod></url>",
+            xml,
+        )
+        self.assertIn("<url><loc>https://example.test/docs/new%20%26%20%C3%B1.html</loc></url>", xml)
+        self.assertEqual(xml.count("<lastmod>"), 1)
+
+    def test_build_passes_git_lastmods_to_the_sitemap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch.object(
+                build_site,
+                "git_lastmods",
+                return_value={Path("README.md"): "2024-05-06"},
+            ):
+                out = self.build(Path(directory), "https://example.test/")
+            sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertEqual(sitemap.count("<lastmod>"), 1)
+            self.assertIn("<lastmod>2024-05-06</lastmod>", sitemap)
+
+    @unittest.skipUnless(shutil.which("git"), "git is required")
+    def test_git_lastmods_uses_the_latest_commit_per_path(self):
+        def commit(root: Path, date: str, *paths: str) -> None:
+            env = os.environ | {
+                "GIT_AUTHOR_DATE": date,
+                "GIT_COMMITTER_DATE": date,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.test",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.test",
+            }
+            subprocess.run(
+                ["git", "add", "--", *paths], cwd=root, check=True, capture_output=True
+            )
+            subprocess.run(
+                ["git", "commit", "-m", "change", "--", *paths],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                env=env,
+            )
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / "docs").mkdir()
+            (root / "README.md").write_text("# Home\n", encoding="utf-8")
+            source = Path("docs/é [guide].md")
+            (root / source).write_text("# A\n", encoding="utf-8")
+            commit(root, "2024-01-02T12:00:00+00:00", "README.md", source.as_posix())
+            (root / source).write_text("# A changed\n", encoding="utf-8")
+            commit(root, "2024-02-03T12:00:00+00:00", source.as_posix())
+
+            original_root = build_site.ROOT
+            try:
+                build_site.ROOT = root
+                dates = build_site.git_lastmods(
+                    [Path("README.md"), source, Path("docs/missing.md")]
+                )
+            finally:
+                build_site.ROOT = original_root
+            self.assertEqual(
+                dates,
+                {Path("README.md"): "2024-01-02", source: "2024-02-03"},
+            )
+
+    def test_git_lastmods_returns_empty_outside_a_repository(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original_root = build_site.ROOT
+            try:
+                build_site.ROOT = Path(directory)
+                self.assertEqual(build_site.git_lastmods([Path("README.md")]), {})
+            finally:
+                build_site.ROOT = original_root
 
     def test_without_base_url_no_sitemap_is_claimed(self):
         with tempfile.TemporaryDirectory() as directory:

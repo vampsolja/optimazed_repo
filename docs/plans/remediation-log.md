@@ -1,5 +1,34 @@
 # Remediation log
 
+## 2026-12-13 — T51 — done
+
+**What changed:**
+
+- Sitemap entries now include `<lastmod>` with the committer date of the latest commit that touched the page's Markdown source. One Git history lookup reads NUL-delimited paths, and sitemap locations percent-encode filenames. Pages without history omit the field, including when Git is unavailable.
+- The Docs site checkout now fetches full history (`fetch-depth: 0`), so CI does not collapse every date to the tip commit.
+- `scripts/check_site.py` validates `sitemap.xml` whenever it exists: XML parses, the root is the sitemap namespace, `loc` values are absolute HTTP(S) URLs, locations are unique, the sitemap is non-empty, and `lastmod` is a real ISO date. Builds and standalone audits now fail on a malformed sitemap.
+
+**Checks and evidence:**
+
+- Seven new regressions: lastmod rendering and omission, build-to-sitemap plumbing, newest-commit selection in a temporary repository, non-repository fallback, plus valid, broken, and malformed sitemap audits.
+- Suite: 313 tests passed with no skips.
+- Rebuilt 250 pages into `site/t51-verify`: the audit reports 250 pages, 33,904 references, 8 anchors, 0 errors. All 250 unique sitemap entries matched individual Git date lookups.
+- ruff, pyright, docs, translations, markdownlint, and secret scans pass.
+
+**Residual risk / limitations:**
+
+- `lastmod` follows the Markdown source, not template, CSS, or navigation changes, so a page whose rendering changed without a source edit keeps its old date.
+- Dates come from commit metadata rather than content hashes; rebases or amended commits change them.
+- A shallow checkout may report a boundary commit's date for sources last changed before that boundary. Fetch full history for accurate dates, as the Docs site workflow does.
+
+**Rollback:**
+
+- Revert T51 to drop `lastmod`, the git history lookup, the sitemap audit, and the full-history checkout; sitemap generation from T50 remains.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T50 — done
 
 **What changed:**

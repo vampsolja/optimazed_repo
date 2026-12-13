@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Check rendered local links, assets, anchors, and unique IDs without network access."""
+"""Check rendered local links, assets, anchors, unique IDs, and sitemap structure."""
 
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
+
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 
 class PageLinks(HTMLParser):
@@ -42,6 +46,50 @@ class SiteAudit:
     references: int
     anchors: int
     errors: list[str]
+
+
+def _audit_sitemap(root: Path, errors: list[str]) -> None:
+    path = root / "sitemap.xml"
+    if path.is_symlink():
+        errors.append("sitemap.xml: symlink is not allowed")
+        return
+    if not path.exists():
+        return
+    try:
+        tree = ElementTree.fromstring(path.read_text(encoding="utf-8"))
+    except (ElementTree.ParseError, UnicodeDecodeError, OSError) as error:
+        errors.append(f"sitemap.xml: cannot read or parse XML ({error})")
+        return
+    if tree.tag != f"{{{SITEMAP_NS}}}urlset":
+        errors.append(f"sitemap.xml: unexpected root element {tree.tag!r}")
+        return
+    seen: set[str] = set()
+    entries = tree.findall(f"{{{SITEMAP_NS}}}url")
+    if not entries:
+        errors.append("sitemap.xml: no URL entries")
+    for number, entry in enumerate(entries, 1):
+        loc = entry.findtext(f"{{{SITEMAP_NS}}}loc")
+        label = f"sitemap.xml entry {number}"
+        if not loc:
+            errors.append(f"{label}: missing loc")
+            continue
+        try:
+            url = urlsplit(loc)
+            absolute = url.scheme in {"http", "https"} and bool(url.hostname)
+        except ValueError:
+            absolute = False
+        if not absolute:
+            errors.append(f"{label}: loc is not an absolute http(s) URL")
+        if loc in seen:
+            errors.append(f"{label}: duplicate loc {loc!r}")
+        seen.add(loc)
+        lastmod = entry.findtext(f"{{{SITEMAP_NS}}}lastmod")
+        if lastmod is not None:
+            try:
+                if date.fromisoformat(lastmod).isoformat() != lastmod:
+                    raise ValueError
+            except ValueError:
+                errors.append(f"{label}: lastmod is not YYYY-MM-DD")
 
 
 def audit_site(directory: Path) -> SiteAudit:
@@ -92,6 +140,7 @@ def audit_site(directory: Path) -> SiteAudit:
                 anchors += 1
                 if unquote(url.fragment) not in pages[target].ids:
                     errors.append(f"{label}: missing anchor")
+    _audit_sitemap(root, errors)
     return SiteAudit(len(pages), references, anchors, errors)
 
 
