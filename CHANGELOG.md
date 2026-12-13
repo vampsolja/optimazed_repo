@@ -20,6 +20,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Fixed
 
+- The docs site now fits narrow screens: compact page padding, a stacked pager, and wrappable inline code prevent horizontal scrolling at phone and tablet widths, including the 1024px sidebar layout that previously overflowed on the Russian SDLC page.
 - Repeated page headings now receive unique in-page IDs (`-2`, `-3`, …), and the site audit fails on duplicate IDs; the changelog pages previously repeated `added` and `changed` IDs.
 
 ### Changed

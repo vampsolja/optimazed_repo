@@ -439,6 +439,19 @@ class HelperTests(unittest.TestCase):
             page = (root / "site" / "index.html").read_text(encoding="utf-8")
             self.assertIn('var SITE_ROOT = ""', page)
             self.assertNotIn('<div class="lang-switch">', page)
+            self.assertIn('<div class="next">', page)
+            self.assertNotIn('style="text-align:right"', page)
+
+    def test_responsive_layout_rules(self):
+        style = build_site.STYLE
+        self.assertIn("max-width: 980px; min-width: 0;", style)
+        self.assertIn("overflow-wrap: anywhere;", style)
+        media = style.split("@media (max-width: 640px)", 1)
+        self.assertEqual(len(media), 2)
+        rules = media[1]
+        self.assertIn("main { padding: 20px 16px; }", rules)
+        self.assertIn(".pager { flex-direction: column; gap: 12px; }", rules)
+        self.assertIn(".pager .next { text-align: left; }", rules)
 
 class RendererTests(unittest.TestCase):
     def test_blockquote_frontmatter_and_unclosed_fence(self):

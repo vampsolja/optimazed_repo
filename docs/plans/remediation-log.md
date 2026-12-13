@@ -1,5 +1,35 @@
 # Remediation log
 
+## 2026-12-13 — T46 — done
+
+**What changed:**
+
+- Added a compact layout at widths up to 640px: `main` padding drops from `28px 40px` to `20px 16px`, the pager stacks with a 12px gap, and its next link aligns left.
+- `main` is now an allowed-to-shrink flex item (`min-width: 0`), and inline code may wrap, removing horizontal scrolling caused by long tokens.
+- Replaced the pager's inline right alignment with a `.next` class so the compact media rule can override it.
+- Added CSS regression assertions for the shrinkable main, wrappable code, and compact media block.
+
+**Checks and evidence:**
+
+- Before: at a 1024px viewport the Russian SDLC page needed 1168px of scroll width against 1009px available; `main` held an 889px min-content width inside 729px of space.
+- After: no page or body horizontal overflow on `index`, Russian SDLC, quality-gates, and changelog pages at 320, 375, 900, 1024, and 1280px. Compact widths report `padding: 20px 16px`, `pager: column`, `gap: 12px`, and no unclipped overflow; 1024px keeps the row pager and a 729px main.
+- Site build and audit: 250 pages, 33,404 local references, 8 anchors, 0 errors.
+- Full suite: 273 tests passed with no skips; coverage remains above the 85% gate; ruff, pyright, docs, translation, and secret checks pass.
+
+**Residual risk / limitations:**
+
+- Widths were verified by rendering same-origin iframes at fixed sizes, not physical phones; browser chrome and zoom are not represented.
+- Scrollable code blocks and tables still scroll inside their own containers by design.
+- The CSS assertions check rule presence, not computed layout; the computed checks were separate and manual.
+
+**Rollback:**
+
+- Revert T46 to restore the previous fixed padding and inline pager alignment; page content and audits are unaffected.
+
+**Next task:**
+
+- Select another bounded improvement in a separate run.
+
 ## 2026-12-13 — T45 — done
 
 **What changed:**

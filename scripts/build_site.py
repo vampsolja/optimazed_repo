@@ -322,7 +322,7 @@ nav.sidebar li { margin: 2px 0; }
 nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
 nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
 nav.sidebar li a.active { background: var(--border); color: var(--accent); }
-main { padding: 28px 40px; max-width: 980px; }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
 #search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
 #search-results { margin-top: 8px; }
 #search-results .hit { padding: 6px 8px; border-radius: 6px; }
@@ -334,17 +334,23 @@ main { padding: 28px 40px; max-width: 980px; }
 .content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
 .content h3 { font-size: 17px; margin: 20px 0 8px; }
 .content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
-.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
 .content pre code { padding: 0; background: none; }
 .content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
 .content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
 .content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
 .content ul, .content ol { padding-left: 24px; }
 .pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
 .pager span { color: var(--muted); font-size: 13px; display: block; }
 .lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
 footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
 @media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
 """
 
 SEARCH_JS = """(function () {
@@ -633,7 +639,7 @@ TEMPLATE = """<!DOCTYPE html>
 </article>
 <div class="pager">
 <div><span>{prev_label}</span><a href="{prev_url}">{prev_title}</a></div>
-<div style="text-align:right"><span>{next_label}</span><a href="{next_url}">{next_title}</a></div>
+<div class="next"><span>{next_label}</span><a href="{next_url}">{next_title}</a></div>
 </div>
 <footer class="site">{footer}</footer>
 </main>
