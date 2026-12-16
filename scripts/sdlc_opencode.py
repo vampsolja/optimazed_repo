@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -204,6 +205,10 @@ def run(
 
     with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
         root = Path(directory).resolve()
+        cli_launcher = root / "sdlc"
+        cli_command = shlex.join([sys.executable, str(cli)])
+        cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
+        cli_launcher.chmod(0o700)
         access_token = secrets.token_urlsafe(32)
         workspace = Workspace(root, project, task.resolve(), plugin, scopes, deadline) if enable_workspace else None
         gateway = start_gateway(target, args.model, policy["max_retries"], deadline, access_token, workspace)
@@ -217,7 +222,7 @@ def run(
                                        for action in ("read", "glob", "grep", "external_directory")
                                        for path in (str(scope), f"{scope}/**"))
             tools = ["sdlc_status", "sdlc_check"]
-            options = {"project": str(project), "executable": str(cli), "task": task.name}
+            options = {"project": str(project), "executable": str(cli_launcher), "task": task.name}
             if workspace is not None:
                 tools.extend(("sdlc_edit", "sdlc_shell"))
                 options.update(workspace_url=f"http://127.0.0.1:{port}/workspace", workspace_token=access_token)
@@ -262,7 +267,12 @@ def run(
                                 break
                         except OSError:
                             time.sleep(0.05)
-                    prompt = f"Project: {project}\nTask ID: {task.name}\n\n{args.prompt}"
+                    prompt = (
+                        f"Project root: {project}\nTask directory: {task.resolve()}\nTask ID: {task.name}\n"
+                        "Assignment artifact paths are relative to the task directory. "
+                        "Use absolute paths for file reads.\n\n"
+                        f"{args.prompt}"
+                    )
                     with subprocess.Popen(
                         [*launch, "run", "--server", f"http://127.0.0.1:{server_port}", "--archived",
                          "--format", "json", "--agent", "build", "-m", "sdlc/managed", "--", prompt],
