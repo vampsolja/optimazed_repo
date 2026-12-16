@@ -275,6 +275,17 @@ def _arm_summary(records: list[RunRecord]) -> dict[str, typing.Any]:
     return summary
 
 
+def _gate_benefit(
+    baseline: dict[str, typing.Any], gated: dict[str, typing.Any]
+) -> bool:
+    no_lower_rate = (
+        gated["defect_free"] * baseline["n"]
+        >= baseline["defect_free"] * gated["n"]
+    )
+    improved = any(gated[field] < baseline[field] for field in DEFECT_FIELDS)
+    return no_lower_rate and improved
+
+
 def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
     if not records:
         raise ValueError("no records to summarize")
@@ -295,16 +306,19 @@ def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
         "comparison": {
             "defect_free_rate_delta": rate_delta,
             "defect_measures_improved": improved,
-            "gate_benefit": gated["defect_free_rate"] >= baseline["defect_free_rate"]
-            and bool(improved),
+            "gate_benefit": _gate_benefit(baseline, gated),
         },
     }
+
+
+def _stats_text(stats: dict[str, int | float]) -> str:
+    return f"median={stats['median']} total={stats['total']} range={stats['min']}..{stats['max']}"
 
 
 def _optional_text(stats: dict[str, int | float] | None) -> str:
     if stats is None:
         return "n/a"
-    return f"median={stats['median']} total={stats['total']} range={stats['min']}..{stats['max']}"
+    return _stats_text(stats)
 
 
 def render(summary: dict[str, typing.Any]) -> str:
@@ -324,16 +338,16 @@ def render(summary: dict[str, typing.Any]) -> str:
                     f"review_defects={data['review_defects']} rework_cycles={data['rework_cycles']}"
                 ),
                 (
-                    f"  time_ms median: agent={time['agent']['median']} "
-                    f"review={time['review']['median']} fix={time['fix']['median']} "
-                    f"total={time['total']['median']} range={time['total']['min']}..{time['total']['max']}"
+                    f"  time_ms: agent={_stats_text(time['agent'])} "
+                    f"review={_stats_text(time['review'])} fix={_stats_text(time['fix'])} "
+                    f"total={_stats_text(time['total'])}"
                 ),
                 (
-                    f"  resources: tokens={resources['total_tokens']['median']} "
-                    f"(total {resources['total_tokens']['total']}, range "
-                    f"{resources['total_tokens']['min']}..{resources['total_tokens']['max']}) "
-                    f"tool_calls={resources['tool_calls']['median']} "
-                    f"retries={resources['retries']['median']}"
+                    f"  resources: prompt_tokens={_stats_text(resources['prompt_tokens'])} "
+                    f"completion_tokens={_stats_text(resources['completion_tokens'])} "
+                    f"total_tokens={_stats_text(resources['total_tokens'])} "
+                    f"tool_calls={_stats_text(resources['tool_calls'])} "
+                    f"retries={_stats_text(resources['retries'])}"
                 ),
                 (
                     f"  optional: reasoning={_optional_text(resources['reasoning_tokens'])} "

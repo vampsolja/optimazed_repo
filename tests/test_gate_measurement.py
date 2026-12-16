@@ -170,6 +170,26 @@ class SummaryTests(unittest.TestCase):
         )
         self.assertTrue(comparison["gate_benefit"])
 
+    def test_gate_benefit_compares_unrounded_defect_free_rates(self) -> None:
+        baseline = {
+            "n": 100000,
+            "defect_free": 99990,
+            "acceptance_failures": 1,
+            "suite_regressions": 0,
+            "review_defects": 0,
+            "rework_cycles": 0,
+        }
+        gated = {
+            "n": 100000,
+            "defect_free": 99989,
+            "acceptance_failures": 0,
+            "suite_regressions": 0,
+            "review_defects": 0,
+            "rework_cycles": 0,
+        }
+        self.assertEqual(round(99989 / 100000, 4), round(99990 / 100000, 4))
+        self.assertFalse(gate_measurement._gate_benefit(baseline, gated))
+
     def test_no_gate_benefit_when_defect_free_rate_drops(self) -> None:
         records = [
             record(run_id="a", pair_id="a", arm="baseline"),
@@ -312,6 +332,16 @@ class CliTests(unittest.TestCase):
             summary = json.loads(payload.getvalue())
             self.assertEqual(summary["pairs"], 2)
             self.assertTrue(summary["comparison"]["gate_benefit"])
+
+    def test_render_includes_totals_and_ranges_for_all_metrics(self) -> None:
+        summary = gate_measurement.summarize(gate_measurement.parse_records(paired_records()))
+        text = gate_measurement.render(summary)
+        self.assertIn("agent=median=2000.0 total=4000.0 range=1000.0..3000.0", text)
+        self.assertIn("review=median=300.0 total=600.0 range=200.0..400.0", text)
+        self.assertIn("fix=median=200.0 total=400.0 range=100.0..300.0", text)
+        self.assertIn("tool_calls=median=6.0 total=12 range=5..7", text)
+        self.assertIn("retries=median=0.5 total=1 range=0..1", text)
+        self.assertIn("prompt_tokens=median=600.0 total=1200 range=500..700", text)
 
     def test_render_has_no_price_or_currency_markers(self) -> None:
         summary = gate_measurement.summarize(gate_measurement.parse_records(paired_records()))
