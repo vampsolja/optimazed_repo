@@ -109,6 +109,17 @@ Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.j
 the records from `eval-plan.md` or `risk-register.md`. The task owner evaluates the evidence and updates gate decisions in
 `task.json`. Recording evidence neither authenticates the reviewer nor changes gate status.
 
+### OpenCode tool-call limit
+
+The OpenCode plugin reads `autonomy.max_tool_calls` before invoking `sdlc_status` or `sdlc_check`. Both tools share the
+limit for the same task and OpenCode session in a running plugin instance. Authorization is checked first. Calls reserve
+a slot before starting the CLI, including calls whose CLI command later fails. Schema v1 tasks without an autonomy
+section use the compatibility default of 40 calls.
+
+The counter is in memory and starts fresh in a new session or after the plugin reloads. New task creation, direct CLI use,
+and other OpenCode tools are outside this counter. The limit does not replace OpenCode filesystem permissions or enforce
+the other autonomy settings.
+
 ## Self-learning
 
 If a trigger from [agent self-learning](../agent-engineering/self-learning.md) fires, create a learning record:
