@@ -2,7 +2,7 @@
 
 `sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
-**Status: release `1.0.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
+**Status: release `1.1.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
 ## What this is
 
@@ -86,6 +86,9 @@ If you installed from source, point `package` to the checkout's `plugins/opencod
 relative to the consuming project; omit `options` to use `sdlc` from OpenCode's `PATH`. Ask the agent to create a task
 and show its status. Tasks live under `work/` in that project. The plugin delegates gate decisions to the CLI.
 
+Use [`sdlc run-opencode`](docs/sdlc/README.md#managed-opencode-launch) on macOS to launch OpenCode with the task's
+step, retry, time and network policy.
+
 ## What is inside
 
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
@@ -95,7 +98,7 @@ and show its status. Tasks live under `work/` in that project. The plugin delega
 
 ## Status and guarantees
 
-Release `1.0.0`:
+Release `1.1.0`:
 
 - **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.

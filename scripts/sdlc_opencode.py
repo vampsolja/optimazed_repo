@@ -1,0 +1,281 @@
+"""Managed OpenCode launch and provider egress control."""
+
+import argparse
+import hashlib
+import http.client
+import json
+import os
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import SplitResult, urlsplit
+
+from sdlc_workspace import Workspace, workspace_paths
+
+
+def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
+    target = urlsplit(endpoint)
+    if (
+        target.scheme not in {"http", "https"} or not target.hostname or target.username is not None
+        or target.query or target.fragment or any(char.isspace() for char in endpoint)
+    ):
+        raise ValueError("provider must be an HTTP(S) base URL without credentials, query, or fragment")
+    local = target.hostname == "127.0.0.1"
+    if not local and target.scheme != "https":
+        raise ValueError("remote providers require HTTPS")
+    if policy["network_access"] == "disabled" and not local:
+        raise ValueError("network is disabled; use a provider on 127.0.0.1")
+    origin = f"{target.scheme}://{target.netloc}"
+    if policy["network_access"] == "allowlisted" and origin not in policy["network_allowlist"]:
+        raise ValueError("the provider origin is absent from network_allowlist")
+    return target
+
+
+def start_gateway(
+    target: SplitResult, model: str, retries: int, deadline: float, access_token: str,
+    workspace: Workspace | None = None,
+) -> ThreadingHTTPServer:
+    lock = threading.Lock()
+    failures = 0
+    attempts: dict[bytes, int] = {}
+    hostname = target.hostname
+    if hostname is None:
+        raise ValueError("provider host is required")
+    token = os.environ.get("SDLC_PROVIDER_API_KEY", "")
+    route = target.path.rstrip("/") + "/chat/completions"
+
+    class Gateway(BaseHTTPRequestHandler):
+        def log_message(self, _format, *_args):
+            pass
+
+        def respond(self, code, payload):
+            body = json.dumps(payload).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def reject(self, code, message):
+            self.respond(code, {"error": {"message": message}})
+
+        def do_POST(self):
+            nonlocal failures
+            if self.path not in {"/v1/chat/completions", "/workspace"}:
+                self.reject(404, "Unsupported managed provider route")
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 16 * 1024 * 1024:
+                    raise ValueError
+                self.connection.settimeout(max(0.1, deadline - time.monotonic()))
+                payload = self.rfile.read(size)
+                authorization = self.headers.get("Authorization", "").encode()
+                if not secrets.compare_digest(authorization, f"Bearer {access_token}".encode()):
+                    self.reject(401, "Managed gateway authentication required")
+                    return
+                request = json.loads(payload)
+                if not isinstance(request, dict):
+                    raise TypeError
+            except (OSError, TypeError, ValueError):
+                self.reject(400, "Invalid managed provider request")
+                return
+            if self.path == "/workspace":
+                if workspace is None:
+                    self.reject(403, "Managed writes require an approved task policy")
+                    return
+                try:
+                    result = workspace.execute(request)
+                except (OSError, ValueError) as error:
+                    self.reject(400, str(error))
+                else:
+                    self.respond(200, result)
+                return
+            if request.get("model") != "managed":
+                self.reject(400, "Invalid managed model")
+                return
+            request["model"] = model
+            body = json.dumps(request, sort_keys=True).encode()
+            fingerprint = hashlib.sha256(body).digest()
+            with lock:
+                remaining = deadline - time.monotonic()
+                used = attempts.get(fingerprint, 0)
+                if failures > retries or used > retries or remaining <= 0:
+                    self.reject(400, "SDLC provider retry budget or session deadline exhausted")
+                    return
+                attempts[fingerprint] = used + 1
+                kind = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
+                connection = kind(hostname, target.port, timeout=remaining)
+                headers = {"Content-Type": "application/json"}
+                if token:
+                    headers["Authorization"] = f"Bearer {token}"
+                started_response = False
+                try:
+                    connection.request("POST", route, body, headers)
+                    response = connection.getresponse()
+                    if not 200 <= response.status < 300:
+                        failures += 1
+                        status = response.status if response.status >= 400 and failures <= retries else 400
+                        self.reject(status, "Managed provider request failed or SDLC retry budget exhausted")
+                        return
+                    content_type = response.getheader("Content-Type", "application/json")
+                    self.send_response(200)
+                    self.send_header("Content-Type", content_type)
+                    self.end_headers()
+                    started_response = True
+                    tail = b""
+                    done = False
+                    while time.monotonic() < deadline:
+                        chunk = response.read1(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        done |= b"data: [DONE]" in tail + chunk
+                        tail = chunk[-32:]
+                    if "text/event-stream" in content_type and not done:
+                        failures += 1
+                except (OSError, http.client.HTTPException):
+                    failures += 1
+                    if not started_response:
+                        self.reject(502 if failures <= retries else 400, "Managed provider connection failed")
+                finally:
+                    connection.close()
+
+    gateway = ThreadingHTTPServer(("127.0.0.1", 0), Gateway)
+    threading.Thread(target=gateway.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    return gateway
+
+
+def localhost_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def stop_process(process: subprocess.Popen, *, force: bool = False) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL if force else signal.SIGINT)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
+
+
+def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
+    if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").is_file():
+        raise ValueError("a managed sandbox is currently available only on macOS")
+    policy = manifest.get("autonomy")
+    if (
+        not isinstance(policy, dict) or task.parent.name != "work" or task.name != manifest["id"]
+        or task.parent.is_symlink()
+    ):
+        raise ValueError("use a schema v2 task in its project's work/<task-id> directory")
+    project = task.parent.parent.resolve()
+    target = provider_endpoint(args.endpoint, policy)
+    executable = shutil.which("opencode")
+    plugin = Path(args.plugin).expanduser().resolve()
+    cli = Path(sys.argv[0]).resolve()
+    if not executable or not (plugin / "package.json").is_file() or not (plugin / "index.js").is_file():
+        raise ValueError("install OpenCode and provide the bundled plugin directory")
+    scopes = workspace_paths(project, task.resolve(), policy)
+    if args.approve_tools and policy["level"] == "suggest":
+        raise ValueError("the task's suggest policy does not permit edits or shell")
+    enable_workspace = args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
+    deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
+
+    with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
+        root = Path(directory).resolve()
+        access_token = secrets.token_urlsafe(32)
+        workspace = Workspace(root, project, task.resolve(), plugin, scopes, deadline) if enable_workspace else None
+        gateway = start_gateway(target, args.model, policy["max_retries"], deadline, access_token, workspace)
+        try:
+            server_port = localhost_port()
+            port = gateway.server_port
+            permissions = [{"action": "*", "resource": "*", "effect": "deny"}]
+            if workspace is None:
+                for scope in {*scopes, task.resolve()}:
+                    permissions.extend({"action": action, "resource": path, "effect": "allow"}
+                                       for action in ("read", "glob", "grep", "external_directory")
+                                       for path in (str(scope), f"{scope}/**"))
+            tools = ["sdlc_status", "sdlc_check"]
+            options = {"project": str(project), "executable": str(cli), "task": task.name}
+            if workspace is not None:
+                tools.extend(("sdlc_edit", "sdlc_shell"))
+                options.update(workspace_url=f"http://127.0.0.1:{port}/workspace", workspace_token=access_token)
+            permissions.extend({"action": tool, "resource": "*", "effect": "allow"}
+                               for tool in tools)
+            config = {
+                "plugins": [{"package": str(plugin), "options": options}],
+                "permissions": permissions,
+                "agents": {"build": {"steps": policy["max_steps"]}},
+                "providers": {"sdlc": {
+                    "name": "SDLC managed provider",
+                    "package": "@opencode/ai/providers/openai-compatible",
+                    "settings": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": access_token},
+                    "models": {"managed": {"name": "Managed", "capabilities": {"tools": True}}},
+                }},
+            }
+            (root / "opencode.json").write_text(json.dumps(config), encoding="utf-8")
+            profile = root / "network.sb"
+            profile.write_text(
+                '(version 1)\n(allow default)\n(deny network-outbound)\n'
+                f'(allow network-outbound (remote tcp "localhost:{port}") (remote tcp "localhost:{server_port}"))\n',
+                encoding="utf-8",
+            )
+            env = {"HOME": str(root), "PATH": os.environ.get("PATH", os.defpath),
+                   "OPENCODE_PASSWORD": secrets.token_urlsafe(32)}
+            for key in ("CONFIG", "DATA", "CACHE", "STATE"):
+                env[f"XDG_{key}_HOME"] = str(root / key.lower())
+            env["TMPDIR"] = str(root)
+            launch = ["/usr/bin/sandbox-exec", "-f", str(profile), executable]
+            with subprocess.Popen(
+                [*launch, "serve", "--hostname", "127.0.0.1", "--port", str(server_port)],
+                cwd=root, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            ) as server:
+                try:
+                    while True:
+                        if server.poll() is not None:
+                            raise ValueError("OpenCode service exited during startup")
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError("session deadline expired")
+                        try:
+                            with socket.create_connection(("127.0.0.1", server_port), timeout=0.1):
+                                break
+                        except OSError:
+                            time.sleep(0.05)
+                    prompt = f"Project: {project}\nTask ID: {task.name}\n\n{args.prompt}"
+                    with subprocess.Popen(
+                        [*launch, "run", "--server", f"http://127.0.0.1:{server_port}", "--archived",
+                         "--format", "json", "--agent", "build", "-m", "sdlc/managed", "--", prompt],
+                        cwd=root, env=env, start_new_session=True,
+                    ) as client:
+                        try:
+                            return client.wait(timeout=max(0, deadline - time.monotonic()))
+                        except subprocess.TimeoutExpired as error:
+                            raise TimeoutError("session deadline expired") from error
+                        finally:
+                            if client.poll() is None:
+                                stop_process(client, force=time.monotonic() >= deadline)
+                except KeyboardInterrupt:
+                    return 130
+                finally:
+                    stop_process(server, force=time.monotonic() >= deadline)
+        finally:
+            if workspace is not None:
+                workspace.close()
+            gateway.shutdown()
+            gateway.server_close()

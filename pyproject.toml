@@ -28,7 +28,7 @@ dev = [
 sdlc = "sdlc:main"
 
 [tool.setuptools]
-py-modules = ["sdlc"]
+py-modules = ["sdlc", "sdlc_opencode", "sdlc_workspace"]
 packages = ["optimazed_sdlc_resources"]
 package-dir = { "" = "scripts", optimazed_sdlc_resources = "docs/sdlc" }
 include-package-data = false

@@ -137,6 +137,22 @@ The goal is to create a practical, verifiable reference on the full ML lifecycle
 - [x] Spec-driven development: specification, acceptance criteria and traceability.
 - [x] AI product UX: trust, control, refusals and interaction metrics.
 
+## Product acceptance
+
+The initial product targets a maintainer using an AI coding harness in an existing Git repository. The CLI owns
+task state and evidence. The harness executes bounded coding work. The maintainer owns release decisions.
+
+| Workflow | Acceptance evidence |
+|---|---|
+| Start from a clean project | Install the wheel, initialize a task, and find the next gate from the CLI and OpenCode. |
+| Implement and verify | Run project checks, record passing and failing outcomes against an exact snapshot, and reproduce the result. |
+| Hand off and review | Export the snapshot's test records, provide an approved code selection to an independent reviewer, and import the findings. |
+| Decide and release | Record the maintainer's decision, block an open gate in CI, and verify rollback on a real pilot. |
+| Operate within limits | Demonstrate runtime enforcement of configured actions and stop conditions, and measure completed-task effort against a manual baseline. |
+
+Use the [lifecycle pilot](sdlc/lifecycle-pilot.md) as the prior end-to-end baseline. The next acceptance run should use
+a real change in a consuming project and record its review, release decision, and rollback evidence.
+
 ## Priority rule
 
 Reproducibility and security first, then result quality, then cost and speed. Reducing tokens that leads to errors or rework is not considered optimization.

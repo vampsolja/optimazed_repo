@@ -49,6 +49,7 @@ python3 scripts/sdlc.py check work/demo-task
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
 | `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
 | `gate <path> <gate>` | Record an explicit owner decision for one gate | `--json`: `path`, `gate`, `status`, `updated_at` |
+| `review-packet` | Collect recorded test outcomes for an exact revision | Versioned JSON on stdout |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
@@ -101,6 +102,7 @@ Run the test command from the project directory, then send the independent revie
 ```bash
 revision=$(git rev-parse HEAD)
 sdlc evidence test --label unit --revision "$revision" work/demo-task -- python3 -m unittest discover -s tests
+sdlc review-packet work/demo-task --revision "$revision" > review-packet.json
 sdlc evidence review work/demo-task --reviewer independent-reviewer --revision "$revision" < review.md
 ```
 
@@ -111,6 +113,12 @@ comes from standard input (up to 65,536 characters); its reviewer and revision a
 Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.json` file in the task directory. Reference
 the records from `eval-plan.md` or `risk-register.md`. The task owner evaluates the evidence and updates gate decisions in
 `task.json`. Recording evidence neither authenticates the reviewer nor changes gate status.
+
+The review packet contains the task ID, revision label, current gate states and matching test labels, timestamps and exit
+codes. Both successful and failed runs are included. An empty test list means there are no records with that exact
+label. The caller is responsible for matching the revision label to the code under review. Gate states reflect the
+current manifest and are independent of the selected revision. Provide the code changes and review criteria separately.
+Inspect the packet before sharing it because task IDs and test labels can disclose project details.
 
 ### Record a gate decision
 
@@ -132,14 +140,53 @@ and, for high risk, recorded human approval evidence.
 
 ### OpenCode tool-call limit
 
-The OpenCode plugin reads `autonomy.max_tool_calls` before invoking `sdlc_status` or `sdlc_check`. Both tools share the
-limit for the same task and OpenCode session in a running plugin instance. Authorization is checked first. Calls reserve
-a slot before starting the CLI, including calls whose CLI command later fails. Schema v1 tasks without an autonomy
-section use the compatibility default of 40 calls.
+The OpenCode plugin reads `autonomy.max_tool_calls` before invoking `sdlc_status`, `sdlc_check`, or a managed workspace
+tool. They share the limit for the same project, task ID, and OpenCode session. Authorization is checked first. Calls reserve a slot before
+starting the CLI, including calls whose CLI command later fails. Schema v1 tasks without an autonomy section use the
+compatibility default of 40 calls.
 
-The counter is in memory and starts fresh in a new session or after the plugin reloads. New task creation, direct CLI use,
-and other OpenCode tools are outside this counter. Gate decisions from `sdlc gate` are CLI-only and are not exposed by the
-plugin. The limit does not replace OpenCode filesystem permissions or enforce the other autonomy settings.
+The project-local `.sdlc-runtime/` directory stores reservations. The same session keeps its spent slots and lowest
+recorded limit across plugin restarts. Parallel workers on the same checkout reserve distinct slots. Keep this directory
+out of version control and restrict agent writes and shell access that could change it. A new task or session has its own
+budget. Task creation, direct CLI use and other OpenCode tools are outside this counter.
+
+The plugin limits a CLI subprocess to 15 seconds and forwards cancellation from the host.
+
+### Managed OpenCode launch
+
+Use the installed CLI, bundled plugin directory and an OpenAI-compatible provider on macOS with OpenCode V2.
+Set the provider base URL in `SDLC_MODEL_ENDPOINT` and its model ID in `SDLC_MODEL_ID`. If the upstream requires a
+bearer token, supply it as `SDLC_PROVIDER_API_KEY`. The launcher keeps this credential out of the OpenCode environment.
+
+```bash
+sdlc run-opencode work/demo-task --plugin ai-sdlc-install/plugins/opencode \
+  --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID" \
+  --prompt "Inspect the task and identify the next gate."
+```
+
+The launcher creates a private OpenCode configuration and applies the task policy before starting a session.
+Use this entry point for managed runs. It limits SDLC tools to the assigned task.
+
+For an `approve` task, add `--approve-tools` to approve scoped writes and shell for that launch. The
+`act-with-audit` and `autonomous` policies enable these tools by default. A `suggest` task stays read-only.
+Set `filesystem_scope` to existing project-relative directories or the special value `task workspace`.
+
+- `sdlc_edit` writes UTF-8 text to a project-relative path in scope and preserves the mode of an existing file.
+- `sdlc_shell` runs Bash with a restricted set of system utilities such as `grep`, `sed`, and `diff`. Its working
+  directory defaults to the first approved scope and can be set with a project-relative path.
+- Workspace tools run in a separate OS sandbox. Their shared call budget includes denied attempts after tool
+  authorization. The sandbox blocks direct network access, other tasks' files, writes to the policy manifest,
+  Git metadata, and the budget directory. OpenCode invokes the tools through the gateway.
+
+- `max_steps` sets the OpenCode build agent's step limit. `max_runtime_minutes` covers startup and the whole run.
+  At the deadline the launcher terminates both OpenCode processes and returns 124. Interrupting returns 130.
+- An authenticated local gateway forwards chat completions to one configured endpoint. It applies `max_retries`
+  across failed upstream calls, also caps repeated identical requests, and returns a terminal error when the limit is
+  exhausted. It neither follows redirects nor forwards provider error bodies.
+- The OS sandbox limits OpenCode to two local TCP ports for its private service and gateway. With `disabled`, the
+  gateway accepts only a provider on `127.0.0.1`. With `allowlisted`, the provider origin must appear exactly in
+  `network_allowlist`. With `required`, the operator selects the single endpoint. Remote endpoints require HTTPS.
+  Unsupported hosts fail before launching OpenCode.
 
 ## Self-learning
 

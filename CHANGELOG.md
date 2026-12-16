@@ -4,7 +4,13 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
+
+- Managed OpenCode on macOS applies task budgets, network policy and scoped edit and shell tools.
+- Revision-scoped test and review evidence, review packet export, and explicit gate decisions.
+- OpenCode tool-call reservations persist across plugin restarts.
 
 - `scripts/gate_measurement.py` validates paired baseline/gated JSONL runs and aggregates time, defect and resource metrics offline, alongside the reproducible [gate-measurement protocol](docs/sdlc/gate-measurement.md); it reports no prices or currency.
 - `sdlc gate <path> <gate>` records an explicit owner decision for one gate, validates the resulting manifest, supports `--json`, serializes concurrent updates, and atomically updates `task.json` without authenticating the owner or editing artifacts.

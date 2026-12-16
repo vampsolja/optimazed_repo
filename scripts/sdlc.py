@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import TypeGuard
 from uuid import uuid4
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 MODULE_DIR = Path(__file__).resolve().parent
 ROOT = MODULE_DIR.parent
@@ -909,8 +910,6 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         if kind == "test":
             label = args.label.strip()
             command = args.test_command
-            if command[:1] == ["--"]:
-                command = command[1:]
             if not label or not command:
                 raise ValueError("provide a test label and a command after --")
             return_code = subprocess.run(command, check=False).returncode
@@ -1050,6 +1049,52 @@ def record_gate_decision(task_dir: Path, args: argparse.Namespace) -> int:
         )
     else:
         print(f"Updated {display(task_dir)}: {args.gate}={args.status}")
+    return 0
+
+
+def cmd_review_packet(args: argparse.Namespace) -> int:
+    task_dir = Path(args.path).expanduser()
+    result, manifest = task_result(task_dir)
+    if result["errors"] or manifest is None:
+        for error in result["errors"]:
+            print(f"Cannot prepare review packet: {error}", file=sys.stderr)
+        return 1
+
+    revision = args.revision.strip()
+    if not revision:
+        print("Cannot prepare review packet: revision must not be empty.", file=sys.stderr)
+        return 1
+
+    tests = []
+    for path in sorted(task_dir.glob("test-evidence-*.json")):
+        try:
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("expected a regular evidence file")
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(record, dict) or not is_nonempty_str(record.get("revision")):
+                raise ValueError("missing test evidence revision")
+            if record["revision"] != revision:
+                continue
+            if (
+                record.get("kind") != "test"
+                or not is_nonempty_str(record.get("label"))
+                or not is_nonempty_str(record.get("recorded_at"))
+                or type(record.get("exit_code")) is not int
+                or record["exit_code"] < 0
+            ):
+                raise ValueError("invalid test evidence fields")
+        except (OSError, ValueError):
+            print(f"Cannot prepare review packet: invalid test evidence in {path.name}.", file=sys.stderr)
+            return 1
+        tests.append({key: record[key] for key in ("label", "exit_code", "recorded_at")})
+
+    print(json.dumps({
+        "packet_version": 1,
+        "task_id": manifest["id"],
+        "revision": revision,
+        "current_gates": result["gates"],
+        "tests": tests,
+    }, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -1226,6 +1271,30 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run_opencode(args: argparse.Namespace) -> int:
+    from sdlc_opencode import run
+
+    path = Path(args.path).expanduser().absolute()
+    errors, _, manifest = validate_task(path)
+    if errors or manifest is None:
+        for error in errors:
+            print(error, file=sys.stderr)
+        return 1
+    def interrupt(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, interrupt)
+    try:
+        return run(path, manifest, args)
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, ValueError, TimeoutError) as error:
+        print(f"Managed OpenCode: {error}", file=sys.stderr)
+        return 124 if isinstance(error, TimeoutError) else 1
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -1279,6 +1348,15 @@ def build_parser() -> argparse.ArgumentParser:
     gate_parser.add_argument("--json", action="store_true", help="print machine-readable result")
     gate_parser.set_defaults(func=cmd_gate)
 
+    managed = subparsers.add_parser("run-opencode", help="run OpenCode with the task's runtime policy")
+    managed.add_argument("path", help="task directory under the project's work directory")
+    managed.add_argument("--plugin", required=True, help="directory of the trusted SDLC OpenCode plugin")
+    managed.add_argument("--endpoint", required=True, help="OpenAI-compatible provider base URL")
+    managed.add_argument("--model", required=True, help="upstream model ID")
+    managed.add_argument("--prompt", required=True)
+    managed.add_argument("--approve-tools", action="store_true", help="approve scoped shell and edits for this run")
+    managed.set_defaults(func=cmd_run_opencode)
+
     evidence_parser = subparsers.add_parser("evidence", help="record test or review evidence without changing gates")
     evidence_types = evidence_parser.add_subparsers(dest="kind", required=True)
     test_evidence = evidence_types.add_parser("test", help="run a test command and record its exit status")
@@ -1292,6 +1370,11 @@ def build_parser() -> argparse.ArgumentParser:
     review_evidence.add_argument("--reviewer", required=True)
     review_evidence.add_argument("--revision", required=True, help="identifier of the reviewed code")
     review_evidence.set_defaults(func=cmd_evidence)
+
+    review_packet = subparsers.add_parser("review-packet", help="print revision-scoped test metadata as JSON")
+    review_packet.add_argument("path")
+    review_packet.add_argument("--revision", required=True, help="exact identifier used when recording the tests")
+    review_packet.set_defaults(func=cmd_review_packet)
 
     learn_parser = subparsers.add_parser("learn", help="create a learning record for a task")
     learn_parser.add_argument("path")

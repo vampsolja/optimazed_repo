@@ -74,9 +74,13 @@ jobs:
         run: |
           cd "$(mktemp -d)"
           sdlc --version
+          python3 -c 'import sdlc_opencode'
           sdlc init ci-smoke --title "Packaging smoke" --owner ci > init.txt
           grep -Fx "Check: sdlc check work/ci-smoke" init.txt
           test -f work/ci-smoke/task-contract.md
+          sdlc evidence test --label packaging --revision smoke work/ci-smoke -- python3 -c 'pass'
+          sdlc review-packet work/ci-smoke --revision smoke > packet.json
+          python3 -c 'import json; p=json.load(open("packet.json")); [test]=p["tests"]; assert test["exit_code"] == 0 and p["current_gates"]["review"] == "pending"'
           status_code=0
           sdlc status work/ci-smoke || status_code=$?
           test "$status_code" -eq 3

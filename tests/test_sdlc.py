@@ -49,6 +49,57 @@ def close_all_gates(task_dir: Path) -> None:
 
 
 class SdlcTests(unittest.TestCase):
+    def test_test_evidence_preserves_literal_separator_in_command(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            completed = unittest.mock.Mock(returncode=0)
+            with contextlib.redirect_stdout(io.StringIO()), unittest.mock.patch.object(
+                sdlc.subprocess, "run", return_value=completed
+            ) as run:
+                self.assertEqual(sdlc.main([
+                    "evidence", "test", "--label", "separator", "--revision", "rev", str(task), "--", "--",
+                ]), 0)
+            run.assert_called_once_with(["--"], check=False)
+
+    def test_review_packet_limits_fields_and_filters_tests_by_exact_revision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            for index, (revision, exit_code) in enumerate((("abc", 0), ("abc", 7), ("abcd", 0))):
+                (task / f"test-evidence-{index}.json").write_text(json.dumps({
+                    "kind": "test", "revision": revision, "label": "unit", "exit_code": exit_code,
+                    "recorded_at": "2026-01-01T00:00:00+00:00", "extra": "private output",
+                }), encoding="utf-8")
+            (task / "review-evidence-ignored.json").write_text("private review", encoding="utf-8")
+            invalid = task / "test-evidence-invalid-fields.json"
+            invalid.write_text('{"revision": "stale", "exit_code": true}', encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(sdlc.main(["review-packet", str(task), "--revision", "abc"]), 0)
+            packet = json.loads(output.getvalue())
+            self.assertEqual(set(packet), {"packet_version", "task_id", "revision", "current_gates", "tests"})
+            self.assertEqual(packet["revision"], "abc")
+            self.assertEqual(packet["current_gates"]["review"], "pending")
+            self.assertEqual([test["exit_code"] for test in packet["tests"]], [0, 7])
+            self.assertTrue(all(set(test) == {"label", "exit_code", "recorded_at"} for test in packet["tests"]))
+            self.assertEqual(manifest.read_bytes(), original)
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(sdlc.main(["review-packet", str(task), "--revision", "unknown"]), 0)
+            self.assertEqual(json.loads(output.getvalue())["tests"], [])
+
+            invalid.write_text('{"revision": "abc", "exit_code": true}', encoding="utf-8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(sdlc.main(["review-packet", str(task), "--revision", "abc"]), 1)
+            self.assertEqual(output.getvalue(), "")
+            invalid.write_text("[]", encoding="utf-8")
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(sdlc.main(["review-packet", str(task), "--revision", "abc"]), 1)
+            self.assertEqual(output.getvalue(), "")
+
     def test_evidence_records_test_results_and_review_without_changing_gates(self):
         with tempfile.TemporaryDirectory() as directory:
             task = make_task(Path(directory))
