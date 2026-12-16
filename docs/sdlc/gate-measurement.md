@@ -51,6 +51,19 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 6. Enter each attempt in a [single-run record](../agent-engineering/evaluation.md#template-for-recording-a-single-run) with the arm and repetition. Token and duration records that match the strict format can be analyzed with the [cost harness](../../examples/cost-harness/README.md), one input file per arm.
 7. Summarize each arm with `n`, median and min-max. Show raw per-attempt values next to aggregates.
 
+## Record format and offline aggregation
+
+Store one JSON object per line. Required fields: `run_id`, `pair_id`, `arm` (`baseline` or `gated`), `task_id`, `repetition` (positive integer), `agent_ms`, `review_ms`, `fix_ms`, `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Optional nullable integer fields `reasoning_tokens`, `cache_read_tokens` and `cache_write_tokens` aggregate as `n/a` when any record in an arm omits them or sets `null`. Extra metadata fields such as `model` or `notes` are allowed.
+
+Each `pair_id` must contain exactly one `baseline` and one `gated` record with the same `task_id` and `repetition`; duplicate run ids, arm entries and task/repetition/arm units are rejected. Validate and aggregate the file offline:
+
+```bash
+python3 scripts/gate_measurement.py runs.jsonl
+python3 scripts/gate_measurement.py runs.jsonl --json
+```
+
+The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts, and applies the decision rule to print `gate_benefit`. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
+
 ## Metrics
 
 | Dimension | Fields to record | How to compute |

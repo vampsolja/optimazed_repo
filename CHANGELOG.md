@@ -6,6 +6,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
+- `scripts/gate_measurement.py` validates paired baseline/gated JSONL runs and aggregates time, defect and resource metrics offline, alongside the reproducible [gate-measurement protocol](docs/sdlc/gate-measurement.md); it reports no prices or currency.
 - `sdlc gate <path> <gate>` records an explicit owner decision for one gate, validates the resulting manifest, supports `--json`, serializes concurrent updates, and atomically updates `task.json` without authenticating the owner or editing artifacts.
 - The Quality CI `ai-sdlc-install` bundle combines the CLI wheel, OpenCode plugin, and license; the English and Russian quick starts document installation without a checkout.
 - `sdlc evidence test` and `sdlc evidence review` store separate JSON evidence records with revision and caller-supplied metadata without changing gate statuses.
