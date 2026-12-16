@@ -49,6 +49,26 @@ def close_all_gates(task_dir: Path) -> None:
 
 
 class SdlcTests(unittest.TestCase):
+    def test_validate_accepts_system_card_headings_from_release_1_0(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            card = task / "system-card.md"
+            body = """# Original system card
+
+## Идентификация
+## Назначение и границы
+## Данные
+## Модель и tools
+## Оценка
+## Human oversight
+## Security и privacy
+## Эксплуатация
+"""
+            card.write_text(body, encoding="utf-8")
+            self.assertEqual(sdlc.validate_task(task)[0], [])
+            card.write_text(body.replace("## Эксплуатация", "### Эксплуатация"), encoding="utf-8")
+            self.assertTrue(any("missing heading ## Operations" in error for error in sdlc.validate_task(task)[0]))
+
     def test_test_evidence_preserves_literal_separator_in_command(self):
         with tempfile.TemporaryDirectory() as directory:
             task = make_task(Path(directory))

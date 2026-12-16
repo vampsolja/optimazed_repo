@@ -119,6 +119,16 @@ REQUIRED_HEADINGS = {
     "release-checklist.md": ("## Checks", "## Rollback", "## Owner"),
     "decision-log.md": ("## Decisions",),
 }
+# The v1.0.0 system-card template used these headings in schema v2 workspaces.
+SYSTEM_CARD_HEADING_ALIASES = {
+    "## Identification": "## Идентификация",
+    "## Purpose and boundaries": "## Назначение и границы",
+    "## Data": "## Данные",
+    "## Model and tools": "## Модель и tools",
+    "## Evaluation": "## Оценка",
+    "## Security and privacy": "## Security и privacy",
+    "## Operations": "## Эксплуатация",
+}
 OPTIONAL_HEADINGS = {
     "learning-record.md": (
         "## Trigger",
@@ -702,7 +712,8 @@ def validate_task(task_dir: Path) -> tuple[list[str], list[str], dict | None]:
             errors.append(f"{display(path)}: unreadable: {error}")
             continue
         for heading in REQUIRED_HEADINGS[artifact]:
-            if not has_heading(text, heading):
+            alias = SYSTEM_CARD_HEADING_ALIASES.get(heading) if artifact == "system-card.md" else None
+            if not has_heading(text, heading) and (alias is None or not has_heading(text, alias)):
                 errors.append(f"{display(path)}: missing heading {heading}")
         if "{{" in text or "}}" in text:
             errors.append(f"{display(path)}: unreplaced placeholder")
