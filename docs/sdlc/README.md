@@ -122,9 +122,11 @@ sdlc gate work/demo-task implementation --status waived --owner demo-owner \
 
 `--status` is `pending`, `pass`, `fail` or `waived`. A `pass` or `waived` decision needs a non-empty `--owner` and
 `--evidence`; `waived` also needs `--reason`. The command validates the resulting task against the schema and gate rules
-before atomically replacing `task.json`, updates `updated_at`, and refuses tasks that already have validation errors. It does
-not authenticate the owner, edit `decision-log.md` or other artifacts, or execute tests. Use `--json` for machine-readable
-output. The release gate still requires prior gates and, for high risk, recorded human approval evidence.
+before atomically replacing `task.json`, updates `updated_at`, and refuses tasks that already have validation errors.
+Concurrent gate commands are serialized with a short-lived `.gate.lock` directory and wait up to five seconds; remove that
+directory manually if a prior process crashed. The command does not authenticate the owner, edit `decision-log.md` or
+other artifacts, or execute tests. Use `--json` for machine-readable output. The release gate still requires prior gates
+and, for high risk, recorded human approval evidence.
 
 ### OpenCode tool-call limit
 

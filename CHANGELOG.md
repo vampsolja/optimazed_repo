@@ -6,7 +6,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
-- `sdlc gate <path> <gate>` records an explicit owner decision for one gate, validates the resulting manifest, supports `--json`, and atomically updates `task.json` without authenticating the owner or editing artifacts.
+- `sdlc gate <path> <gate>` records an explicit owner decision for one gate, validates the resulting manifest, supports `--json`, serializes concurrent updates, and atomically updates `task.json` without authenticating the owner or editing artifacts.
 - The Quality CI `ai-sdlc-install` bundle combines the CLI wheel, OpenCode plugin, and license; the English and Russian quick starts document installation without a checkout.
 - `sdlc evidence test` and `sdlc evidence review` store separate JSON evidence records with revision and caller-supplied metadata without changing gate statuses.
 - The OpenCode plugin enforces `autonomy.max_tool_calls` for `sdlc_status` and `sdlc_check` per task and session in memory, after permission checks; direct CLI use and other tools remain outside the counter.

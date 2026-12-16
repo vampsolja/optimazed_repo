@@ -4,6 +4,7 @@ import json
 import shlex
 import sys
 import tempfile
+import threading
 import unittest.mock
 from pathlib import Path
 
@@ -212,6 +213,89 @@ class SdlcTests(unittest.TestCase):
             self.assertIn("fix validation errors first", stderr.getvalue())
             self.assertEqual(manifest.read_bytes(), original)
 
+    def test_concurrent_gate_decisions_are_serialized(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            entered = threading.Event()
+            release = threading.Event()
+            finished = threading.Event()
+            calls = 0
+            original = sdlc.tempfile.NamedTemporaryFile
+
+            def hooked(*args, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    entered.set()
+                    release.wait(2)
+                return original(*args, **kwargs)
+
+            codes = {}
+
+            def run(name, gate, evidence):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    codes[name] = sdlc.main(
+                        [
+                            "gate", str(task), gate, "--status", "pass",
+                            "--owner", "owner", "--evidence", evidence,
+                        ]
+                    )
+                if name == "second":
+                    finished.set()
+
+            with (
+                unittest.mock.patch.object(sdlc.tempfile, "NamedTemporaryFile", hooked),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                first = threading.Thread(
+                    target=run, args=("first", "intake", "task-contract.md: criteria")
+                )
+                second = threading.Thread(
+                    target=run, args=("second", "design", "design.md: decision")
+                )
+                first.start()
+                try:
+                    self.assertTrue(entered.wait(2))
+                    second.start()
+                    self.assertFalse(
+                        finished.wait(0.3),
+                        "second gate decision completed while the first was writing",
+                    )
+                finally:
+                    release.set()
+                    first.join(2)
+                    second.join(2)
+            manifest = json.loads((task / "task.json").read_text(encoding="utf-8"))
+            self.assertEqual(codes, {"first": 0, "second": 0})
+            self.assertEqual(manifest["gates"]["intake"]["status"], "pass")
+            self.assertEqual(manifest["gates"]["design"]["status"], "pass")
+            self.assertFalse((task / sdlc.GATE_LOCK).exists())
+
+    def test_gate_command_times_out_without_removing_foreign_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            lock = task / sdlc.GATE_LOCK
+            lock.mkdir()
+            stderr = io.StringIO()
+            with (
+                unittest.mock.patch.object(sdlc.time, "monotonic", side_effect=[0, 10]),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(stderr),
+            ):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "intake", "--status", "pass",
+                        "--owner", "owner", "--evidence", "task-contract.md: criteria",
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("locked by another process", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+            self.assertTrue(lock.is_dir())
+
     def test_gate_command_write_failure_preserves_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             task = make_task(Path(directory))
@@ -231,6 +315,7 @@ class SdlcTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("Cannot record gate decision: disk full", stderr.getvalue())
             self.assertEqual(manifest.read_bytes(), original)
+            self.assertFalse((task / sdlc.GATE_LOCK).exists())
 
     def test_creation_failure_preserves_unrelated_files_added_to_new_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
