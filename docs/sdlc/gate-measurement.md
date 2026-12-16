@@ -25,6 +25,8 @@ The task is small enough for repeated runs and has an objective pass/fail check.
 | Baseline | Fresh base checkout. The agent receives the fixed prompt and repository instructions, with no `work/` task and no required SDLC commands. |
 | Gated | Fresh base checkout with the same prompt, model, harness and permissions. Create a task with `sdlc init`, work through the [lifecycle](lifecycle.md), and record tests and reviews with `sdlc evidence`. The owner evaluates the artifacts and records gate decisions with `sdlc gate`; the agent must not approve gates or declare release. |
 
+Install the SDLC CLI from the current `main` commit used for the experiment (record its commit and wheel version) in a separate environment on `PATH`. The target checkout stays at `62dd5d1` and is not modified with the newer CLI; tests still validate the target checkout's own `scripts/sdlc.py`.
+
 Example gated setup:
 
 ```bash
@@ -33,7 +35,7 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 
 ## Control variables
 
-- Fix the model and provider variant, harness and version, agent instructions, tool permissions, network mode, time limit and machine. Record all of them.
+- Fix the model and provider variant, harness and version, agent instructions, tool permissions, network mode, time limit and machine. Record all of them, plus the SDLC CLI commit/version for the gated arm.
 - Use a fresh clone and a clean session for each attempt. Do not share a cache or workspace between attempts or arms.
 - Include at least three repetitions per arm for a stochastic model; more repetitions improve the signal. Alternate or randomize arm order.
 - Change only the SDLC gated workflow between arms. Do not change the prompt, repository state or evaluation criteria after seeing results.
