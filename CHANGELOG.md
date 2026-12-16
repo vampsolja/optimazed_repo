@@ -6,6 +6,11 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Added
 
+- `sdlc gate <path> <gate>` records an explicit owner decision for one gate, validates the resulting manifest, supports `--json`, serializes concurrent updates, and atomically updates `task.json` without authenticating the owner or editing artifacts.
+- The Quality CI `ai-sdlc-install` bundle combines the CLI wheel, OpenCode plugin, and license; the English and Russian quick starts document installation without a checkout.
+- `sdlc evidence test` and `sdlc evidence review` store separate JSON evidence records with revision and caller-supplied metadata without changing gate statuses.
+- The OpenCode plugin enforces `autonomy.max_tool_calls` for `sdlc_status` and `sdlc_check` per task and session in memory, after permission checks; direct CLI use and other tools remain outside the counter.
+- Quality CI builds and audits the static documentation site on pull requests and pushes; README references to excluded repository paths render as inline code.
 - The offline site audit now verifies that each published HTML page appears exactly once in the sitemap and reports unexpected URLs and missing pages.
 
 - Sitemap entries now carry `<lastmod>` dates taken from the newest commit per Markdown source, and the offline site audit validates sitemap XML, absolute locations, uniqueness, and ISO dates. The Docs site checkout fetches full history so dates stay per page.
@@ -25,6 +30,7 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ### Fixed
 
+- SDLC `init` command hints quote POSIX workspace paths containing spaces or apostrophes.
 - Non-editable CLI installs now bundle the task schema and templates, create tasks in the caller's `work/` directory by default, and can operate outside the source checkout.
 
 - The site builder rejects malformed base URLs before writing crawler files, and the Docs site workflow resolves the URL in the build step.

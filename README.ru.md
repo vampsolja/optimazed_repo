@@ -64,7 +64,7 @@ sdlc init input-validation --title "Проверка длины входных �
 sdlc status work/input-validation
 ```
 
-У новой задачи этапы ещё открыты. Заполните `work/input-validation/task-contract.md`, запишите результаты проверок в артефакты задачи и обновите статусы в `task.json`. Команда `sdlc status` покажет ближайший этап, `sdlc check work/input-validation` проверит задачу перед ревью, а `sdlc check --all --json` — каталог `work/` проекта в CI.
+У новой задачи этапы ещё открыты. Заполните `work/input-validation/task-contract.md`, сохраните evidence командой `sdlc evidence` и явные решения владельца по gates командой `sdlc gate`. Команда `sdlc status` покажет ближайший этап, `sdlc check work/input-validation` проверит задачу перед ревью, а `sdlc check --all --json` — каталог `work/` проекта в CI.
 
 В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `python3 scripts/sdlc.py ...`.
 
@@ -79,7 +79,7 @@ sdlc status work/input-validation
 
 Релиз `1.0.0`:
 
-- **Работает:** офлайн-запуск без runtime-зависимостей, команды `init`, `status`, `check`, `learn`, `migrate`, проверки `check_docs.py`, `automate.py`, `coverage_report.py`, ruff и pyright в CI, docs site на GitHub Pages.
+- **Работает:** офлайн-запуск без runtime-зависимостей, команды `init`, `status`, `check`, `evidence`, `gate`, `learn`, `migrate`, проверки `check_docs.py`, `automate.py`, `coverage_report.py`, ruff и pyright в CI, docs site на GitHub Pages.
 - **Стабильно:** контракт CLI, формат `task.json` schema v2, шаблоны артефактов; ломающие изменения — только с major-версией.
 - **Может измениться:** структура разделов документации и тексты руководств, добавление gates и проверок, формат отчётов.
 - **Не обещается:** SLA, поддержка сторонних моделей, провайдеров и харнесов.

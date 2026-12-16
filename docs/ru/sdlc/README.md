@@ -7,7 +7,7 @@
 AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
 
 - Start with `python3 scripts/sdlc.py init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
-- `check` validates artifacts and gates, `status` shows one task, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
+- `check` validates artifacts and gates, `status` shows one task, `evidence` records test/review records, `gate` records an explicit owner decision, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
 - Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](../../sdlc/task.schema.json).
 - Validation is structural: it does not authenticate approvers, prove evidence or sandbox execution, and it does not replace legal, security or domain review.
@@ -47,6 +47,8 @@ python3 scripts/sdlc.py check work/demo-task
 | `init <id>` (`new`) | Создать workspace из шаблонов | `--json`: `path`, `schema_version`, `files`, `next` |
 | `check [path\|--all]` | Проверить артефакты и gates | `--json`: массив отчётов |
 | `status <path>` | Показать gates одной задачи | `--json`: объект с теми же полями, что элемент `check` |
+| `evidence test` / `evidence review` | Сохранить результат тестов или отчёт независимого review | Одна JSON-запись на вызов |
+| `gate <path> <gate>` | Записать явное решение владельца по одному gate | `--json`: `path`, `gate`, `status`, `updated_at` |
 | `learn <path>` | Создать learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Перевести schema v1 в v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
@@ -62,7 +64,7 @@ python3 scripts/sdlc.py check work/demo-task
 - [Шаблоны](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log и optional task/review/learning/incident records.
 - [`task.schema.json`](../../sdlc/task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется в `scripts/sdlc.py`.
 - [Пример](../../../examples/ru/sdlc-demo/README.md) — синтетическая задача с pass и waived gates, показывающая границу evidence.
-- `scripts/sdlc.py` — создание workspace, status, проверка gates, миграция schema и learning record.
+- `scripts/sdlc.py` — создание workspace, status, проверка gates, запись evidence и решений по gates, миграция schema и learning record.
 
 ## Модель задачи
 
@@ -87,6 +89,38 @@ work/<task-id>/
 ## Автоматизация
 
 Сводный отчёт по документации, gates, источникам, тестам и repo map собирается командой `python3 scripts/automate.py --write reports/status.md`; CI делает это еженедельно. Человек разбирает `Human review queue` и принимает решения. Подробности: [автоматизация проекта](../automation.md).
+
+### Запись evidence
+
+Используйте один идентификатор ревизии для протестированного и проверенного кода. В примере используется чистый checkout: `HEAD` не идентифицирует незакоммиченные изменения. Если проверяется рабочий diff, используйте идентификатор точного снимка. Запустите тестовую команду из каталога проекта, затем передайте отчёт независимого reviewer в задачу:
+
+```bash
+revision=$(git rev-parse HEAD)
+sdlc evidence test --label unit --revision "$revision" work/demo-task -- python3 -m unittest discover -s tests
+sdlc evidence review work/demo-task --reviewer independent-reviewer --revision "$revision" < review.md
+```
+
+Тестовая команда запускается напрямую с переданными аргументами и сохраняет обычные потоки вывода. SDLC записывает код выхода и возвращает его после сохранения записи. Аргументы и вывод тестов не сохраняются. Отчёт review поступает со стандартного ввода (до 65 536 символов); reviewer и ревизию указывает вызывающая сторона.
+
+Каждый вызов создаёт отдельный файл `test-evidence-*.json` или `review-evidence-*.json` в каталоге задачи. Ссылайтесь на записи в `eval-plan.md` или `risk-register.md`. Владелец задачи оценивает evidence и обновляет решения по gates в `task.json`. Запись evidence не аутентифицирует reviewer и не меняет статусы gates.
+
+### Запись решения по gate
+
+Владелец записывает каждое решение явно; CLI не выводит и не одобряет gate сам. Например:
+
+```bash
+sdlc gate work/demo-task intake --status pass --owner demo-owner --evidence "task-contract.md: criteria"
+sdlc gate work/demo-task implementation --status waived --owner demo-owner \
+  --evidence "decision-log.md: diff/commit" --reason "Demonstration task"
+```
+
+`--status` принимает `pending`, `pass`, `fail` или `waived`. Для `pass` и `waived` нужны непустые `--owner` и `--evidence`; для `waived` также нужен `--reason`. Команда проверяет получившуюся задачу по schema и правилам gates перед атомарной заменой `task.json`, обновляет `updated_at` и отказывается менять задачи с существующими ошибками валидации. Конкурентные вызовы `gate` сериализуются кратковременным каталогом `.gate.lock` и ждут до пяти секунд; если предыдущий процесс завершился аварийно, удалите этот каталог вручную. Команда не аутентифицирует владельца, не изменяет `decision-log.md` и другие артефакты и не запускает тесты. Для машиночитаемого вывода используйте `--json`. Для release gate по-прежнему нужны предыдущие gates, а для high risk — записанное evidence об одобрении человеком.
+
+### Лимит вызовов инструментов OpenCode
+
+Плагин OpenCode читает `autonomy.max_tool_calls` перед запуском `sdlc_status` или `sdlc_check`. Оба инструмента делят лимит для одной задачи и сессии OpenCode в работающем экземпляре плагина. Сначала проверяются разрешения. Вызов резервирует слот до запуска CLI, включая вызовы, в которых CLI затем завершится ошибкой. Для задач schema v1 без раздела autonomy используется совместимый лимит 40 вызовов.
+
+Счётчик хранится в памяти и начинается заново в новой сессии или после перезагрузки плагина. Создание новых задач, прямой запуск CLI и другие инструменты OpenCode в этот счётчик не входят. Решения по gates через `sdlc gate` доступны только из CLI и не предоставляются плагином. Лимит не заменяет права файловой системы OpenCode и не проверяет остальные настройки автономности.
 
 ## Самообучение
 
@@ -133,4 +167,4 @@ Gate со статусом `pass` требует непустые `owner` и `ev
 
 ## Ограничения
 
-Продукт помогает организовать работу и сделать пробелы видимыми. Он не гарантирует корректность модели, не заменяет юридическое заключение, аудит безопасности и предметную экспертизу. Проверки не исполняют код из workspace и отклоняют symlink-артефакты; они не подтверждают безопасность содержимого. Если evidence отсутствует, правильный статус — `pending` или `fail`, а не `pass`.
+Продукт помогает организовать работу и сделать пробелы видимыми. Он не гарантирует корректность модели, не заменяет юридическое заключение, аудит безопасности и предметную экспертизу. Проверки не исполняют код из workspace и отклоняют symlink-артефакты; они не подтверждают безопасность содержимого. Запись evidence или решения по gate не аутентифицирует reviewer или владельца. Если evidence отсутствует, правильный статус — `pending` или `fail`, а не `pass`.
