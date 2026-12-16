@@ -267,10 +267,14 @@ def run(
                                 break
                         except OSError:
                             time.sleep(0.05)
+                    file_access = (
+                        "Use absolute paths for file reads." if workspace is None else
+                        f"Use sdlc_shell with cwd=work/{task.name} to read task artifacts. "
+                        "Use sdlc_edit with project-relative paths for edits."
+                    )
                     prompt = (
                         f"Project root: {project}\nTask directory: {task.resolve()}\nTask ID: {task.name}\n"
-                        "Assignment artifact paths are relative to the task directory. "
-                        "Use absolute paths for file reads.\n\n"
+                        f"Assignment artifact paths are relative to the task directory. {file_access}\n\n"
                         f"{args.prompt}"
                     )
                     with subprocess.Popen(
