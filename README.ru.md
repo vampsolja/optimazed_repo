@@ -34,6 +34,20 @@
 
 ## Быстрый старт
 
+Скачайте артефакт `ai-sdlc-install` из успешного запуска [Quality CI](.github/workflows/quality.yml) на `main`. Распакуйте его
+содержимое в каталог `ai-sdlc-install/` в своём проекте. С Python 3.12 или новее выполните из корня проекта:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --no-deps ai-sdlc-install/*.whl
+sdlc --version
+```
+
+Для подключения плагина используйте [пример конфигурации OpenCode](README.md#connect-to-opencode).
+
+### Установка из исходников
+
 Установите CLI из этого репозитория с Python 3.12 или новее:
 
 ```bash

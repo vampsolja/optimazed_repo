@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import shlex
 import sys
 import tempfile
 import unittest.mock
@@ -47,6 +48,52 @@ def close_all_gates(task_dir: Path) -> None:
 
 
 class SdlcTests(unittest.TestCase):
+    def test_evidence_records_test_results_and_review_without_changing_gates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            with contextlib.redirect_stdout(io.StringIO()):
+                for code in (0, 7):
+                    result = sdlc.main([
+                        "evidence", "test", "--label", f"run-{code}", "--revision", "abc123", str(task), "--",
+                        sys.executable, "-c", f"raise SystemExit({code})",
+                    ])
+                    self.assertEqual(result, code)
+                with unittest.mock.patch("sys.stdin", io.StringIO("No findings.\nWindows unverified.\n")):
+                    result = sdlc.main([
+                        "evidence", "review", str(task), "--reviewer", "independent-model", "--revision", "abc123",
+                    ])
+                self.assertEqual(result, 0)
+
+            tests = [json.loads(path.read_text(encoding="utf-8")) for path in task.glob("test-evidence-*.json")]
+            self.assertCountEqual(
+                [(entry["label"], entry["exit_code"], entry["revision"]) for entry in tests],
+                [("run-0", 0, "abc123"), ("run-7", 7, "abc123")],
+            )
+            (review_path,) = task.glob("review-evidence-*.json")
+            review = json.loads(review_path.read_text(encoding="utf-8"))
+            self.assertEqual(review["reviewer"], "independent-model")
+            self.assertEqual(review["revision"], "abc123")
+            self.assertEqual(review["report"], "No findings.\nWindows unverified.\n")
+            self.assertEqual(manifest.read_bytes(), original)
+
+    def test_evidence_rejects_empty_review_and_does_not_run_on_invalid_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            task = make_task(root)
+            marker = root / "ran"
+            with contextlib.redirect_stderr(io.StringIO()), unittest.mock.patch("sys.stdin", io.StringIO("  \n")):
+                self.assertEqual(sdlc.main([
+                    "evidence", "review", str(task), "--reviewer", "model", "--revision", "abc123",
+                ]), 1)
+                self.assertEqual(sdlc.main([
+                    "evidence", "test", "--label", "invalid", "--revision", "abc123", str(root / "missing"), "--",
+                    sys.executable, "-c", f"from pathlib import Path; Path({str(marker)!r}).touch()",
+                ]), 1)
+            self.assertFalse(marker.exists())
+            self.assertEqual(list(task.glob("*-evidence-*.json")), [])
+
     def test_creation_failure_preserves_unrelated_files_added_to_new_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "task"
@@ -777,6 +824,33 @@ class SdlcTests(unittest.TestCase):
             self.assertTrue((output / "task.json").is_file())
             for item in payload["files"]:
                 self.assertTrue(Path(item).exists(), item)
+
+    def test_init_check_hint_preserves_posix_path_argument(self):
+        if sys.platform == "win32":
+            self.skipTest("POSIX command hint")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for mode in ("text", "json"):
+                with self.subTest(mode=mode):
+                    relative_output = Path("team's backlog") / mode
+                    output = root / relative_output
+                    args = ["init", mode, "--title", "Test", "--owner", "owner", "--output", str(output)]
+                    if mode == "json":
+                        args.append("--json")
+                    stdout = io.StringIO()
+                    with unittest.mock.patch.object(sdlc, "ROOT", root), contextlib.redirect_stdout(stdout):
+                        self.assertEqual(sdlc.main(args), 0)
+                    if mode == "json":
+                        command = json.loads(stdout.getvalue())["next"][1]
+                        expected_path = str(output)
+                    else:
+                        command = stdout.getvalue().split("Check: ", 1)[1].strip()
+                        expected_path = str(relative_output)
+                    try:
+                        arguments = shlex.split(command)
+                    except ValueError as error:
+                        self.fail(f"Invalid shell command hint: {error}")
+                    self.assertEqual(arguments, [*shlex.split(sdlc.CHECK_COMMAND), expected_path])
 
     def test_new_alias_still_creates_workspace(self):
         with tempfile.TemporaryDirectory() as directory:

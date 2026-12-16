@@ -51,12 +51,21 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Build and install CLI wheel
+      - name: Build install bundle
         run: |
-          python3 -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
-          python3 -m pip install --no-deps "$RUNNER_TEMP"/wheels/*.whl
-      - name: Check OpenCode plugin with the installed wheel
-        run: node tests/opencode_plugin_smoke.mjs
+          bundle="$RUNNER_TEMP/ai-sdlc-install"
+          mkdir -p "$bundle/plugins/opencode"
+          python3 -m pip wheel --no-deps --wheel-dir "$bundle" .
+          cp plugins/opencode/index.js plugins/opencode/package.json "$bundle/plugins/opencode/"
+          cp LICENSE "$bundle/"
+          python3 -m pip install --no-deps "$bundle"/*.whl
+      - name: Check bundled OpenCode plugin with the installed wheel
+        run: |
+          smoke="$(mktemp -d)"
+          mkdir "$smoke/tests"
+          cp -R "$RUNNER_TEMP/ai-sdlc-install/plugins" "$smoke/"
+          cp tests/opencode_plugin_smoke.mjs "$smoke/tests/"
+          node "$smoke/tests/opencode_plugin_smoke.mjs"
       - name: Check installed CLI outside the checkout
         run: |
           cd "$(mktemp -d)"
@@ -75,3 +84,9 @@ jobs:
           test -f work/ci-smoke/learning-record.md
           cp -R "$GITHUB_WORKSPACE/examples/sdlc-demo" .
           sdlc check sdlc-demo
+      - name: Upload verified install bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-sdlc-install
+          path: ${{ runner.temp }}/ai-sdlc-install/
+          if-no-files-found: error

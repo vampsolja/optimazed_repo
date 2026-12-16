@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { Plugin } from "@opencode/plugin";
 
@@ -7,6 +7,20 @@ const taskID = { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,63}$" };
 const validTaskID = new RegExp(taskID.pattern);
 const text = { type: "string", minLength: 1 };
 const risk = { type: "string", enum: ["low", "medium", "high"] };
+const legacyToolCallLimit = 40;
+
+async function readToolCallLimit(task, manifestPath) {
+  if (!(await lstat(task)).isDirectory() || !(await lstat(manifestPath)).isFile()) {
+    throw new Error("Task directory and task.json must not be symlinks.");
+  }
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  if (manifest.schema_version === 1 && manifest.autonomy === undefined) return legacyToolCallLimit;
+  const limit = manifest.autonomy?.max_tool_calls;
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new Error("autonomy.max_tool_calls must be a positive safe integer.");
+  }
+  return limit;
+}
 
 export default Plugin.define({
   id: "ai-sdlc-control-plane",
@@ -17,6 +31,7 @@ export default Plugin.define({
       throw new Error("AI SDLC Control Plane: executable must be a non-empty path.");
     }
     const executable = configured === undefined ? "sdlc" : resolve(directory, configured);
+    const budgets = new Map();
 
     await ctx.tool.transform((editor) => {
       for (const [command, description] of [
@@ -36,18 +51,38 @@ export default Plugin.define({
               return { content: "Invalid task ID. Use lowercase letters, digits and hyphens." };
             }
             const task = resolve(directory, "work", input.id);
+            const manifestPath = resolve(task, "task.json");
             await ctx.permission.assert({
               sessionID: context.sessionID,
               agent: context.agent,
               source: { type: "tool", messageID: context.messageID, id: context.id },
               action: creating ? "edit" : "read",
-              resources: [task, `${task}${sep}**`],
+              resources: creating ? [task, `${task}${sep}**`] : [task, `${task}${sep}**`, manifestPath],
               save: [task],
             });
             const work = await lstat(resolve(directory, "work")).catch((error) => {
               if (error.code !== "ENOENT") throw error;
             });
             if (work?.isSymbolicLink()) return { content: "The project work directory must not be a symlink." };
+            if (!creating) {
+              if (!context.sessionID) return { content: "Cannot enforce the SDLC budget without a session ID." };
+              let limit;
+              try {
+                limit = await readToolCallLimit(task, manifestPath);
+              } catch (error) {
+                return { content: `Cannot enforce the SDLC budget: ${error.message}` };
+              }
+              // Reserve synchronously after reading the policy so parallel calls share one budget.
+              const key = JSON.stringify([context.sessionID, task]);
+              const prior = budgets.get(key);
+              const budget = { used: prior?.used ?? 0, limit: Math.min(prior?.limit ?? limit, limit) };
+              if (budget.used >= budget.limit) {
+                budgets.set(key, budget);
+                return { content: `SDLC tool-call budget exhausted (${budget.used}/${budget.limit}). CLI was not started.` };
+              }
+              budget.used += 1;
+              budgets.set(key, budget);
+            }
             const args = creating
               ? ["init", input.id, `--title=${input.title}`, `--owner=${input.owner}`, "--output", task]
               : [command, task];
