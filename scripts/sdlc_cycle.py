@@ -163,6 +163,7 @@ def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int
             print(json.dumps(item | {"action": "owner", "receipt": receipt.relative_to(task).as_posix()}, indent=2))
             return 0
         args.prompt = json.dumps(item, ensure_ascii=False)
+        runtime_error = ""
         with tempfile.TemporaryFile(mode="w+b") as output:
             try:
                 code = run(task, manifest, args, read_only=item["read_only"], stdout=output)
@@ -170,6 +171,9 @@ def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int
                 code = 130
             except TimeoutError:
                 code = 124
+            except (OSError, ValueError) as error:
+                code = 1
+                runtime_error = f"OpenCode run failed: {error}\n"
             output.seek(0, os.SEEK_END)
             size = output.tell()
             # Preserve the final messages in the receipt while limiting context and stored output.
@@ -177,6 +181,8 @@ def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int
             report = output.read().decode(errors="replace").strip()
         if size > REPORT_LIMIT - 128:
             report = "Earlier OpenCode events omitted.\n" + report
+        if runtime_error:
+            report = (runtime_error + report)[:REPORT_LIMIT]
         if not report:
             report = f"OpenCode returned {code} without output."
         status = code if code >= 0 else 128 - code

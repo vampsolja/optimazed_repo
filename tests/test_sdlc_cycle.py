@@ -202,6 +202,74 @@ class CycleTests(unittest.TestCase):
             time.sleep(0.02)
         self.fail(f"{path.name} did not appear")
 
+    @unittest.skipUnless(os.name == "posix" and shutil.which("git"), "requires POSIX and Git")
+    def test_scheduler_routes_after_owner_decision_and_serializes_workers(self):
+        project = self.task.parent.parent
+        git = ["git", "-C", str(project), "-c", "core.hooksPath=/dev/null"]
+        subprocess.run([*git, "init", "--quiet"], check=True)
+        (project / ".gitignore").write_text("/work/\n/.sdlc-runtime/\n", encoding="utf-8")
+        runner = project / "runner.py"
+        runner.write_text(
+            "import json, sys, time\n"
+            "from pathlib import Path\n"
+            "item = json.load(sys.stdin)\n"
+            "if item['role'] == 'planner':\n"
+            "    for _ in range(250):\n"
+            "        if Path('work/finish').exists():\n"
+            "            break\n"
+            "        time.sleep(0.02)\n"
+            "print(item['role'])\n",
+            encoding="utf-8",
+        )
+        config = project / "routes.json"
+        route = {"adapter": "external", "runner": sys.executable, "args": [str(runner)], "model": "fixture"}
+        config.write_text(json.dumps({"version": 1, "roles": {
+            "planner": route | {"harness": "planning-fixture"},
+            "architect": route | {"harness": "design-fixture"},
+        }}), encoding="utf-8")
+        subprocess.run([*git, "add", ".gitignore", "runner.py", "routes.json"], check=True)
+        subprocess.run(
+            [*git, "-c", "user.name=Pilot", "-c", "user.email=pilot@example.invalid",
+             "commit", "--quiet", "-m", "Fixture"], check=True,
+        )
+        revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+        first = self.assignment(revision)
+        args = ("cycle", "schedule", "--root", str(project / "work"), "--config", str(config), "--revision", revision)
+        code, stdout, stderr = self.invoke(*args)
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(json.loads(stdout)["role"], "planner")
+        self.assertEqual(json.loads(self.invoke(*args)[1])["action"], "wait")
+        (project / "work" / "finish").touch()
+        planner = receipt_path(self.task, first["assignment"])
+        self.wait_for_file(planner)
+        receipt = json.loads(planner.read_text())
+        self.assertEqual((receipt["harness"], receipt["report"]), ("planning-fixture", "planner"))
+        self.assertEqual(receipt["revision_proof"], "git-clean-before-and-after")
+        self.wait_for_scheduler(args, "idle")
+        code, _, error = self.invoke(
+            "gate", str(self.task), "intake", "--status", "pass", "--owner", "maintainer",
+            "--evidence", "task-contract.md: fixture criteria confirmed",
+        )
+        self.assertEqual(code, 0, error)
+        second = self.assignment(revision)
+        launched = self.wait_for_scheduler(args, "dispatched")
+        self.assertEqual((launched["role"], launched["assignment"]), ("architect", second["assignment"]))
+        architect = receipt_path(self.task, second["assignment"])
+        self.wait_for_file(architect)
+        receipt = json.loads(architect.read_text())
+        self.assertEqual((receipt["harness"], receipt["report"]), ("design-fixture", "architect"))
+
+    def wait_for_scheduler(self, args, action):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            code, stdout, stderr = self.invoke(*args)
+            self.assertEqual(code, 0, stderr)
+            result = json.loads(stdout)
+            if result["action"] == action:
+                return result
+            time.sleep(0.02)
+        self.fail(f"scheduler did not reach {action}")
+
     @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
     def test_worker_times_out_adapter_and_keeps_partial_report(self):
         item = self.assignment()

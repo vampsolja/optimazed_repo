@@ -1298,15 +1298,7 @@ def cycle_item(path: Path, revision: str, attempt: int, result: dict, manifest: 
     return item
 
 
-def cmd_cycle_queue(args: argparse.Namespace) -> int:
-    revision = args.revision.strip()
-    if not revision:
-        print("Cycle requires a non-empty revision.", file=sys.stderr)
-        return 1
-    root = Path(args.root).expanduser() if args.root else DEFAULT_WORK_DIR
-    if args.root and not root.is_dir():
-        print(f"Cycle queue root is not a directory: {root}", file=sys.stderr)
-        return 1
+def cycle_queue_items(root: Path, revision: str) -> list[dict]:
     items = []
     for path in find_tasks(root):
         result, manifest = task_result(path)
@@ -1318,8 +1310,51 @@ def cmd_cycle_queue(args: argparse.Namespace) -> int:
             except (OSError, TypeError, ValueError) as error:
                 item = {"action": "invalid", "errors": [str(error)]}
         items.append({"path": str(path), **item})
+    return items
+
+
+def cmd_cycle_queue(args: argparse.Namespace) -> int:
+    revision = args.revision.strip()
+    if not revision:
+        print("Cycle requires a non-empty revision.", file=sys.stderr)
+        return 1
+    root = Path(args.root).expanduser() if args.root else DEFAULT_WORK_DIR
+    if args.root and not root.is_dir():
+        print(f"Cycle queue root is not a directory: {root}", file=sys.stderr)
+        return 1
+    items = cycle_queue_items(root, revision)
     print(json.dumps(items, ensure_ascii=False, indent=2))
     return int(any(item["action"] == "invalid" for item in items))
+
+
+def cmd_cycle_schedule(args: argparse.Namespace) -> int:
+    import math
+
+    from sdlc_scheduler import load_routes, schedule
+
+    root = Path(args.root).expanduser().absolute()
+    revision = args.revision.strip()
+    if not revision or not math.isfinite(args.interval) or args.interval < 0:
+        print("Specify a revision and a finite, non-negative interval.", file=sys.stderr)
+        return 1
+    previous = None
+    try:
+        routes = load_routes(Path(args.config).expanduser())
+        while True:
+            result = schedule(root, routes, lambda: cycle_queue_items(root, revision), Path(__file__).resolve())
+            if result != previous:
+                print(json.dumps(result, ensure_ascii=False), flush=True)
+            if any(item["action"] == "invalid" for item in result.get("items", [])):
+                return 1
+            if not args.interval:
+                return 0
+            previous = result
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, TypeError, ValueError) as error:
+        print(f"Cycle: {error}", file=sys.stderr)
+        return 1
 
 
 def cmd_cycle(args: argparse.Namespace) -> int:
@@ -1353,14 +1388,18 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             output = recover(path, item, args)
             print(f"Recorded interrupted attempt in {output.relative_to(path)}")
         elif args.cycle_action in {"dispatch", "exec"}:
-            from sdlc_worker import check_worker_args, dispatch, execute
+            from sdlc_worker import check_worker_args, execute, external_command, launch_worker
 
             check_worker_args(path, item, args)
             if item["action"] == "agent":
                 if args.cycle_action == "dispatch":
-                    return dispatch(path, item, args, Path(__file__).resolve())
+                    command = external_command(path, item, args, Path(__file__).resolve())
+                    print(json.dumps(launch_worker(path, item, command)))
+                    return 0
                 return execute(path, item, args)
             print(json.dumps(item, ensure_ascii=False, indent=2))
+        elif args.cycle_action == "run" and args.expect_assignment and args.expect_assignment != item.get("assignment"):
+            raise ValueError("the scheduled OpenCode assignment changed before launch")
         elif args.cycle_action == "run" and item["action"] == "agent":
             from sdlc_cycle import run_opencode_assignment
 
@@ -1456,6 +1495,12 @@ def build_parser() -> argparse.ArgumentParser:
     cycle_queue.add_argument("--root", help="work root for one project; defaults to work")
     cycle_queue.add_argument("--revision", required=True, help="exact source snapshot identifier for this project")
     cycle_queue.set_defaults(func=cmd_cycle_queue)
+    scheduler = cycle_actions.add_parser("schedule", help="dispatch ready assignments using local role routes")
+    scheduler.add_argument("--config", required=True, help="trusted JSON routing file")
+    scheduler.add_argument("--root", default="work", help="project's work directory, relative to the caller")
+    scheduler.add_argument("--revision", required=True, help="complete commit ID of the clean project")
+    scheduler.add_argument("--interval", type=float, default=0, help="seconds between polls; 0 performs a single poll")
+    scheduler.set_defaults(func=cmd_cycle_schedule)
     cycle_next = cycle_actions.add_parser("next", help="show the next agent assignment or owner decision as JSON")
     cycle_next.add_argument("path")
     cycle_next.add_argument("--revision", required=True, help="exact source snapshot identifier")
@@ -1484,6 +1529,7 @@ def build_parser() -> argparse.ArgumentParser:
         external.add_argument("--runner", required=True, help="trusted executable that accepts JSON stdin")
         external.add_argument("--runner-arg", action="append", default=[], help="literal adapter argument; repeatable")
         external.add_argument("--approve-tools", action="store_true", help="approve scoped tools for this implementation")
+        external.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
         external.add_argument("--attempt", type=int, default=1)
         external.set_defaults(func=cmd_cycle)
 
@@ -1502,6 +1548,7 @@ def build_parser() -> argparse.ArgumentParser:
     cycle_run.add_argument("--endpoint", required=True)
     cycle_run.add_argument("--model", required=True)
     cycle_run.add_argument("--approve-tools", action="store_true")
+    cycle_run.add_argument("--expect-assignment", help=argparse.SUPPRESS)
     cycle_run.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
     cycle_run.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
     cycle_run.set_defaults(func=cmd_cycle)

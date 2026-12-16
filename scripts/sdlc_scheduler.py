@@ -1,0 +1,93 @@
+"""Route ready SDLC assignments through explicitly configured harnesses."""
+
+import json
+import os
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+from sdlc_cycle import ROLES
+from sdlc_worker import check_worker_args, external_command, launch_worker
+
+
+def load_routes(path: Path) -> dict:
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or set(config) != {"version", "roles"} or config["version"] != 1:
+        raise ValueError("the routing file requires version 1 and a roles object")
+    routes = config["roles"]
+    roles = {entry[0] for entry in ROLES.values()}
+    if not isinstance(routes, dict) or not routes or routes.keys() - roles:
+        raise ValueError("route at least one valid agent role")
+    for role, route in routes.items():
+        if not isinstance(route, dict):
+            raise TypeError(f"{role}: route must be an object")
+        kind = route.get("adapter")
+        required = {"adapter", "model"}
+        optional: set[str] = set()
+        if kind == "external":
+            required |= {"runner", "harness"}
+            optional.add("args")
+        elif kind == "opencode":
+            required |= {"plugin", "endpoint"}
+        else:
+            raise ValueError(f"{role}: adapter must be external or opencode")
+        if required - route.keys() or route.keys() - required - optional:
+            raise ValueError(f"{role}: invalid route fields for {kind}")
+        if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
+            raise ValueError(f"{role}: route fields must be non-empty strings")
+        args = route.get("args", [])
+        if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
+            raise ValueError(f"{role}: args must be an array of literal strings")
+    return routes
+
+
+def schedule(root: Path, routes: dict, queue, source: Path) -> dict:
+    if os.name != "posix":
+        raise ValueError("the scheduler requires a POSIX host")
+    import fcntl
+
+    if root.name != "work" or root.is_symlink() or not root.is_dir():
+        raise ValueError("the scheduler requires the project's work directory")
+    runtime = root.parent / ".sdlc-runtime"
+    runtime.mkdir(exist_ok=True)
+    if runtime.is_symlink() or not runtime.is_dir():
+        raise ValueError("cycle state must be a directory without symlinks")
+    lock = os.open(runtime / "scheduler.lock", os.O_CREAT | os.O_RDONLY | os.O_NOFOLLOW, 0o600)
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"action": "wait", "reason": "scheduled worker is active"}
+        if next(runtime.glob("cycle-*.active"), None) is not None:
+            return {"action": "wait", "reason": "project has an active or interrupted assignment"}
+        items = queue()
+        for item in items:
+            if item["action"] != "agent" or item["role"] not in routes:
+                continue
+            if not item["read_only"] and item["policy"]["level"] == "approve":
+                item.update(action="approval", reason="implementation requires explicit tool approval")
+                continue
+            route = routes[item["role"]]
+            task = Path(item["path"])
+            command = worker_command(task, item, route, source)
+            launched = launch_worker(task, item, command, pass_fds=(lock,))
+            return launched | {"task_id": item["task_id"], "role": item["role"], "adapter": route["adapter"]}
+        return {"action": "idle", "items": items}
+    finally:
+        # Closing this copy keeps the lock held until the worker closes its inherited copy.
+        os.close(lock)
+
+
+def worker_command(task: Path, item: dict, route: dict, source: Path) -> list[str]:
+    if route["adapter"] == "external":
+        args = SimpleNamespace(
+            assignment=item["assignment"], runner=route["runner"], runner_arg=route.get("args", []),
+            harness=route["harness"], model=route["model"], approve_tools=False, verify_git=True,
+        )
+        check_worker_args(task, item, args)
+        return external_command(task, item, args, source)
+    return [
+        sys.executable, str(source), "cycle", "run", str(task), "--revision", item["revision"],
+        "--expect-assignment", item["assignment"], "--verify-git", "--model", route["model"],
+        "--plugin", str(Path(route["plugin"]).expanduser().absolute()), "--endpoint", route["endpoint"],
+    ]

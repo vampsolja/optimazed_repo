@@ -82,21 +82,31 @@ jobs:
           python3 -c 'import json; p=json.load(open("assignment.json")); assert p["role"] == "planner" and p["read_only"]'
           sdlc cycle queue --revision smoke > queue.json
           python3 -c 'import json; [item]=json.load(open("queue.json")); assert item["action"] == "agent" and item["role"] == "planner"'
-          assignment="$(python3 -c 'import json; print(json.load(open("assignment.json"))["assignment"])')"
-          sdlc cycle dispatch work/ci-smoke --revision smoke --assignment "$assignment" \
-            --harness fixture --model fixture --runner python3 --runner-arg=-c \
-            --runner-arg='import json, sys; print(json.load(sys.stdin)["role"])'
-          python3 - <<'PYTEST'
+          git init -q
+          printf '*\n!/.gitignore\n!/routes.json\n' > .gitignore
+          cat > routes.json <<'ROUTES'
+          {"version":1,"roles":{"planner":{"adapter":"external","harness":"fixture","model":"fixture",
+            "runner":"python3","args":["-c","import json, sys; print(json.load(sys.stdin)['role'])"]}}}
+          ROUTES
+          git add .gitignore routes.json
+          git -c user.name=CI -c user.email=ci@example.invalid commit -qm "Installed scheduler fixture"
+          revision="$(git rev-parse HEAD)"
+          sdlc cycle schedule --config routes.json --revision "$revision"
+          python3 - "$revision" <<'PYTEST'
           import json
           import subprocess
+          import sys
           import time
 
           for _ in range(100):
-              item = json.loads(subprocess.check_output(["sdlc", "cycle", "next", "work/ci-smoke", "--revision", "smoke"]))
+              item = json.loads(subprocess.check_output([
+                  "sdlc", "cycle", "next", "work/ci-smoke", "--revision", sys.argv[1],
+              ]))
               if item["action"] == "owner":
                   with open("work/ci-smoke/" + item["receipt"]) as report:
                       receipt = json.load(report)
                   assert receipt["report"] == "planner" and receipt["exit_code"] == 0, receipt
+                  assert receipt["revision_proof"] == "git-clean-before-and-after", receipt
                   break
               time.sleep(0.05)
           else:

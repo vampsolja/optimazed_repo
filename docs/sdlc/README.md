@@ -218,6 +218,45 @@ appropriate task artifact and records a decision with `sdlc gate`. Changed manif
 earlier assignment for new submissions. The next invocation after a gate decision picks up the next handoff.
 Use a higher `--attempt` value explicitly to prepare another run for the same gate and revision.
 
+On POSIX, `sdlc cycle schedule` selects the next ready assignment and routes it by role. Give it a
+trusted local JSON file with a `version` of `1` and a `roles` object. Each role has one explicit route.
+The supported roles are `planner`, `architect`, `implementer`, `verifier` and `reviewer`.
+
+```json
+{
+  "version": 1,
+  "roles": {
+    "planner": {
+      "adapter": "external",
+      "harness": "local-harness",
+      "model": "local-model",
+      "runner": "sdlc-local-adapter",
+      "args": ["--profile", "planner"]
+    },
+    "architect": {
+      "adapter": "opencode",
+      "model": "local-model",
+      "plugin": "ai-sdlc-install/plugins/opencode",
+      "endpoint": "PROVIDER_BASE_URL"
+    }
+  }
+}
+```
+
+Replace `PROVIDER_BASE_URL` with the configured provider address. Run from the project root. Relative plugin paths are resolved from the caller. An external runner uses
+the project root as its working directory. Keep the routing file outside the checkout or track it without
+credentials. Both adapters verify that the supplied revision is the complete commit ID of clean Git HEAD.
+
+```bash
+sdlc cycle schedule --config "$routes" --revision "$revision" --interval 5
+```
+
+Omit `--interval` for a single poll. A scheduler starts one assignment at a time per checkout and waits
+while an assignment is active or interrupted. A worker continues when the scheduler stops. Missing role
+routes leave those assignments queued. A writable `approve` implementation requires a separate owner
+launch with tool approval. Owner decisions advance the queue after the report has been checked. After an
+implementation changes the checkout, validate the change and restart scheduling with the new commit ID.
+
 On POSIX, use `sdlc cycle dispatch` to run the current assignment through a trusted external adapter.
 The worker continues after the calling scheduler exits. Use `sdlc cycle exec` with the same arguments for a
 foreground run.

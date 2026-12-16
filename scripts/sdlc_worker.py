@@ -9,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from sdlc_cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, write_receipt
+from sdlc_cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
 
 
 def check_worker_args(task: Path, item: dict, args) -> None:
@@ -29,27 +29,30 @@ def check_worker_args(task: Path, item: dict, args) -> None:
         raise ValueError("supervised external execution requires a POSIX host")
 
 
-def dispatch(task: Path, item: dict, args, source_entry: Path) -> int:
+def external_command(task: Path, item: dict, args, source_entry: Path) -> list[str]:
     # The long-lived worker claims the attempt itself. Concurrent dispatchers can start
     # workers, but the exclusive claim lets only one of them start the adapter.
-    command = [
+    return [
         sys.executable, str(source_entry), "cycle", "exec", str(task),
         "--revision", item["revision"], "--attempt", str(item["attempt"]), "--assignment", item["assignment"],
         "--harness", args.harness, "--model", args.model, f"--runner={args.runner}",
         *(f"--runner-arg={part}" for part in args.runner_arg),
         *(["--approve-tools"] if args.approve_tools else []),
+        *(["--verify-git"] if args.verify_git else []),
     ]
+
+
+def launch_worker(task: Path, item: dict, command: list[str], *, pass_fds: tuple[int, ...] = ()) -> dict:
     with tempfile.TemporaryFile() as diagnostics:
         process = subprocess.Popen(
             command, cwd=Path.cwd(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=diagnostics,
-            start_new_session=True,
+            start_new_session=True, pass_fds=pass_fds,
         )
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
             code = process.poll()
             if active_path(task, item["assignment"]).is_file() or receipt_path(task, item["assignment"]).is_file():
-                print(json.dumps({"action": "dispatched", "assignment": item["assignment"]}))
-                return 0
+                return {"action": "dispatched", "assignment": item["assignment"]}
             if code is not None:
                 diagnostics.seek(0)
                 message = diagnostics.read(4096).decode(errors="replace").strip()
@@ -59,6 +62,13 @@ def dispatch(task: Path, item: dict, args, source_entry: Path) -> int:
 
 
 def execute(task: Path, item: dict, args) -> int:
+    project = task.parent.parent
+    verify_git = getattr(args, "verify_git", False)
+    if verify_git:
+        try:
+            require_clean_git(project, item["revision"])
+        except subprocess.TimeoutExpired as error:
+            raise ValueError("Git snapshot inspection timed out") from error
     active = claim_attempt(task, item["assignment"], external=True)
 
     def interrupt(_signum, _frame):
@@ -76,7 +86,17 @@ def execute(task: Path, item: dict, args) -> int:
                 status, report = 127, f"Could not start external adapter: {error.strerror or 'unknown error'}"
             else:
                 status, report = collect(process, output, item | {"tools_approved": args.approve_tools})
-        receipt = write_receipt(task, item, args.harness, args.model, status, report)
+        proof = "git-clean-at-start" if verify_git else "caller-supplied"
+        if verify_git and item["read_only"]:
+            try:
+                require_clean_git(project, item["revision"])
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                status = status or 1
+                notice = f"Read-only snapshot check failed: {error}\n"
+                report = notice + report[:REPORT_LIMIT - len(notice)]
+            else:
+                proof = "git-clean-before-and-after"
+        receipt = write_receipt(task, item, args.harness, args.model, status, report, revision_proof=proof)
         print(f"Recorded {receipt.relative_to(task)}")
         return status
     finally:
