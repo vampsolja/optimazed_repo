@@ -62,7 +62,7 @@ sdlc init input-validation --title "Validate input length" --owner team
 sdlc status work/input-validation
 ```
 
-A fresh task has open gates. Fill `work/input-validation/task-contract.md`, record evidence in the task artifacts, and update the gates in `task.json`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
+A fresh task has open gates. Fill `work/input-validation/task-contract.md`, record evidence with `sdlc evidence`, and record explicit owner gate decisions with `sdlc gate`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
 
 From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `python3 scripts/sdlc.py ...`.
 
@@ -97,7 +97,7 @@ and show its status. Tasks live under `work/` in that project. The plugin delega
 
 Release `1.0.0`:
 
-- **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
+- **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.
 - **May change:** the documentation section structure and guide text, additional gates and checks, and report formats.
 - **Not promised:** an SLA, support for third-party models, providers, or harnesses.

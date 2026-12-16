@@ -94,6 +94,144 @@ class SdlcTests(unittest.TestCase):
             self.assertFalse(marker.exists())
             self.assertEqual(list(task.glob("*-evidence-*.json")), [])
 
+    def test_gate_command_records_owner_decision_and_updates_timestamp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            before = json.loads((task / "task.json").read_text(encoding="utf-8"))
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "intake", "--status", "pass",
+                        "--owner", "owner", "--evidence", "task-contract.md: criteria",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("intake=pass", stdout.getvalue())
+            after = json.loads((task / "task.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                after["gates"]["intake"],
+                {"status": "pass", "owner": "owner", "evidence": "task-contract.md: criteria"},
+            )
+            self.assertEqual(after["gates"]["design"], before["gates"]["design"])
+            self.assertEqual(after["updated_at"], sdlc.date.today().isoformat())
+
+    def test_gate_command_waiver_requires_reason_and_supports_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "release", "--status", "waived",
+                        "--owner", "owner", "--evidence", "release-checklist.md: owner",
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("reason is empty", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "release", "--status", "waived",
+                        "--owner", "owner", "--evidence", "release-checklist.md: owner",
+                        "--reason", "synthetic task", "--json",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertEqual(payload["gate"], "release")
+            self.assertEqual(payload["status"], "waived")
+            self.assertEqual(payload["updated_at"], sdlc.date.today().isoformat())
+            updated = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(updated["gates"]["release"]["reason"], "synthetic task")
+
+    def test_gate_command_rejects_invalid_decision_without_changing_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            cases = [
+                ["gate", str(task), "intake", "--status", "pass", "--owner", "owner"],
+                [
+                    "gate", str(task), "intake", "--status", "pass",
+                    "--owner", "owner", "--evidence", "design.md: decision",
+                ],
+                [
+                    "gate", str(task), "release", "--status", "pass",
+                    "--owner", "owner", "--evidence", "release-checklist.md: checks",
+                ],
+            ]
+            for argv in cases:
+                with (
+                    self.subTest(argv=argv),
+                    contextlib.redirect_stdout(io.StringIO()),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    self.assertEqual(sdlc.main(argv), 1)
+                self.assertEqual(manifest.read_bytes(), original)
+
+    def test_gate_command_keeps_high_risk_release_blocked_without_approval_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            update_manifest(task, lambda data: data.__setitem__("risk_level", "high"))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "release", "--status", "waived",
+                        "--owner", "owner", "--evidence", "release-checklist.md: checks",
+                        "--reason", "high risk test",
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("human autonomy approval evidence", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+
+    def test_gate_command_refuses_task_with_existing_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            update_manifest(task, lambda data: data.pop("autonomy"))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                code = sdlc.main(
+                    [
+                        "gate", str(task), "intake", "--status", "pass",
+                        "--owner", "owner", "--evidence", "task-contract.md: criteria",
+                    ]
+                )
+            self.assertEqual(code, 1)
+            self.assertIn("fix validation errors first", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+
+    def test_gate_command_write_failure_preserves_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            stderr = io.StringIO()
+            with unittest.mock.patch.object(
+                sdlc.tempfile, "NamedTemporaryFile", side_effect=OSError("disk full")
+            ):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                    code = sdlc.main(
+                        [
+                            "gate", str(task), "intake", "--status", "pass",
+                            "--owner", "owner", "--evidence", "task-contract.md: criteria",
+                        ]
+                    )
+            self.assertEqual(code, 1)
+            self.assertIn("Cannot record gate decision: disk full", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+
     def test_creation_failure_preserves_unrelated_files_added_to_new_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "task"

@@ -7,7 +7,7 @@ An operating control plane for managing the full development lifecycle with AI. 
 AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
 
 - Start with `python3 scripts/sdlc.py init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
-- `check` validates artifacts and gates, `status` shows one task, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
+- `check` validates artifacts and gates, `status` shows one task, `evidence` records test/review records, `gate` records an explicit owner decision, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
 - Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](task.schema.json).
 - Validation is structural: it does not authenticate approvers, prove evidence or sandbox execution, and it does not replace legal, security or domain review.
@@ -48,6 +48,7 @@ python3 scripts/sdlc.py check work/demo-task
 | `check [path\|--all]` | Validate artifacts and gates | `--json`: array of reports |
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
 | `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
+| `gate <path> <gate>` | Record an explicit owner decision for one gate | `--json`: `path`, `gate`, `status`, `updated_at` |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
@@ -63,7 +64,7 @@ Task creation uses exclusive file creation and refuses collisions, including sym
 - [Templates](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
 - [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
 - [Example](../../examples/sdlc-demo/README.md) — a synthetic task with pass and waived gates, showing the boundary of evidence.
-- `scripts/sdlc.py` — workspace creation, status, gate checking, schema migration and learning record.
+- `scripts/sdlc.py` — workspace creation, status, gate checking, evidence and gate-decision recording, schema migration and learning record.
 
 ## Task model
 
@@ -109,6 +110,22 @@ Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.j
 the records from `eval-plan.md` or `risk-register.md`. The task owner evaluates the evidence and updates gate decisions in
 `task.json`. Recording evidence neither authenticates the reviewer nor changes gate status.
 
+### Record a gate decision
+
+The owner records each decision explicitly; the CLI does not infer or approve a gate. For example:
+
+```bash
+sdlc gate work/demo-task intake --status pass --owner demo-owner --evidence "task-contract.md: criteria"
+sdlc gate work/demo-task implementation --status waived --owner demo-owner \
+  --evidence "decision-log.md: diff/commit" --reason "Demonstration task"
+```
+
+`--status` is `pending`, `pass`, `fail` or `waived`. A `pass` or `waived` decision needs a non-empty `--owner` and
+`--evidence`; `waived` also needs `--reason`. The command validates the resulting task against the schema and gate rules
+before atomically replacing `task.json`, updates `updated_at`, and refuses tasks that already have validation errors. It does
+not authenticate the owner, edit `decision-log.md` or other artifacts, or execute tests. Use `--json` for machine-readable
+output. The release gate still requires prior gates and, for high risk, recorded human approval evidence.
+
 ### OpenCode tool-call limit
 
 The OpenCode plugin reads `autonomy.max_tool_calls` before invoking `sdlc_status` or `sdlc_check`. Both tools share the
@@ -117,8 +134,8 @@ a slot before starting the CLI, including calls whose CLI command later fails. S
 section use the compatibility default of 40 calls.
 
 The counter is in memory and starts fresh in a new session or after the plugin reloads. New task creation, direct CLI use,
-and other OpenCode tools are outside this counter. The limit does not replace OpenCode filesystem permissions or enforce
-the other autonomy settings.
+and other OpenCode tools are outside this counter. Gate decisions from `sdlc gate` are CLI-only and are not exposed by the
+plugin. The limit does not replace OpenCode filesystem permissions or enforce the other autonomy settings.
 
 ## Self-learning
 
@@ -165,4 +182,4 @@ A gate with status `pass` requires non-empty `owner` and `evidence`, and the evi
 
 ## Limitations
 
-The product helps organize work and makes gaps visible. It does not guarantee model correctness and does not replace a legal opinion, a security audit or domain expertise. The checks do not execute code from the workspace and reject symlink artifacts; they do not confirm the safety of content. If evidence is missing, the correct status is `pending` or `fail`, not `pass`.
+The product helps organize work and makes gaps visible. It does not guarantee model correctness and does not replace a legal opinion, a security audit or domain expertise. The checks do not execute code from the workspace and reject symlink artifacts; they do not confirm the safety of content. Recording evidence or a gate decision does not authenticate the reviewer or owner. If evidence is missing, the correct status is `pending` or `fail`, not `pass`.

@@ -506,6 +506,63 @@ def validate_manifest_schema(manifest: dict, manifest_path: Path, schema: dict |
         return [f"{display(manifest_path)}: schema: {error}"]
 
 
+def validate_gates(
+    manifest: dict,
+    manifest_path: Path,
+    autonomy: object,
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    risk_level = manifest.get("risk_level")
+    if not isinstance(autonomy, dict):
+        autonomy = {}
+    gates = manifest.get("gates")
+    if not isinstance(gates, dict):
+        errors.append(f"{display(manifest_path)}: gates must be an object")
+    else:
+        for gate in GATES:
+            entry = gates.get(gate)
+            if not isinstance(entry, dict):
+                errors.append(f"{display(manifest_path)}: missing gate {gate}")
+                continue
+            status = entry.get("status")
+            if not is_nonempty_str(status) or status not in GATE_STATUSES:
+                errors.append(f"{display(manifest_path)}: gate {gate} has invalid status {status!r}")
+                continue
+            if status in {"pass", "waived"}:
+                owner = entry.get("owner")
+                evidence = entry.get("evidence")
+                if not is_nonempty_str(owner):
+                    errors.append(f"{display(manifest_path)}: gate {gate} is {status} but owner is empty")
+                if not is_nonempty_str(evidence):
+                    errors.append(f"{display(manifest_path)}: gate {gate} is {status} but evidence is empty")
+                elif not any(hint in evidence.lower() for hint in GATE_EVIDENCE_HINTS[gate]):
+                    hints = ", ".join(GATE_EVIDENCE_HINTS[gate])
+                    errors.append(
+                        f"{display(manifest_path)}: gate {gate} is {status} but evidence should reference one of: {hints}"
+                    )
+            if status == "waived" and not is_nonempty_str(entry.get("reason")):
+                errors.append(f"{display(manifest_path)}: gate {gate} is waived but reason is empty")
+            if status in {"pending", "fail"}:
+                warnings.append(f"gate {gate} is {status}")
+        release = gates.get("release")
+        if isinstance(release, dict) and release.get("status") in {"pass", "waived"}:
+            if release.get("status") == "pass":
+                for gate in GATES[:-1]:
+                    prior = gates.get(gate)
+                    if not isinstance(prior, dict) or prior.get("status") not in {"pass", "waived"}:
+                        errors.append(
+                            f"{display(manifest_path)}: release gate is pass but {gate} gate is not pass/waived"
+                        )
+            if risk_level == "high" and release.get("status") in {"pass", "waived"} and (
+                not is_nonempty_str(autonomy.get("human_approver"))
+                or not is_nonempty_str(autonomy.get("approval_evidence"))
+            ):
+                errors.append(
+                    f"{display(manifest_path)}: high-risk release decision requires human autonomy approval evidence"
+                )
+
+
 def validate_task(task_dir: Path) -> tuple[list[str], list[str], dict | None]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -615,51 +672,7 @@ def validate_task(task_dir: Path) -> tuple[list[str], list[str], dict | None]:
     if not is_nonempty_str(stage) or stage not in STAGES:
         errors.append(f"{display(manifest_path)}: unknown stage {stage!r}")
 
-    gates = manifest.get("gates")
-    if not isinstance(gates, dict):
-        errors.append(f"{display(manifest_path)}: gates must be an object")
-    else:
-        for gate in GATES:
-            entry = gates.get(gate)
-            if not isinstance(entry, dict):
-                errors.append(f"{display(manifest_path)}: missing gate {gate}")
-                continue
-            status = entry.get("status")
-            if not is_nonempty_str(status) or status not in GATE_STATUSES:
-                errors.append(f"{display(manifest_path)}: gate {gate} has invalid status {status!r}")
-                continue
-            if status in {"pass", "waived"}:
-                owner = entry.get("owner")
-                evidence = entry.get("evidence")
-                if not is_nonempty_str(owner):
-                    errors.append(f"{display(manifest_path)}: gate {gate} is {status} but owner is empty")
-                if not is_nonempty_str(evidence):
-                    errors.append(f"{display(manifest_path)}: gate {gate} is {status} but evidence is empty")
-                elif not any(hint in evidence.lower() for hint in GATE_EVIDENCE_HINTS[gate]):
-                    hints = ", ".join(GATE_EVIDENCE_HINTS[gate])
-                    errors.append(
-                        f"{display(manifest_path)}: gate {gate} is {status} but evidence should reference one of: {hints}"
-                    )
-            if status == "waived" and not is_nonempty_str(entry.get("reason")):
-                errors.append(f"{display(manifest_path)}: gate {gate} is waived but reason is empty")
-            if status in {"pending", "fail"}:
-                warnings.append(f"gate {gate} is {status}")
-        release = gates.get("release")
-        if isinstance(release, dict) and release.get("status") in {"pass", "waived"}:
-            if release.get("status") == "pass":
-                for gate in GATES[:-1]:
-                    prior = gates.get(gate)
-                    if not isinstance(prior, dict) or prior.get("status") not in {"pass", "waived"}:
-                        errors.append(
-                            f"{display(manifest_path)}: release gate is pass but {gate} gate is not pass/waived"
-                        )
-            if risk_level == "high" and release.get("status") in {"pass", "waived"} and (
-                not is_nonempty_str(autonomy.get("human_approver"))
-                or not is_nonempty_str(autonomy.get("approval_evidence"))
-            ):
-                errors.append(
-                    f"{display(manifest_path)}: high-risk release decision requires human autonomy approval evidence"
-                )
+    validate_gates(manifest, manifest_path, autonomy, errors, warnings)
 
     for artifact in ARTIFACTS:
         path = task_dir / artifact
@@ -932,6 +945,77 @@ def cmd_evidence(args: argparse.Namespace) -> int:
     return exit_code
 
 
+def cmd_gate(args: argparse.Namespace) -> int:
+    task_dir = Path(args.path).expanduser()
+    errors, _, _ = validate_task(task_dir)
+    if errors:
+        print("Cannot record gate decision: fix validation errors first.", file=sys.stderr)
+        for error in errors:
+            print(f"Error: {error}", file=sys.stderr)
+        return 1
+    try:
+        manifest = load_manifest(task_dir)
+        task_schema = load_task_schema()
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as error:
+        print(f"Cannot record gate decision: {error}", file=sys.stderr)
+        return 1
+
+    manifest_path = task_dir / "task.json"
+    decision = {
+        "status": args.status,
+        "owner": args.owner.strip(),
+        "evidence": args.evidence.strip(),
+    }
+    reason = args.reason.strip() if args.reason is not None else ""
+    if reason:
+        decision["reason"] = reason
+    updated = {
+        **manifest,
+        "updated_at": date.today().isoformat(),
+        "gates": {**manifest["gates"], args.gate: decision},
+    }
+    candidate_errors: list[str] = []
+    candidate_errors.extend(validate_manifest_schema(updated, manifest_path, task_schema))
+    validate_gates(updated, manifest_path, updated.get("autonomy"), candidate_errors, [])
+    if candidate_errors:
+        print("Cannot record gate decision: decision would make the task invalid.", file=sys.stderr)
+        for error in candidate_errors:
+            print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=task_dir, prefix=".task-", suffix=".tmp", delete=False
+        ) as handle:
+            temp_path = Path(handle.name)
+            handle.write(json.dumps(updated, ensure_ascii=False, indent=2) + "\n")
+        temp_path.replace(manifest_path)
+    except (OSError, ValueError) as error:
+        print(f"Cannot record gate decision: {error}", file=sys.stderr)
+        return 1
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "path": str(task_dir),
+                    "gate": args.gate,
+                    "status": args.status,
+                    "updated_at": updated["updated_at"],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        print(f"Updated {display(task_dir)}: {args.gate}={args.status}")
+    return 0
+
+
 def cmd_learn(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
     errors, _, manifest = validate_task(task_dir)
@@ -1147,6 +1231,16 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser.add_argument("path")
     status_parser.add_argument("--json", action="store_true", help="print machine-readable result")
     status_parser.set_defaults(func=cmd_status)
+
+    gate_parser = subparsers.add_parser("gate", help="record an explicit owner decision for one gate")
+    gate_parser.add_argument("path")
+    gate_parser.add_argument("gate", choices=GATES)
+    gate_parser.add_argument("--status", required=True, choices=sorted(GATE_STATUSES))
+    gate_parser.add_argument("--owner", default="", help="gate owner recorded with the decision")
+    gate_parser.add_argument("--evidence", default="", help="artifact reference supporting the decision")
+    gate_parser.add_argument("--reason", help="required when status is waived")
+    gate_parser.add_argument("--json", action="store_true", help="print machine-readable result")
+    gate_parser.set_defaults(func=cmd_gate)
 
     evidence_parser = subparsers.add_parser("evidence", help="record test or review evidence without changing gates")
     evidence_types = evidence_parser.add_subparsers(dest="kind", required=True)
