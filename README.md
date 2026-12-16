@@ -89,6 +89,10 @@ and show its status. Tasks live under `work/` in that project. The plugin delega
 Use [`sdlc run-opencode`](docs/sdlc/README.md#managed-opencode-launch) on macOS to launch OpenCode with the task's
 step, retry, time and network policy.
 
+Use [`sdlc cycle`](docs/sdlc/README.md#agent-handoff-cycle) to hand off a task to an agent, keep its report
+and resume from the next owner decision. The handoff format works with an external harness and the optional
+managed OpenCode adapter.
+
 ## What is inside
 
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.

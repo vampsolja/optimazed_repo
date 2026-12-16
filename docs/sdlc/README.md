@@ -49,6 +49,7 @@ python3 scripts/sdlc.py check work/demo-task
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
 | `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
 | `gate <path> <gate>` | Record an explicit owner decision for one gate | `--json`: `path`, `gate`, `status`, `updated_at` |
+| `cycle next\|record\|run` | Prepare a portable handoff, record a result or run the OpenCode adapter | `next` prints JSON |
 | `review-packet` | Collect recorded test outcomes for an exact revision | Versioned JSON on stdout |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
@@ -187,6 +188,47 @@ Set `filesystem_scope` to existing project-relative directories or the special v
   gateway accepts only a provider on `127.0.0.1`. With `allowlisted`, the provider origin must appear exactly in
   `network_allowlist`. With `required`, the operator selects the single endpoint. Remote endpoints require HTTPS.
   Unsupported hosts fail before launching OpenCode.
+
+## Agent handoff cycle
+
+Use `sdlc cycle next` to prepare a JSON assignment for the first pending gate. The planner, architect,
+implementer, verifier and reviewer receive different instructions and artifact references. Failed gates and the
+release gate require an owner decision. Once a receipt exists for an assignment, the cycle returns it to the owner.
+
+```bash
+sdlc cycle next work/demo-task --revision "$revision" > assignment.json
+```
+
+Pass the assignment to a harness authorized for the project. Its policy fields describe the constraints to enforce.
+Use the same revision label for test evidence, review and the assignment. After an implementation changes the code,
+identify the resulting snapshot before recording verification evidence. The CLI uses the label supplied by the caller.
+
+```bash
+sdlc cycle record work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --harness "$harness" --model "$model" --exit-code "$exit_code" < report.md
+```
+
+The CLI writes one receipt per assignment under the task's `.sdlc-cycle/` directory and rejects duplicates. The receipt names the harness, model, input revision
+and reported exit code. External harnesses supply their own results. The owner checks the evidence, references the receipt from the
+appropriate task artifact and records a decision with `sdlc gate`. Changed manifest state or revision invalidates an
+earlier assignment for new submissions. The next invocation after a gate decision picks up the next handoff.
+Use a higher `--attempt` value explicitly to prepare another run for the same gate and revision.
+
+The managed OpenCode adapter runs the same assignment on macOS and saves its response as a receipt.
+
+```bash
+sdlc cycle run work/demo-task --revision "$revision" --plugin ai-sdlc-install/plugins/opencode \
+  --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID"
+```
+
+Add `--verify-git` when the revision is a full Git commit ID. It checks that HEAD matches and the worktree is clean
+before the launch. Read-only runs check it again before recording the receipt. Receipts record the checks actually
+performed. A report imported from an external harness carries a caller-supplied revision.
+
+Managed runs force read-only access for planning, design, verification and review. For implementation, the manifest
+and the optional `--approve-tools` flag govern workspace access. An already recorded assignment returns the existing
+receipt without calling the provider. An active marker yields `wait` and blocks report import for that attempt. A crash
+can leave this marker under `.sdlc-runtime/`. Check that the run has stopped before removing it. CI continues to check owner gate decisions.
 
 ## Self-learning
 

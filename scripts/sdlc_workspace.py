@@ -50,7 +50,7 @@ class Workspace:
         self.scratch = root / "shell"
         self.scratch.mkdir()
         self.profile = root / "workspace.sb"
-        protected = (project / ".git", project / ".opencode", project / ".sdlc-runtime", plugin)
+        protected = (project / ".git", project / ".opencode", project / ".sdlc-runtime", task / ".sdlc-cycle", plugin)
         files = (task / "task.json", project / "opencode.json", project / "opencode.jsonc")
         denied = f"{filters('subpath', protected)} {filters('literal', files)}"
         readable = filters("subpath", ("/System", "/usr/lib", "/usr/share", "/bin", "/usr/bin", *scopes, self.scratch))

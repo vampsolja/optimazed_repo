@@ -36,10 +36,13 @@ class ManagedOpenCodeTests(unittest.TestCase):
                 self.assertEqual(written["exit_code"], 0, written)
                 result = workspace.execute({
                     "operation": "shell",
-                    "command": "grep fixed ok.txt && ! cat escape && ! (echo bad > escape) && ! (echo bad > task.json)",
+                    "command": (
+                        "grep fixed ok.txt && ! cat escape && ! (echo bad > escape) "
+                        "&& ! (echo bad > task.json) && ! mkdir .sdlc-cycle"
+                    ),
                 })
                 self.assertEqual(result["exit_code"], 0, result)
-                self.assertEqual(result["output"].count("Operation not permitted"), 3)
+                self.assertEqual(result["output"].count("Operation not permitted"), 4)
                 self.assertEqual(outside.read_text(encoding="utf-8"), "protected")
                 self.assertEqual(manifest.read_text(encoding="utf-8"), "policy")
                 with self.assertRaisesRegex(ValueError, "outside filesystem_scope"):

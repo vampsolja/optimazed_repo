@@ -16,6 +16,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import IO
 from urllib.parse import SplitResult, urlsplit
 
 from sdlc_workspace import Workspace, workspace_paths
@@ -175,7 +176,9 @@ def stop_process(process: subprocess.Popen, *, force: bool = False) -> None:
         process.wait()
 
 
-def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
+def run(
+    task: Path, manifest: dict, args: argparse.Namespace, *, read_only: bool = False, stdout: IO | None = None,
+) -> int:
     if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").is_file():
         raise ValueError("a managed sandbox is currently available only on macOS")
     policy = manifest.get("autonomy")
@@ -194,7 +197,9 @@ def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
     scopes = workspace_paths(project, task.resolve(), policy)
     if args.approve_tools and policy["level"] == "suggest":
         raise ValueError("the task's suggest policy does not permit edits or shell")
-    enable_workspace = args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
+    enable_workspace = not read_only and (
+        args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
+    )
     deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
 
     with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
@@ -261,7 +266,7 @@ def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
                     with subprocess.Popen(
                         [*launch, "run", "--server", f"http://127.0.0.1:{server_port}", "--archived",
                          "--format", "json", "--agent", "build", "-m", "sdlc/managed", "--", prompt],
-                        cwd=root, env=env, start_new_session=True,
+                        cwd=root, env=env, start_new_session=True, stdout=stdout,
                     ) as client:
                         try:
                             return client.wait(timeout=max(0, deadline - time.monotonic()))

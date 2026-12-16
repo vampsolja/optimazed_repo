@@ -1282,6 +1282,52 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_cycle(args: argparse.Namespace) -> int:
+    from sdlc_cycle import REPORT_LIMIT, active_path, assignment, receipt_path, write_receipt
+
+    path = Path(args.path).expanduser().absolute()
+    result, manifest = task_result(path)
+    if result["errors"] or manifest is None:
+        for error in result["errors"]:
+            print(error, file=sys.stderr)
+        return 1
+    revision = args.revision.strip()
+    if not revision or args.attempt < 1:
+        print("Cycle requires a non-empty revision and a positive attempt.", file=sys.stderr)
+        return 1
+    gate = next_gate(result["gates"])
+    try:
+        item = assignment(manifest, revision, result["gates"], gate, GATE_EVIDENCE_HINTS.get(gate or "", ()), args.attempt)
+        assignment_id = item.get("assignment")
+        active = (
+            assignment_id is not None and path.parent.name == "work"
+            and os.path.lexists(active_path(path, assignment_id))
+        )
+        if args.cycle_action == "record":
+            if assignment_id != args.assignment or item["action"] != "agent":
+                raise ValueError("assignment is stale or no agent can act on this gate")
+            if active:
+                raise ValueError("the managed attempt has an active marker")
+            report = sys.stdin.read(REPORT_LIMIT + 1)
+            output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
+            print(f"Recorded {output.relative_to(path)}")
+        else:
+            if assignment_id is not None and receipt_path(path, assignment_id).is_file():
+                item["action"] = "owner"
+                item["receipt"] = receipt_path(path, assignment_id).relative_to(path).as_posix()
+            elif active:
+                item["action"] = "wait"
+            if args.cycle_action == "run" and item["action"] == "agent":
+                from sdlc_cycle import run_opencode_assignment
+
+                return run_opencode_assignment(path, manifest, item, args)
+            print(json.dumps(item, ensure_ascii=False, indent=2))
+    except (OSError, TypeError, ValueError) as error:
+        print(f"Cycle: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_run_opencode(args: argparse.Namespace) -> int:
     from sdlc_opencode import run
 
@@ -1358,6 +1404,34 @@ def build_parser() -> argparse.ArgumentParser:
     gate_parser.add_argument("--reason", help="required when status is waived")
     gate_parser.add_argument("--json", action="store_true", help="print machine-readable result")
     gate_parser.set_defaults(func=cmd_gate)
+
+    cycle = subparsers.add_parser("cycle", help="hand off SDLC work and record results from any harness")
+    cycle_actions = cycle.add_subparsers(dest="cycle_action", required=True)
+    cycle_next = cycle_actions.add_parser("next", help="show the next agent assignment or owner decision as JSON")
+    cycle_next.add_argument("path")
+    cycle_next.add_argument("--revision", required=True, help="exact source snapshot identifier")
+    cycle_next.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_next.set_defaults(func=cmd_cycle)
+    cycle_record = cycle_actions.add_parser("record", help="record an external harness report from stdin")
+    cycle_record.add_argument("path")
+    cycle_record.add_argument("--revision", required=True)
+    cycle_record.add_argument("--assignment", required=True)
+    cycle_record.add_argument("--harness", required=True)
+    cycle_record.add_argument("--model", required=True)
+    cycle_record.add_argument("--exit-code", type=int, required=True)
+    cycle_record.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_record.set_defaults(func=cmd_cycle)
+
+    cycle_run = cycle_actions.add_parser("run", help="run the next assignment through the managed OpenCode adapter")
+    cycle_run.add_argument("path")
+    cycle_run.add_argument("--revision", required=True)
+    cycle_run.add_argument("--plugin", required=True)
+    cycle_run.add_argument("--endpoint", required=True)
+    cycle_run.add_argument("--model", required=True)
+    cycle_run.add_argument("--approve-tools", action="store_true")
+    cycle_run.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
+    cycle_run.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_run.set_defaults(func=cmd_cycle)
 
     managed = subparsers.add_parser("run-opencode", help="run OpenCode with the task's runtime policy")
     managed.add_argument("path", help="task directory under the project's work directory")
