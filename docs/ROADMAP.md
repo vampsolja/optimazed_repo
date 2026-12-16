@@ -110,7 +110,7 @@ The goal is to create a practical, verifiable reference on the full ML lifecycle
 - [x] Package the CLI: `pyproject.toml`, entry point `sdlc`, `--version`, `CHANGELOG.md`.
 - [x] Add required repository documents: license, contributing, security, support, governance, issue templates.
 - [x] Verify CLI installation in a separate CI job.
-- [ ] Publish the tag and release after explicit owner permission.
+- [x] Publish the `v1.0.0` tag and release after explicit owner permission (2026-12-11).
 - [ ] Attract an external reviewer and a second maintainer.
 - [ ] Close legal review or explicitly limit the scope of the materials.
 
@@ -122,7 +122,7 @@ The goal is to create a practical, verifiable reference on the full ML lifecycle
 ### 11. Runnable examples
 
 - [x] Offline RAG example: hybrid retrieval, rerank, access filtering, graph expansion over explicit links, eval and tests.
-- [ ] Add real embeddings/vector DB and entity GraphRAG instead of a toy proxy.
+- [x] Add real embeddings/vector DB and entity GraphRAG instead of a toy proxy: [rag-real](../examples/rag-real/README.md) uses on-device or OpenAI-compatible embeddings, a SQLite vector index and an entity relation graph.
 - [x] Offline agent/eval example: fake read-only tools, allowlist, refusal, prompt injection and a harness with metrics.
 - [x] Add a harness for measuring tokens/time/retries from JSONL traces without prices or currencies.
 
