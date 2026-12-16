@@ -101,6 +101,19 @@ class CycleTests(unittest.TestCase):
         tracked.write_text("after\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "clean Git checkout"):
             require_clean_git(project, head)
+        for flag in ("assume-unchanged", "skip-worktree"):
+            with self.subTest(flag=flag):
+                tracked.write_text("before\n", encoding="utf-8")
+                subprocess.run([*base, "update-index", f"--{flag}", "sample.txt"], check=True)
+                try:
+                    tracked.write_text("hidden change\n", encoding="utf-8")
+                    self.assertEqual(subprocess.check_output([*base, "status", "--porcelain"], text=True), "")
+                    with self.assertRaisesRegex(ValueError, "hidden by Git index flags"):
+                        require_clean_git(project, head)
+                finally:
+                    tracked.write_text("before\n", encoding="utf-8")
+                    subprocess.run([*base, "update-index", f"--no-{flag}", "sample.txt"], check=True)
+        require_clean_git(project, head)
 
     def test_owner_decisions_advance_roles_and_release_stays_with_owner(self):
         for gate, role in (("intake", "planner"), ("design", "architect"), ("plan", "planner"),

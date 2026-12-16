@@ -222,7 +222,8 @@ sdlc cycle run work/demo-task --revision "$revision" --plugin ai-sdlc-install/pl
 ```
 
 Add `--verify-git` when the revision is a full Git commit ID. It checks that HEAD matches and the worktree is clean
-before the launch. Read-only runs check it again before recording the receipt. Receipts record the checks actually
+before the launch. Git index flags that hide tracked paths, including sparse-checkout flags, block this check.
+Read-only runs check the snapshot again before recording the receipt. Receipts record the checks actually
 performed. A report imported from an external harness carries a caller-supplied revision.
 
 Managed runs force read-only access for planning, design, verification and review. For implementation, the manifest

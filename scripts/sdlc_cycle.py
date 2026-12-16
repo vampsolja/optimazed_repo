@@ -111,6 +111,9 @@ def require_clean_git(project: Path, revision: str) -> None:
         raise ValueError("the managed project's root must be the Git root for --verify-git")
     if read_git("rev-parse", "--verify", "HEAD") != revision:
         raise ValueError("--verify-git requires the complete commit ID of HEAD")
+    index_entries = read_git("ls-files", "-v", "-z")
+    if any(entry and (entry[0] == "S" or entry[0].islower()) for entry in index_entries.split("\0")):
+        raise ValueError("--verify-git cannot attest paths hidden by Git index flags")
     if read_git("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none"):
         raise ValueError("--verify-git requires a clean Git checkout")
 
