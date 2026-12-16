@@ -47,6 +47,7 @@ python3 scripts/sdlc.py check work/demo-task
 | `init <id>` (`new`) | Create a workspace from templates | `--json`: `path`, `schema_version`, `files`, `next` |
 | `check [path\|--all]` | Validate artifacts and gates | `--json`: array of reports |
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
+| `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
@@ -87,6 +88,26 @@ work/<task-id>/
 ## Automation
 
 A consolidated report on documentation, gates, sources, tests and the repo map is assembled by `python3 scripts/automate.py --write reports/status.md`; CI does this weekly. A human works through the `Human review queue` and makes decisions. Details: [project automation](../automation.md).
+
+### Record task evidence
+
+Use the same revision identifier for the tested and reviewed code. The example uses a clean checkout: `HEAD` does
+not identify uncommitted changes. If testing a working diff, use an identifier for the exact snapshot instead.
+Run the test command from the project directory, then send the independent reviewer's report to the task:
+
+```bash
+revision=$(git rev-parse HEAD)
+sdlc evidence test --label unit --revision "$revision" work/demo-task -- python3 -m unittest discover -s tests
+sdlc evidence review work/demo-task --reviewer independent-reviewer --revision "$revision" < review.md
+```
+
+The test command runs directly with the supplied arguments and retains its normal output streams. SDLC records its exit
+status and returns that status after writing the record. It does not store the test arguments or output. A review report
+comes from standard input (up to 65,536 characters); its reviewer and revision are supplied by the caller.
+
+Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.json` file in the task directory. Reference
+the records from `eval-plan.md` or `risk-register.md`. The task owner evaluates the evidence and updates gate decisions in
+`task.json`. Recording evidence neither authenticates the reviewer nor changes gate status.
 
 ## Self-learning
 

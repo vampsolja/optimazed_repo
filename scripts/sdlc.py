@@ -7,11 +7,13 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TypeGuard
+from uuid import uuid4
 
 __version__ = "1.0.0"
 
@@ -864,6 +866,66 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_evidence(args: argparse.Namespace) -> int:
+    task_dir = Path(args.path).expanduser()
+    errors, _, _ = validate_task(task_dir)
+    if errors:
+        for error in errors:
+            print(f"Cannot record evidence: {error}", file=sys.stderr)
+        return 1
+
+    kind = args.kind
+    revision = args.revision.strip()
+    if not revision:
+        print("Cannot record evidence: revision must not be empty.", file=sys.stderr)
+        return 1
+
+    exit_code = 0
+    temp_path = None
+    try:
+        if kind == "test":
+            label = args.label.strip()
+            command = args.test_command
+            if command[:1] == ["--"]:
+                command = command[1:]
+            if not label or not command:
+                raise ValueError("provide a test label and a command after --")
+            return_code = subprocess.run(command, check=False).returncode
+            exit_code = return_code if return_code >= 0 else 128 - return_code
+            details = {"label": label, "exit_code": exit_code}
+        else:
+            reviewer = args.reviewer.strip()
+            limit = 65_536
+            report = sys.stdin.read(limit + 1)
+            if not reviewer or not report.strip() or len(report) > limit:
+                raise ValueError(f"provide a reviewer and a non-empty report of at most {limit} characters on stdin")
+            details = {"reviewer": reviewer, "report": report}
+
+        payload = {
+            "kind": kind,
+            "revision": revision,
+            "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            **details,
+        }
+        record = task_dir / f"{kind}-evidence-{uuid4().hex}.json"
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=task_dir, prefix=".evidence-", suffix=".tmp", delete=False
+        ) as handle:
+            temp_path = Path(handle.name)
+            json.dump(payload, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        temp_path.replace(record)
+    except (OSError, ValueError) as error:
+        print(f"Cannot record evidence: {error}", file=sys.stderr)
+        return 1
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+    print(f"Recorded {record}")
+    return exit_code
+
+
 def cmd_learn(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
     errors, _, manifest = validate_task(task_dir)
@@ -1079,6 +1141,20 @@ def build_parser() -> argparse.ArgumentParser:
     status_parser.add_argument("path")
     status_parser.add_argument("--json", action="store_true", help="print machine-readable result")
     status_parser.set_defaults(func=cmd_status)
+
+    evidence_parser = subparsers.add_parser("evidence", help="record test or review evidence without changing gates")
+    evidence_types = evidence_parser.add_subparsers(dest="kind", required=True)
+    test_evidence = evidence_types.add_parser("test", help="run a test command and record its exit status")
+    test_evidence.add_argument("--label", required=True)
+    test_evidence.add_argument("--revision", required=True, help="identifier of the tested code")
+    test_evidence.add_argument("path")
+    test_evidence.add_argument("test_command", nargs=argparse.REMAINDER, metavar="command")
+    test_evidence.set_defaults(func=cmd_evidence)
+    review_evidence = evidence_types.add_parser("review", help="record an independent review report from stdin")
+    review_evidence.add_argument("path")
+    review_evidence.add_argument("--reviewer", required=True)
+    review_evidence.add_argument("--revision", required=True, help="identifier of the reviewed code")
+    review_evidence.set_defaults(func=cmd_evidence)
 
     learn_parser = subparsers.add_parser("learn", help="create a learning record for a task")
     learn_parser.add_argument("path")

@@ -47,6 +47,52 @@ def close_all_gates(task_dir: Path) -> None:
 
 
 class SdlcTests(unittest.TestCase):
+    def test_evidence_records_test_results_and_review_without_changing_gates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            manifest = task / "task.json"
+            original = manifest.read_bytes()
+            with contextlib.redirect_stdout(io.StringIO()):
+                for code in (0, 7):
+                    result = sdlc.main([
+                        "evidence", "test", "--label", f"run-{code}", "--revision", "abc123", str(task), "--",
+                        sys.executable, "-c", f"raise SystemExit({code})",
+                    ])
+                    self.assertEqual(result, code)
+                with unittest.mock.patch("sys.stdin", io.StringIO("No findings.\nWindows unverified.\n")):
+                    result = sdlc.main([
+                        "evidence", "review", str(task), "--reviewer", "independent-model", "--revision", "abc123",
+                    ])
+                self.assertEqual(result, 0)
+
+            tests = [json.loads(path.read_text(encoding="utf-8")) for path in task.glob("test-evidence-*.json")]
+            self.assertCountEqual(
+                [(entry["label"], entry["exit_code"], entry["revision"]) for entry in tests],
+                [("run-0", 0, "abc123"), ("run-7", 7, "abc123")],
+            )
+            (review_path,) = task.glob("review-evidence-*.json")
+            review = json.loads(review_path.read_text(encoding="utf-8"))
+            self.assertEqual(review["reviewer"], "independent-model")
+            self.assertEqual(review["revision"], "abc123")
+            self.assertEqual(review["report"], "No findings.\nWindows unverified.\n")
+            self.assertEqual(manifest.read_bytes(), original)
+
+    def test_evidence_rejects_empty_review_and_does_not_run_on_invalid_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            task = make_task(root)
+            marker = root / "ran"
+            with contextlib.redirect_stderr(io.StringIO()), unittest.mock.patch("sys.stdin", io.StringIO("  \n")):
+                self.assertEqual(sdlc.main([
+                    "evidence", "review", str(task), "--reviewer", "model", "--revision", "abc123",
+                ]), 1)
+                self.assertEqual(sdlc.main([
+                    "evidence", "test", "--label", "invalid", "--revision", "abc123", str(root / "missing"), "--",
+                    sys.executable, "-c", f"from pathlib import Path; Path({str(marker)!r}).touch()",
+                ]), 1)
+            self.assertFalse(marker.exists())
+            self.assertEqual(list(task.glob("*-evidence-*.json")), [])
+
     def test_creation_failure_preserves_unrelated_files_added_to_new_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "task"
