@@ -34,6 +34,18 @@ Decisions about an AI system are usually spread across chats, and "done" means d
 
 ## Quick start
 
+From a successful [Quality CI](.github/workflows/quality.yml) run on `main`, download the `ai-sdlc-install` artifact. Extract its
+contents into `ai-sdlc-install/` in your project. With Python 3.12 or later, run from your project root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --no-deps ai-sdlc-install/*.whl
+sdlc --version
+```
+
+### Install from source
+
 Install from this checkout with Python 3.12 or later:
 
 ```bash
@@ -63,14 +75,14 @@ Install the CLI first, then add the plugin directory to the consuming project's 
 {
   "plugins": [
     {
-      "package": "../ai-sdlc-control-plane/plugins/opencode",
+      "package": "./ai-sdlc-install/plugins/opencode",
       "options": { "executable": ".venv/bin/sdlc" }
     }
   ]
 }
 ```
 
-Replace the package path with the path to this checkout's `plugins/opencode` directory. The optional executable path is
+If you installed from source, point `package` to the checkout's `plugins/opencode` directory. The optional executable path is
 relative to the consuming project; omit `options` to use `sdlc` from OpenCode's `PATH`. Ask the agent to create a task
 and show its status. Tasks live under `work/` in that project. The plugin delegates gate decisions to the CLI.
 
