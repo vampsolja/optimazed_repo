@@ -53,7 +53,7 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 
 ## Формат записей и офлайн-агрегация
 
-Храните по одному JSON-объекту на строку. Обязательные поля: `run_id`, `pair_id`, `arm` (`baseline` или `gated`), `task_id`, `repetition` (положительное целое), `agent_ms`, `review_ms`, `fix_ms`, `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Необязательные целые поля с возможным `null`: `reasoning_tokens`, `cache_read_tokens` и `cache_write_tokens`; они агрегируются как `n/a`, если хотя бы одна запись варианта их не содержит или задаёт `null`. Дополнительные метаданные вроде `model` или `notes` допустимы.
+Храните по одному JSON-объекту на строку. Обязательные поля: `run_id`, `pair_id`, `arm` (`baseline` или `gated`), `task_id`, `repetition` (положительное целое), `agent_ms`, `review_ms`, `fix_ms`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Поля ресурсов `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `reasoning_tokens`, `cache_read_tokens` и `cache_write_tokens` — необязательные целые с возможным `null`; если они недоступны, их опускают или задают `null`, а агрегат получает `n/a`. `total_tokens` вычисляется, когда доступны и токены запроса, и токены ответа. Дополнительные метаданные вроде `model` или `notes` допустимы.
 
 Для каждого `pair_id` должна быть ровно одна запись `baseline` и одна `gated` с одинаковыми `task_id` и `repetition`; дубли `run_id`, варианта и единицы task/repetition/arm отклоняются. Проверьте и агрегируйте файл офлайн:
 

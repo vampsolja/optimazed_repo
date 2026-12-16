@@ -53,7 +53,7 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 
 ## Record format and offline aggregation
 
-Store one JSON object per line. Required fields: `run_id`, `pair_id`, `arm` (`baseline` or `gated`), `task_id`, `repetition` (positive integer), `agent_ms`, `review_ms`, `fix_ms`, `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Optional nullable integer fields `reasoning_tokens`, `cache_read_tokens` and `cache_write_tokens` aggregate as `n/a` when any record in an arm omits them or sets `null`. Extra metadata fields such as `model` or `notes` are allowed.
+Store one JSON object per line. Required fields: `run_id`, `pair_id`, `arm` (`baseline` or `gated`), `task_id`, `repetition` (positive integer), `agent_ms`, `review_ms`, `fix_ms`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Resource fields `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `reasoning_tokens`, `cache_read_tokens` and `cache_write_tokens` are nullable optional integers; omit them or set `null` when unavailable, and the aggregate is `n/a`. `total_tokens` is derived when both prompt and completion tokens are available. Extra metadata fields such as `model` or `notes` are allowed.
 
 Each `pair_id` must contain exactly one `baseline` and one `gated` record with the same `task_id` and `repetition`; duplicate run ids, arm entries and task/repetition/arm units are rejected. Validate and aggregate the file offline:
 

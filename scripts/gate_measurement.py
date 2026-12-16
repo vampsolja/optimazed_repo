@@ -23,16 +23,30 @@ REQUIRED_FIELDS = {
     "agent_ms",
     "review_ms",
     "fix_ms",
-    "prompt_tokens",
-    "completion_tokens",
-    "tool_calls",
-    "retries",
     "acceptance_failures",
     "suite_regressions",
     "review_defects",
     "rework_cycles",
 }
-OPTIONAL_FIELDS = ("reasoning_tokens", "cache_read_tokens", "cache_write_tokens")
+OPTIONAL_FIELDS = (
+    "prompt_tokens",
+    "completion_tokens",
+    "tool_calls",
+    "retries",
+    "reasoning_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+)
+RESOURCE_FIELDS = (
+    "prompt_tokens",
+    "completion_tokens",
+    "total_tokens",
+    "tool_calls",
+    "retries",
+    "reasoning_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+)
 DEFECT_FIELDS = (
     "acceptance_failures",
     "suite_regressions",
@@ -51,14 +65,14 @@ class RunRecord:
     agent_ms: float
     review_ms: float
     fix_ms: float
-    prompt_tokens: int
-    completion_tokens: int
-    tool_calls: int
-    retries: int
     acceptance_failures: int
     suite_regressions: int
     review_defects: int
     rework_cycles: int
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    tool_calls: int | None = None
+    retries: int | None = None
     reasoning_tokens: int | None = None
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
@@ -68,7 +82,9 @@ class RunRecord:
         return self.agent_ms + self.review_ms + self.fix_ms
 
     @property
-    def total_tokens(self) -> int:
+    def total_tokens(self) -> int | None:
+        if self.prompt_tokens is None or self.completion_tokens is None:
+            return None
         return self.prompt_tokens + self.completion_tokens
 
     @property
@@ -133,12 +149,6 @@ def parse_record(raw: object, where: str) -> RunRecord:
         agent_ms=_non_negative_number(raw["agent_ms"], "agent_ms", where),
         review_ms=_non_negative_number(raw["review_ms"], "review_ms", where),
         fix_ms=_non_negative_number(raw["fix_ms"], "fix_ms", where),
-        prompt_tokens=_non_negative_int(raw["prompt_tokens"], "prompt_tokens", where),
-        completion_tokens=_non_negative_int(
-            raw["completion_tokens"], "completion_tokens", where
-        ),
-        tool_calls=_non_negative_int(raw["tool_calls"], "tool_calls", where),
-        retries=_non_negative_int(raw["retries"], "retries", where),
         acceptance_failures=_non_negative_int(
             raw["acceptance_failures"], "acceptance_failures", where
         ),
@@ -147,9 +157,7 @@ def parse_record(raw: object, where: str) -> RunRecord:
         ),
         review_defects=_non_negative_int(raw["review_defects"], "review_defects", where),
         rework_cycles=_non_negative_int(raw["rework_cycles"], "rework_cycles", where),
-        reasoning_tokens=optional["reasoning_tokens"],
-        cache_read_tokens=optional["cache_read_tokens"],
-        cache_write_tokens=optional["cache_write_tokens"],
+        **optional,
     )
 
 
@@ -259,19 +267,12 @@ def _arm_summary(records: list[RunRecord]) -> dict[str, typing.Any]:
             "total": _time_stats(record.total_ms for record in records),
         },
         "resources": {
-            "prompt_tokens": _resource_stats(record.prompt_tokens for record in records),
-            "completion_tokens": _resource_stats(
-                record.completion_tokens for record in records
-            ),
-            "total_tokens": _resource_stats(record.total_tokens for record in records),
-            "tool_calls": _resource_stats(record.tool_calls for record in records),
-            "retries": _resource_stats(record.retries for record in records),
+            field: _optional_resource_stats(records, field)
+            for field in RESOURCE_FIELDS
         },
     }
     for field in DEFECT_FIELDS:
         summary[field] = sum(getattr(record, field) for record in records)
-    for field in OPTIONAL_FIELDS:
-        summary["resources"][field] = _optional_resource_stats(records, field)
     return summary
 
 
@@ -343,11 +344,11 @@ def render(summary: dict[str, typing.Any]) -> str:
                     f"total={_stats_text(time['total'])}"
                 ),
                 (
-                    f"  resources: prompt_tokens={_stats_text(resources['prompt_tokens'])} "
-                    f"completion_tokens={_stats_text(resources['completion_tokens'])} "
-                    f"total_tokens={_stats_text(resources['total_tokens'])} "
-                    f"tool_calls={_stats_text(resources['tool_calls'])} "
-                    f"retries={_stats_text(resources['retries'])}"
+                    f"  resources: prompt_tokens={_optional_text(resources['prompt_tokens'])} "
+                    f"completion_tokens={_optional_text(resources['completion_tokens'])} "
+                    f"total_tokens={_optional_text(resources['total_tokens'])} "
+                    f"tool_calls={_optional_text(resources['tool_calls'])} "
+                    f"retries={_optional_text(resources['retries'])}"
                 ),
                 (
                     f"  optional: reasoning={_optional_text(resources['reasoning_tokens'])} "

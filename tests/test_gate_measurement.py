@@ -161,6 +161,22 @@ class SummaryTests(unittest.TestCase):
         self.assertIsNone(baseline["cache_read_tokens"])
         self.assertIsNone(gated["cache_write_tokens"])
 
+    def test_missing_resource_fields_are_allowed_and_report_na(self) -> None:
+        baseline = record(run_id="a", pair_id="a", arm="baseline", prompt_tokens=None)
+        del baseline["completion_tokens"]
+        del baseline["tool_calls"]
+        baseline["retries"] = None
+        records = [baseline, record(run_id="b", pair_id="a", arm="gated")]
+        summary = gate_measurement.summarize(gate_measurement.parse_records(records))
+        resources = summary["arms"]["baseline"]["resources"]
+        for field in ("prompt_tokens", "completion_tokens", "total_tokens", "tool_calls", "retries"):
+            self.assertIsNone(resources[field])
+        self.assertIsNotNone(summary["arms"]["gated"]["resources"]["total_tokens"])
+        text = gate_measurement.render(summary)
+        self.assertIn("prompt_tokens=n/a", text)
+        self.assertIn("total_tokens=n/a", text)
+        self.assertIn("tool_calls=n/a", text)
+
     def test_comparison_applies_documented_decision_rule(self) -> None:
         comparison = self.summary["comparison"]
         self.assertEqual(comparison["defect_free_rate_delta"], 1.0)
