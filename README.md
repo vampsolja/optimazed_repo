@@ -34,7 +34,7 @@ Decisions about an AI system are usually spread across chats, and "done" means d
 
 ## Quick start
 
-From a successful [Quality CI](.github/workflows/quality.yml) run on `main`, download the `ai-sdlc-install` artifact. Extract its
+From a successful Quality CI run on `main` (`.github/workflows/quality.yml`), download the `ai-sdlc-install` artifact. Extract its
 contents into `ai-sdlc-install/` in your project. With Python 3.12 or later, run from your project root:
 
 ```bash
@@ -68,7 +68,7 @@ From this checkout, try the [reference task](examples/sdlc-demo/README.md) with 
 
 ### Connect to OpenCode
 
-The local [OpenCode plugin](plugins/opencode/index.js) exposes `sdlc_init`, `sdlc_status`, and `sdlc_check` to agents.
+The local OpenCode plugin (`plugins/opencode/index.js`) exposes `sdlc_init`, `sdlc_status`, and `sdlc_check` to agents.
 Install the CLI first, then add the plugin directory to the consuming project's `opencode.json`:
 
 ```json

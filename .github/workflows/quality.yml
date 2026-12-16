@@ -21,6 +21,10 @@ jobs:
         run: python3 scripts/check_docs.py
       - name: Check Russian translations
         run: python3 scripts/check_translations.py
+      - name: Build and check documentation site
+        run: |
+          python3 scripts/build_site.py --out site-ci
+          python3 scripts/check_site.py --site site-ci
       - name: Lint Markdown
         run: npx --yes markdownlint-cli2@0.24.2 "**/*.md"
       - name: Report repository map
