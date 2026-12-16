@@ -118,6 +118,24 @@ def require_clean_git(project: Path, revision: str) -> None:
         raise ValueError("--verify-git requires a clean Git checkout")
 
 
+def claim_attempt(task: Path, assignment_id: str, *, external: bool = False) -> Path:
+    active = active_path(task, assignment_id)
+    active.parent.mkdir(exist_ok=True)
+    if active.parent.is_symlink() or not active.parent.is_dir():
+        raise ValueError("cycle state must be a directory without symlinks")
+    # Keep a marker after an uncatchable crash so the scheduler cannot spend this attempt again.
+    state = {"version": 1, "worker_pid": os.getpid(), "runner_pgid": None} if external else os.getpid()
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=active.parent, delete=False) as marker:
+        temporary = Path(marker.name)
+        try:
+            json.dump(state, marker)
+            marker.close()
+            os.link(temporary, active)
+        finally:
+            temporary.unlink(missing_ok=True)
+    return active
+
+
 def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int:
     import signal
 
@@ -133,14 +151,7 @@ def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int
             require_clean_git(project, item["revision"])
         except subprocess.TimeoutExpired as error:
             raise ValueError("Git snapshot inspection timed out") from error
-    active = active_path(task, item["assignment"])
-    runtime = active.parent
-    runtime.mkdir(exist_ok=True)
-    if runtime.is_symlink() or not runtime.is_dir():
-        raise ValueError("cycle state must be a directory without symlinks")
-    # If the process crashes, keep the marker for operator inspection rather than spending another model run.
-    with active.open("x", encoding="utf-8") as marker:
-        marker.write(f"{os.getpid()}\n")
+    active = claim_attempt(task, item["assignment"])
 
     def interrupt(_signum, _frame):
         raise KeyboardInterrupt

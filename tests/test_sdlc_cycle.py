@@ -1,18 +1,22 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import sdlc
-from sdlc_cycle import require_clean_git
+from sdlc_cycle import active_path, receipt_path, require_clean_git
+from sdlc_worker import execute
 
 
 class CycleTests(unittest.TestCase):
@@ -139,6 +143,116 @@ class CycleTests(unittest.TestCase):
                     tracked.write_text("before\n", encoding="utf-8")
                     subprocess.run([*base, "update-index", f"--no-{flag}", "sample.txt"], check=True)
         require_clean_git(project, head)
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
+    def test_detached_dispatch_survives_launcher_death_and_runs_once(self):
+        item = self.assignment()
+        project = self.task.parent.parent
+        runner = project / "runner.py"
+        runner.write_text(
+            "import json, sys, time\n"
+            "from pathlib import Path\n"
+            "item = json.load(sys.stdin)\n"
+            "with Path('invocations').open('a') as calls:\n"
+            "    calls.write(item['assignment'] + '\\n')\n"
+            "for _ in range(500):\n"
+            "    if Path('finish').is_file():\n"
+            "        print(item['role'], item['tools_approved'], sep=': ')\n"
+            "        break\n"
+            "    time.sleep(0.02)\n",
+            encoding="utf-8",
+        )
+        args = [
+            sys.executable, str(Path(sdlc.__file__).resolve()), "cycle", "dispatch", str(self.task),
+            "--revision", item["revision"], "--assignment", item["assignment"], "--harness", "local",
+            "--model", "fixture", "--runner", sys.executable, f"--runner-arg={runner}",
+        ]
+        launch_script = "import subprocess, sys, time; subprocess.run(sys.argv[1:], check=True); time.sleep(10)"
+        launcher = subprocess.Popen(
+            [sys.executable, "-c", launch_script, *args],
+            cwd=project, stdout=subprocess.DEVNULL,
+        )
+        finish = project / "finish"
+        try:
+            self.wait_for_file(project / "invocations")
+            self.assertIsNone(launcher.poll())
+            launcher.kill()
+            launcher.wait(timeout=5)
+            duplicate = subprocess.check_output(args, cwd=project, text=True, timeout=5)
+            self.assertEqual(json.loads(duplicate)["action"], "wait")
+            finish.touch()
+            receipt_file = receipt_path(self.task, item["assignment"])
+            self.wait_for_file(receipt_file)
+            receipt = json.loads(receipt_file.read_text())
+            self.assertEqual((receipt["exit_code"], receipt["report"]), (0, "planner: False"))
+            completed = subprocess.check_output(args, cwd=project, text=True, timeout=5)
+            self.assertEqual(json.loads(completed)["action"], "owner")
+            self.assertEqual((project / "invocations").read_text().splitlines(), [item["assignment"]])
+        finally:
+            finish.touch()
+            if launcher.poll() is None:
+                launcher.kill()
+                launcher.wait(timeout=5)
+
+    def wait_for_file(self, path):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if path.is_file():
+                return
+            time.sleep(0.02)
+        self.fail(f"{path.name} did not appear")
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
+    def test_worker_times_out_adapter_and_keeps_partial_report(self):
+        item = self.assignment()
+        item["policy"]["max_runtime_minutes"] = 1 / 60
+        script = (
+            "import json, os, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+            "json.load(sys.stdin); print(os.getpid(), flush=True); time.sleep(30)"
+        )
+        args = SimpleNamespace(
+            runner=sys.executable, runner_arg=["-c", script], harness="local", model="fixture", approve_tools=False,
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(execute(self.task, item, args), 124)
+        receipt = json.loads(receipt_path(self.task, item["assignment"]).read_text())
+        self.assertEqual(receipt["exit_code"], 124)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(receipt["report"]), 0)
+        self.assertFalse(active_path(self.task, item["assignment"]).exists())
+        self.assertEqual(self.assignment()["action"], "owner")
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
+    def test_recovery_waits_until_worker_and_adapter_group_have_stopped(self):
+        item = self.assignment()
+        marker = active_path(self.task, item["assignment"])
+        marker.parent.mkdir()
+        sleep = [sys.executable, "-c", "import time; time.sleep(30)"]
+        with subprocess.Popen(sleep) as worker, subprocess.Popen(sleep, start_new_session=True) as runner:
+            try:
+                marker.write_text(json.dumps({"version": 1, "worker_pid": worker.pid, "runner_pgid": runner.pid}))
+                args = (
+                    "cycle", "recover", str(self.task), "--revision", item["revision"], "--assignment",
+                    item["assignment"], "--reason", "Interrupted during the pilot.",
+                )
+                code, _, error = self.invoke(*args)
+                self.assertEqual(code, 1)
+                self.assertIn("live worker_pid", error)
+                worker.kill()
+                worker.wait(timeout=5)
+                code, _, error = self.invoke(*args)
+                self.assertEqual(code, 1)
+                self.assertIn("live runner_pgid", error)
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+                runner.kill()
+        code, _, error = self.invoke(*args)
+        self.assertEqual(code, 0, error)
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.assignment()["action"], "owner")
+        receipt = json.loads(receipt_path(self.task, item["assignment"]).read_text())
+        self.assertEqual((receipt["exit_code"], receipt["report"]), (125, "Interrupted during the pilot."))
 
     def test_owner_decisions_advance_roles_and_release_stays_with_owner(self):
         for gate, role in (("intake", "planner"), ("design", "architect"), ("plan", "planner"),

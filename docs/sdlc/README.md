@@ -218,6 +218,30 @@ appropriate task artifact and records a decision with `sdlc gate`. Changed manif
 earlier assignment for new submissions. The next invocation after a gate decision picks up the next handoff.
 Use a higher `--attempt` value explicitly to prepare another run for the same gate and revision.
 
+On POSIX, use `sdlc cycle dispatch` to run the current assignment through a trusted external adapter.
+The worker continues after the calling scheduler exits. Use `sdlc cycle exec` with the same arguments for a
+foreground run.
+
+```bash
+sdlc cycle dispatch work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --harness "$harness" --model "$model" --runner "$adapter"
+```
+
+The adapter runs from the project root, reads the JSON assignment on stdin and writes a plain-text report
+to stdout. Use repeated `--runner-arg=VALUE` options to pass arguments directly to the adapter. The worker
+applies the manifest's wall-time limit to the adapter process group and records the report and exit code.
+Choose an adapter that enforces the assignment's filesystem, shell, network, step and retry policy before
+giving it access to the workspace. The assignment's `tools_approved` field carries the owner's explicit
+`--approve-tools` decision for a writable implementation at policy level `approve`.
+
+If the worker crashes, the queue keeps that assignment at `wait`. Once its worker and adapter process
+group have stopped, close the interrupted attempt with a receipt before deciding whether to retry.
+
+```bash
+sdlc cycle recover work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --reason "The worker stopped before it could record the report."
+```
+
 The managed OpenCode adapter runs the same assignment on macOS and saves its response as a receipt.
 
 ```bash

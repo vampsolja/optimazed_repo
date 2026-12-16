@@ -1347,6 +1347,20 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             report = sys.stdin.read(REPORT_LIMIT + 1)
             output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
             print(f"Recorded {output.relative_to(path)}")
+        elif args.cycle_action == "recover":
+            from sdlc_worker import recover
+
+            output = recover(path, item, args)
+            print(f"Recorded interrupted attempt in {output.relative_to(path)}")
+        elif args.cycle_action in {"dispatch", "exec"}:
+            from sdlc_worker import check_worker_args, dispatch, execute
+
+            check_worker_args(path, item, args)
+            if item["action"] == "agent":
+                if args.cycle_action == "dispatch":
+                    return dispatch(path, item, args, Path(__file__).resolve())
+                return execute(path, item, args)
+            print(json.dumps(item, ensure_ascii=False, indent=2))
         elif args.cycle_action == "run" and item["action"] == "agent":
             from sdlc_cycle import run_opencode_assignment
 
@@ -1456,6 +1470,30 @@ def build_parser() -> argparse.ArgumentParser:
     cycle_record.add_argument("--exit-code", type=int, required=True)
     cycle_record.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
     cycle_record.set_defaults(func=cmd_cycle)
+
+    for name, help_text in (
+        ("exec", "execute one assignment with a trusted external adapter"),
+        ("dispatch", "start an independent worker for a queued assignment"),
+    ):
+        external = cycle_actions.add_parser(name, help=help_text)
+        external.add_argument("path")
+        external.add_argument("--revision", required=True)
+        external.add_argument("--assignment", required=True)
+        external.add_argument("--harness", required=True)
+        external.add_argument("--model", required=True)
+        external.add_argument("--runner", required=True, help="trusted executable that accepts JSON stdin")
+        external.add_argument("--runner-arg", action="append", default=[], help="literal adapter argument; repeatable")
+        external.add_argument("--approve-tools", action="store_true", help="approve scoped tools for this implementation")
+        external.add_argument("--attempt", type=int, default=1)
+        external.set_defaults(func=cmd_cycle)
+
+    recovery = cycle_actions.add_parser("recover", help="record an interruption after a detached external worker stops")
+    recovery.add_argument("path")
+    recovery.add_argument("--revision", required=True)
+    recovery.add_argument("--assignment", required=True)
+    recovery.add_argument("--reason", required=True, help="operator's reason for closing the interrupted attempt")
+    recovery.add_argument("--attempt", type=int, default=1)
+    recovery.set_defaults(func=cmd_cycle)
 
     cycle_run = cycle_actions.add_parser("run", help="run the next assignment through the managed OpenCode adapter")
     cycle_run.add_argument("path")
