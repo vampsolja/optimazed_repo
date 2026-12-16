@@ -54,6 +54,26 @@ A fresh task has open gates. Fill `work/input-validation/task-contract.md`, reco
 
 From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `python3 scripts/sdlc.py ...`.
 
+### Connect to OpenCode
+
+The local [OpenCode plugin](plugins/opencode/index.js) exposes `sdlc_init`, `sdlc_status`, and `sdlc_check` to agents.
+Install the CLI first, then add the plugin directory to the consuming project's `opencode.json`:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "../ai-sdlc-control-plane/plugins/opencode",
+      "options": { "executable": ".venv/bin/sdlc" }
+    }
+  ]
+}
+```
+
+Replace the package path with the path to this checkout's `plugins/opencode` directory. The optional executable path is
+relative to the consuming project; omit `options` to use `sdlc` from OpenCode's `PATH`. Ask the agent to create a task
+and show its status. Tasks live under `work/` in that project. The plugin delegates gate decisions to the CLI.
+
 ## What is inside
 
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.

@@ -1,0 +1,6 @@
+{
+  "name": "opencode-ai-sdlc-control-plane",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js"
+}
