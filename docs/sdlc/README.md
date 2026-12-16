@@ -49,7 +49,7 @@ python3 scripts/sdlc.py check work/demo-task
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
 | `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
 | `gate <path> <gate>` | Record an explicit owner decision for one gate | `--json`: `path`, `gate`, `status`, `updated_at` |
-| `cycle next\|record\|run` | Prepare a portable handoff, record a result or run the OpenCode adapter | `next` prints JSON |
+| `cycle queue\|next\|record\|run` | Prepare a portable handoff, record a result or run the OpenCode adapter | `next` prints JSON |
 | `review-packet` | Collect recorded test outcomes for an exact revision | Versioned JSON on stdout |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Upgrade schema v1 to v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
@@ -190,6 +190,10 @@ Set `filesystem_scope` to existing project-relative directories or the special v
   Unsupported hosts fail before launching OpenCode.
 
 ## Agent handoff cycle
+
+Use `sdlc cycle queue --revision "$revision"` to list the next actions for a whole project's `work/` directory.
+The queue prints JSON with agent assignments, owner decisions, active attempts, completed tasks and invalid entries.
+It makes no model calls. Invalid entries produce exit code 1 while leaving other entries visible.
 
 Use `sdlc cycle next` to prepare a JSON assignment for the first pending gate. The planner, architect,
 implementer, verifier and reviewer receive different instructions and artifact references. Failed gates and the

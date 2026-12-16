@@ -80,6 +80,31 @@ class CycleTests(unittest.TestCase):
         self.assertEqual((retry["attempt"], retry["action"]), (2, "agent"))
         self.assertNotEqual(retry["assignment"], incoming["assignment"])
 
+    def test_queue_keeps_ready_owner_waiting_and_invalid_entries_distinct(self):
+        root = self.task.parent
+        for name in ("owner-task", "waiting-task", "broken-task"):
+            sdlc.create_task(root / name, name, name, "maintainer", "low", today="2026-12-17")
+        (root / "broken-task" / "task.json").write_text("bad manifest", encoding="utf-8")
+        args = ("cycle", "queue", "--root", str(root), "--revision", "test-revision")
+        code, stdout, stderr = self.invoke(*args)
+        self.assertEqual((code, stderr), (1, ""))
+        queue = {Path(item["path"]).name: item for item in json.loads(stdout)}
+        owner = queue["owner-task"]
+        with patch("sys.stdin", io.StringIO("Ready for owner review.")):
+            self.assertEqual(self.invoke(
+                "cycle", "record", str(root / "owner-task"), "--revision", "test-revision", "--assignment",
+                owner["assignment"], "--harness", "local", "--model", "local", "--exit-code", "0",
+            )[0], 0)
+        runtime = root.parent / ".sdlc-runtime"
+        runtime.mkdir()
+        (runtime / f"cycle-{queue['waiting-task']['assignment']}.active").touch()
+        code, stdout, stderr = self.invoke(*args)
+        self.assertEqual((code, stderr), (1, ""))
+        items = json.loads(stdout)
+        self.assertEqual([item["action"] for item in items], ["invalid", "agent", "owner", "wait"])
+        self.assertEqual(items[1]["assignment"], self.assignment()["assignment"])
+        self.assertTrue(items[0]["errors"])
+
     @unittest.skipUnless(shutil.which("git"), "requires Git")
     def test_snapshot_verification_rejects_relabelled_and_dirty_checkouts(self):
         project = Path(self.directory.name).resolve()

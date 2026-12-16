@@ -80,6 +80,8 @@ jobs:
           test -f work/ci-smoke/task-contract.md
           sdlc cycle next work/ci-smoke --revision smoke > assignment.json
           python3 -c 'import json; p=json.load(open("assignment.json")); assert p["role"] == "planner" and p["read_only"]'
+          sdlc cycle queue --revision smoke > queue.json
+          python3 -c 'import json; [item]=json.load(open("queue.json")); assert item["action"] == "agent" and item["role"] == "planner"'
           sdlc evidence test --label packaging --revision smoke work/ci-smoke -- python3 -c 'pass'
           sdlc review-packet work/ci-smoke --revision smoke > packet.json
           python3 -c 'import json; p=json.load(open("packet.json")); [test]=p["tests"]; assert test["exit_code"] == 0 and p["current_gates"]["review"] == "pending"'

@@ -88,3 +88,16 @@ was preserved. The shell check failed before the edit and passed afterward.
 
 A targeted independent review of the workspace sandbox through DeepSeek did not report confirmed defects. The
 managed profile uses macOS Seatbelt. The pilot exercised its approved utility set and local provider.
+
+## Portable cycle pilot
+
+On 2026-12-17, a managed OpenCode implementer repaired the Git snapshot proof in the SDLC repository.
+A fixture reproduced changed tracked content hidden from Git status by index flags. The managed agent wrote
+the correction, an independent local verifier exercised both flags, and DeepSeek reviewed the patch.
+The cycle recorded all three receipts against their input revisions and reached the owner release decision.
+
+The implementation used a deterministic local provider to exercise real OpenCode tool calls without model tokens.
+DeepSeek independently reviewed the Git status handling. Git's documentation distinguishes assume-unchanged tags
+from fsmonitor tags, and the regression uses actual Git to check both assume-unchanged and skip-worktree states.
+The local Quality checks passed. The pilot coordinator's decisions covered the trial workspace, and the release
+gate stayed open.

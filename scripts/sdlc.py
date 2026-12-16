@@ -1282,8 +1282,48 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cycle_item(path: Path, revision: str, attempt: int, result: dict, manifest: dict) -> dict:
+    from sdlc_cycle import active_path, assignment, receipt_path
+
+    gate = next_gate(result["gates"])
+    item = assignment(manifest, revision, result["gates"], gate, GATE_EVIDENCE_HINTS.get(gate or "", ()), attempt)
+    assignment_id = item.get("assignment")
+    if assignment_id is None:
+        return item
+    receipt = receipt_path(path, assignment_id)
+    if receipt.is_file():
+        return item | {"action": "owner", "receipt": receipt.relative_to(path).as_posix()}
+    if path.parent.name == "work" and os.path.lexists(active_path(path, assignment_id)):
+        return item | {"action": "wait"}
+    return item
+
+
+def cmd_cycle_queue(args: argparse.Namespace) -> int:
+    revision = args.revision.strip()
+    if not revision:
+        print("Cycle requires a non-empty revision.", file=sys.stderr)
+        return 1
+    root = Path(args.root).expanduser() if args.root else DEFAULT_WORK_DIR
+    if args.root and not root.is_dir():
+        print(f"Cycle queue root is not a directory: {root}", file=sys.stderr)
+        return 1
+    items = []
+    for path in find_tasks(root):
+        result, manifest = task_result(path)
+        if result["errors"] or manifest is None:
+            item = {"action": "invalid", "errors": result["errors"]}
+        else:
+            try:
+                item = cycle_item(path, revision, 1, result, manifest)
+            except (OSError, TypeError, ValueError) as error:
+                item = {"action": "invalid", "errors": [str(error)]}
+        items.append({"path": str(path), **item})
+    print(json.dumps(items, ensure_ascii=False, indent=2))
+    return int(any(item["action"] == "invalid" for item in items))
+
+
 def cmd_cycle(args: argparse.Namespace) -> int:
-    from sdlc_cycle import REPORT_LIMIT, active_path, assignment, receipt_path, write_receipt
+    from sdlc_cycle import REPORT_LIMIT, write_receipt
 
     path = Path(args.path).expanduser().absolute()
     result, manifest = task_result(path)
@@ -1295,32 +1335,23 @@ def cmd_cycle(args: argparse.Namespace) -> int:
     if not revision or args.attempt < 1:
         print("Cycle requires a non-empty revision and a positive attempt.", file=sys.stderr)
         return 1
-    gate = next_gate(result["gates"])
     try:
-        item = assignment(manifest, revision, result["gates"], gate, GATE_EVIDENCE_HINTS.get(gate or "", ()), args.attempt)
-        assignment_id = item.get("assignment")
-        active = (
-            assignment_id is not None and path.parent.name == "work"
-            and os.path.lexists(active_path(path, assignment_id))
-        )
+        item = cycle_item(path, revision, args.attempt, result, manifest)
         if args.cycle_action == "record":
-            if assignment_id != args.assignment or item["action"] != "agent":
+            if item.get("assignment") != args.assignment:
                 raise ValueError("assignment is stale or no agent can act on this gate")
-            if active:
+            if item["action"] == "wait":
                 raise ValueError("the managed attempt has an active marker")
+            if item["action"] != "agent":
+                raise ValueError("this assignment already has a receipt")
             report = sys.stdin.read(REPORT_LIMIT + 1)
             output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
             print(f"Recorded {output.relative_to(path)}")
-        else:
-            if assignment_id is not None and receipt_path(path, assignment_id).is_file():
-                item["action"] = "owner"
-                item["receipt"] = receipt_path(path, assignment_id).relative_to(path).as_posix()
-            elif active:
-                item["action"] = "wait"
-            if args.cycle_action == "run" and item["action"] == "agent":
-                from sdlc_cycle import run_opencode_assignment
+        elif args.cycle_action == "run" and item["action"] == "agent":
+            from sdlc_cycle import run_opencode_assignment
 
-                return run_opencode_assignment(path, manifest, item, args)
+            return run_opencode_assignment(path, manifest, item, args)
+        else:
             print(json.dumps(item, ensure_ascii=False, indent=2))
     except (OSError, TypeError, ValueError) as error:
         print(f"Cycle: {error}", file=sys.stderr)
@@ -1407,6 +1438,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     cycle = subparsers.add_parser("cycle", help="hand off SDLC work and record results from any harness")
     cycle_actions = cycle.add_subparsers(dest="cycle_action", required=True)
+    cycle_queue = cycle_actions.add_parser("queue", help="list assignments and owner decisions for one work root")
+    cycle_queue.add_argument("--root", help="work root for one project; defaults to work")
+    cycle_queue.add_argument("--revision", required=True, help="exact source snapshot identifier for this project")
+    cycle_queue.set_defaults(func=cmd_cycle_queue)
     cycle_next = cycle_actions.add_parser("next", help="show the next agent assignment or owner decision as JSON")
     cycle_next.add_argument("path")
     cycle_next.add_argument("--revision", required=True, help="exact source snapshot identifier")
