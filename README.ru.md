@@ -34,7 +34,7 @@
 
 ## Быстрый старт
 
-Скачайте артефакт `ai-sdlc-install` из успешного запуска [Quality CI](.github/workflows/quality.yml) на `main`. Распакуйте его
+Скачайте артефакт `ai-sdlc-install` из успешного запуска Quality CI на `main` (`.github/workflows/quality.yml`). Распакуйте его
 содержимое в каталог `ai-sdlc-install/` в своём проекте. С Python 3.12 или новее выполните из корня проекта:
 
 ```bash
