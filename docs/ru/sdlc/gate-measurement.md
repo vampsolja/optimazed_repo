@@ -51,6 +51,19 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 6. Внесите каждый прогон в [запись одного прогона](../agent-engineering/evaluation.md) с вариантом и номером повтора. Записи токенов и длительности, соответствующие строгому формату, можно разобрать [cost harness](../../../examples/ru/cost-harness/README.md), по одному файлу на вариант.
 7. Для каждого варианта приведите `n`, медиану и минимум-максимум. Покажите исходные значения прогонов рядом с агрегатами.
 
+## Формат записей и офлайн-агрегация
+
+Храните по одному JSON-объекту на строку. Обязательные поля: `run_id`, `pair_id`, `arm` (`baseline` или `gated`), `task_id`, `repetition` (положительное целое), `agent_ms`, `review_ms`, `fix_ms`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Поля ресурсов `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `reasoning_tokens`, `cache_read_tokens` и `cache_write_tokens` — необязательные целые с возможным `null`; если они недоступны, их опускают или задают `null`, а агрегат получает `n/a`. `total_tokens` вычисляется, когда доступны и токены запроса, и токены ответа. Дополнительные метаданные вроде `model` или `notes` допустимы.
+
+Для каждого `pair_id` должна быть ровно одна запись `baseline` и одна `gated` с одинаковыми `task_id` и `repetition`; дубли `run_id`, варианта и единицы task/repetition/arm отклоняются. Проверьте и агрегируйте файл офлайн:
+
+```bash
+python3 scripts/gate_measurement.py runs.jsonl
+python3 scripts/gate_measurement.py runs.jsonl --json
+```
+
+Скрипт выводит по вариантам медианы, диапазоны и суммы по времени и ресурсам, долю прогонов без дефектов и число дефектов, а также применяет правило вывода и печатает `gate_benefit`. Код выхода `0` означает корректный вход, `2` — неверный аргумент или запись. Скрипт не считает цены и валюту; исходный JSONL остаётся источником для проверки отдельных прогонов.
+
 ## Метрики
 
 | Измерение | Поля записи | Как вычислить |

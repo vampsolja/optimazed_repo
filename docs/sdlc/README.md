@@ -66,6 +66,7 @@ Task creation uses exclusive file creation and refuses collisions, including sym
 - [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
 - [Example](../../examples/sdlc-demo/README.md) — a synthetic task with pass and waived gates, showing the boundary of evidence.
 - `scripts/sdlc.py` — workspace creation, status, gate checking, evidence and gate-decision recording, schema migration and learning record.
+- `scripts/gate_measurement.py` — offline validation and aggregation of paired baseline/gated measurement records for [gate measurement](gate-measurement.md).
 
 ## Task model
 

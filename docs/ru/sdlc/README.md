@@ -66,6 +66,7 @@ python3 scripts/sdlc.py check work/demo-task
 - [`task.schema.json`](../../sdlc/task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется в `scripts/sdlc.py`.
 - [Пример](../../../examples/ru/sdlc-demo/README.md) — синтетическая задача с pass и waived gates, показывающая границу evidence.
 - `scripts/sdlc.py` — создание workspace, status, проверка gates, запись evidence и решений по gates, миграция schema и learning record.
+- `scripts/gate_measurement.py` — офлайн-проверка и агрегация парных записей baseline/gated для [измерения gates](gate-measurement.md).
 
 ## Модель задачи
 
