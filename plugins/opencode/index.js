@@ -6,6 +6,7 @@ import { Plugin } from "@opencode/plugin";
 const taskID = { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,63}$" };
 const validTaskID = new RegExp(taskID.pattern);
 const text = { type: "string", minLength: 1 };
+const risk = { type: "string", enum: ["low", "medium", "high"] };
 
 export default Plugin.define({
   id: "ai-sdlc-control-plane",
@@ -19,16 +20,17 @@ export default Plugin.define({
 
     await ctx.tool.transform((editor) => {
       for (const [command, description] of [
-        ["init", "Create a task workspace and templates. Use only when the user requests a new task."],
+        ["init", "Create a task workspace and templates. Risk defaults to medium. Use only when the user requests a new task."],
         ["status", "Show the next open gate and its evidence artifacts."],
         ["check", "Validate task artifacts and check whether all gates are closed."],
       ]) {
         const creating = command === "init";
-        const properties = creating ? { id: taskID, title: text, owner: text } : { id: taskID };
+        const required = creating ? ["id", "title", "owner"] : ["id"];
+        const properties = creating ? { id: taskID, title: text, owner: text, risk } : { id: taskID };
         editor.add({
           name: `sdlc_${command}`,
           description,
-          input: { type: "object", properties, required: Object.keys(properties), additionalProperties: false },
+          input: { type: "object", properties, required, additionalProperties: false },
           async execute(input, context) {
             if (typeof input.id !== "string" || input.id.match(validTaskID)?.[0] !== input.id) {
               return { content: "Invalid task ID. Use lowercase letters, digits and hyphens." };
@@ -49,6 +51,7 @@ export default Plugin.define({
             const args = creating
               ? ["init", input.id, `--title=${input.title}`, `--owner=${input.owner}`, "--output", task]
               : [command, task];
+            if (creating && input.risk !== undefined) args.push(`--risk=${input.risk}`);
             return new Promise((done, reject) => {
               execFile(executable, args, { cwd: directory, timeout: 15_000, signal: context.signal },
                 (error, stdout, stderr) => {

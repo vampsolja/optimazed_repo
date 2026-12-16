@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import * as module from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,7 +39,14 @@ try {
 
   const init = await call("sdlc_init", task);
   assert.match(init.content, /^Exit code: 0\nCreated work[/\\]smoke/m);
-  await access(join(directory, "work", task.id, "task.json"));
+  const manifest = async (id) => JSON.parse(await readFile(join(directory, "work", id, "task.json"), "utf8"));
+  assert.equal((await manifest(task.id)).risk_level, "medium");
+
+  const high = await call("sdlc_init", { ...task, id: "high-risk", risk: "high" });
+  assert.match(high.content, /^Exit code: 0\n/);
+  const highRiskTask = await manifest("high-risk");
+  assert.equal(highRiskTask.risk_level, "high");
+  assert.equal(highRiskTask.autonomy.level, "suggest");
 
   const status = await call("sdlc_status", { id: task.id });
   assert.match(status.content, /^Exit code: 3\n/);
@@ -51,7 +58,7 @@ try {
 
   await assert.rejects(call("sdlc_init", { ...task, id: "denied" }), /Permission denied: edit/);
   await assert.rejects(access(join(directory, "work", "denied")), { code: "ENOENT" });
-  console.log("OpenCode plugin smoke passed: init=0, status=3, check=1, denied task absent.");
+  console.log("OpenCode plugin smoke passed: init=0 (medium and high), status=3, check=1, denied task absent.");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }
