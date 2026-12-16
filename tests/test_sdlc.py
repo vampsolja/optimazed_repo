@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import shlex
 import sys
 import tempfile
 import unittest.mock
@@ -823,6 +824,33 @@ class SdlcTests(unittest.TestCase):
             self.assertTrue((output / "task.json").is_file())
             for item in payload["files"]:
                 self.assertTrue(Path(item).exists(), item)
+
+    def test_init_check_hint_preserves_posix_path_argument(self):
+        if sys.platform == "win32":
+            self.skipTest("POSIX command hint")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for mode in ("text", "json"):
+                with self.subTest(mode=mode):
+                    relative_output = Path("team's backlog") / mode
+                    output = root / relative_output
+                    args = ["init", mode, "--title", "Test", "--owner", "owner", "--output", str(output)]
+                    if mode == "json":
+                        args.append("--json")
+                    stdout = io.StringIO()
+                    with unittest.mock.patch.object(sdlc, "ROOT", root), contextlib.redirect_stdout(stdout):
+                        self.assertEqual(sdlc.main(args), 0)
+                    if mode == "json":
+                        command = json.loads(stdout.getvalue())["next"][1]
+                        expected_path = str(output)
+                    else:
+                        command = stdout.getvalue().split("Check: ", 1)[1].strip()
+                        expected_path = str(relative_output)
+                    try:
+                        arguments = shlex.split(command)
+                    except ValueError as error:
+                        self.fail(f"Invalid shell command hint: {error}")
+                    self.assertEqual(arguments, [*shlex.split(sdlc.CHECK_COMMAND), expected_path])
 
     def test_new_alias_still_creates_workspace(self):
         with tempfile.TemporaryDirectory() as directory:

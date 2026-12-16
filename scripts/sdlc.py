@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -150,6 +151,11 @@ def display(path: Path) -> str:
         return str(path.resolve().relative_to(Path.cwd() if INSTALLED else ROOT))
     except ValueError:
         return f"<external>/{path.name}"
+
+
+def check_command_hint(path: str) -> str:
+    argument = path if os.name == "nt" else shlex.quote(path)
+    return f"{CHECK_COMMAND} {argument}"
 
 
 def clean_text(value: str, limit: int) -> str:
@@ -788,7 +794,7 @@ def cmd_new(args: argparse.Namespace) -> int:
                     "files": [str(path) for path in written],
                     "next": [
                         f"fill task-contract.md, then update gates in {output / 'task.json'}",
-                        f"{CHECK_COMMAND} {output}",
+                        check_command_hint(str(output)),
                     ],
                 },
                 ensure_ascii=False,
@@ -798,7 +804,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         return 0
     print(f"Created {display(output)} ({len(written)} files)")
     print(f"Next: fill task-contract.md, then update gates in {display(output / 'task.json')}.")
-    print(f"Check: {CHECK_COMMAND} {display(output)}")
+    print(f"Check: {check_command_hint(display(output))}")
     return 0
 
 
