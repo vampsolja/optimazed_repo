@@ -1,0 +1,68 @@
+# Measuring SDLC gates on a real task
+
+**Date:** 2026-12-16
+**Status:** protocol ready; measurement runs not executed.
+**Task:** `quote-check-path` from the [lifecycle pilot](lifecycle-pilot.md).
+
+## Question
+
+On one real repository task, does working through SDLC gates change the time to an accepted result, the number of defects and the resource cost compared with the same agent working without gates? Report all three dimensions. Lower token use with more defects or review time is not an improvement.
+
+## Task
+
+Use the real pilot task, frozen to two repository commits:
+
+- Base state: clean checkout of `62dd5d1d6290edbfbcbd58f053ec1222016b09cb`, the parent of fix `74c9a67b0b5bc706303a34a94979c697ec1da6ee`.
+- Prompt: fix `sdlc init` command hints so a workspace path with spaces or apostrophes works as one argument through POSIX `/bin/sh`. Preserve the default hint, JSON path values and Windows behavior.
+- Hidden acceptance checks: the regression test from `74c9a67` and the clean-project `/bin/sh` check from the pilot, kept outside the agent workspace until evaluation. The agent may run the repository's existing tests and checks.
+
+The task is small enough for repeated runs and has an objective pass/fail check. Its [pilot record](lifecycle-pilot.md) did not store wall-clock, token or review time, so this protocol does not backfill those numbers.
+
+## Arms
+
+| Arm | Workspace and instructions |
+|---|---|
+| Baseline | Fresh base checkout. The agent receives the fixed prompt and repository instructions, with no `work/` task and no required SDLC commands. |
+| Gated | Fresh base checkout with the same prompt, model, harness and permissions. Create a task with `sdlc init`, work through the [lifecycle](lifecycle.md), and record tests and reviews with `sdlc evidence`. The owner evaluates the artifacts and records gate decisions with `sdlc gate`; the agent must not approve gates or declare release. |
+
+Example gated setup:
+
+```bash
+sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hints" --owner <owner>
+```
+
+## Control variables
+
+- Fix the model and provider variant, harness and version, agent instructions, tool permissions, network mode, time limit and machine. Record all of them.
+- Use a fresh clone and a clean session for each attempt. Do not share a cache or workspace between attempts or arms.
+- Include at least three repetitions per arm for a stochastic model; more repetitions improve the signal. Alternate or randomize arm order.
+- Change only the SDLC gated workflow between arms. Do not change the prompt, repository state or evaluation criteria after seeing results.
+- If the model provider does not expose a measurement, record it as `n/a`; do not estimate it as if it were measured.
+
+## Procedure
+
+1. Freeze the base commit, prompt, hidden tests and scoring rules before the first run. Keep one evaluator for both arms and, where practical, hide the arm label during scoring.
+2. Start a timer before sending the prompt. Stop it when the agent returns its final answer or hits the time limit; record agent wall-clock time.
+3. Run the hidden acceptance checks and the repository's full relevant test suite in a clean environment. Record pass/fail, failed checks and regressions.
+4. Record human review time, defects found in review and time spent on fixes or rework. For the gated arm this includes the owner's gate evaluation and `sdlc gate` decisions.
+5. Export the provider/session token and tool-call data, or record `n/a` for unavailable fields. Store the raw transcript and test log outside the repository if they contain secrets or private data.
+6. Enter each attempt in a [single-run record](../agent-engineering/evaluation.md#template-for-recording-a-single-run) with the arm and repetition. Token and duration records that match the strict format can be analyzed with the [cost harness](../../examples/cost-harness/README.md), one input file per arm.
+7. Summarize each arm with `n`, median and min-max. Show raw per-attempt values next to aggregates.
+
+## Metrics
+
+| Dimension | Fields to record | How to compute |
+|---|---|---|
+| Time | Agent wall-clock, human review, fix/rework, end-to-end | End-to-end = agent + review + fix time. Report each part and total. |
+| Defects | Acceptance failures, suite regressions, review defects, rework cycles | Defect-free = hidden checks and suite pass with no review defect. Report failure counts and defect-free rate per arm. |
+| Cost | Prompt, completion, reasoning and cache read/write tokens; tool calls; retries; runtime | Sum available token fields per attempt; report money only if the provider reports an exact amount. Otherwise use `n/a` and no prices. |
+
+## Decision rule
+
+Call the result a gate benefit only when the gated arm has no lower defect-free completion rate and at least one defect measure improves; report the time and resource overhead together with that result. A single small task and a few repetitions can show a case-study signal, not a universal effect. If no arm difference is observed, report that result and keep the gates as governance controls whose benefit is not demonstrated by this task.
+
+## Current status
+
+No before/after runs have been executed. Executing the protocol requires owner authorization for model or provider runs, quota or budget for the repetitions, and an evaluator to hold out the tests and score review. The offline `sdlc` CLI does not produce model token traces. After runs complete, attach the raw records and update this page, the [roadmap](../ROADMAP.md) and the [pilot](lifecycle-pilot.md).
+
+Related material: [evaluation methodology](../agent-engineering/evaluation.md), [lifecycle pilot](lifecycle-pilot.md), [cost harness](../../examples/cost-harness/README.md).

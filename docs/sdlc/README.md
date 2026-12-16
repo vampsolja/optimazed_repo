@@ -61,6 +61,7 @@ Task creation uses exclusive file creation and refuses collisions, including sym
 - [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.
 - [AI weaknesses and controls](weaknesses.md) — which risks the product reduces and what evidence it requires.
 - [Roles and skills](roles.md) — who makes the decision and which procedures they use.
+- [Gate measurement](gate-measurement.md) — reproducible before/after protocol for time, defects and resource cost on a real task.
 - [Templates](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
 - [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
 - [Example](../../examples/sdlc-demo/README.md) — a synthetic task with pass and waived gates, showing the boundary of evidence.

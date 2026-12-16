@@ -16,3 +16,12 @@ On 2026-12-16, a clean Git clone used the `sdlc 1.0.0` wheel downloaded from Qua
 - **Evidence capture:** The plugin initializes workspaces and reports status and checks. Capturing test results and handing a diff to a reviewer still required separate steps.
 - **Release decisions:** The CLI reports open gates, but entry of the owner's decisions remains manual. This pilot recorded evidence without closing gates on the owner's behalf.
 - **Autonomy enforcement:** The workspace contains a policy record. This pilot did not verify runtime enforcement of its budgets or stop conditions.
+
+## Follow-up status
+
+The gaps above are kept as the pilot record. Current status in the repository:
+
+- **Evidence capture:** addressed by `sdlc evidence test` and `sdlc evidence review`; recording evidence does not change gate status.
+- **Release decisions:** addressed by `sdlc gate` for explicit owner decisions with validation, atomic `task.json` update and concurrent-update locking. It does not authenticate the owner or approve for them.
+- **Autonomy enforcement:** partial. The OpenCode plugin checks `autonomy.max_tool_calls` for `sdlc_status` and `sdlc_check` per task and session after permission checks. Other autonomy fields and other tools remain the runtime's responsibility.
+- **Before/after measurement:** the pilot did not record per-run time, token or review measurements, so no before/after numbers are claimed. The reproducible [gate measurement protocol](gate-measurement.md) is ready and awaits owner-authorized model runs, quota or budget for repetitions, and an evaluator.

@@ -61,6 +61,7 @@ python3 scripts/sdlc.py check work/demo-task
 - [Жизненный цикл](lifecycle.md) — этапы, entry/exit criteria, артефакты и gates.
 - [Слабости ИИ и контроли](weaknesses.md) — какие риски снижает продукт и какое evidence требует.
 - [Роли и skills](roles.md) — кто принимает решение и какие процедуры использует.
+- [Измерение gates](gate-measurement.md) — воспроизводимый протокол до/после по времени, дефектам и стоимости ресурсов на реальной задаче.
 - [Шаблоны](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log и optional task/review/learning/incident records.
 - [`task.schema.json`](../../sdlc/task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется в `scripts/sdlc.py`.
 - [Пример](../../../examples/ru/sdlc-demo/README.md) — синтетическая задача с pass и waived gates, показывающая границу evidence.
