@@ -76,6 +76,15 @@ def configuration(model: str, port: int, token: str) -> list:
     ]
 
 
+def guard_tool(name: str, arguments: str) -> None:
+    if name not in {"bash", "read", "write", "edit", "glob", "grep"}:
+        raise ValueError("Unsupported managed DeepSeek tool")
+    if name == "bash":
+        params = json.loads(arguments)
+        if not isinstance(params, dict) or params.get("run_in_background", False) is not False:
+            raise ValueError("Managed DeepSeek shell commands must run in the foreground")
+
+
 def run(args: argparse.Namespace, item: dict) -> int:
     if sys.platform != "darwin" or not SANDBOX.is_file():
         raise ValueError("managed DeepSeek Harness requires the macOS sandbox")
@@ -99,7 +108,7 @@ def run(args: argparse.Namespace, item: dict) -> int:
     deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
     token = secrets.token_urlsafe(32)
     gateway = start_gateway(target, args.model, policy["max_retries"], deadline, token,
-                            budgets=(policy["max_steps"], policy["max_tool_calls"]))
+                            budgets=(policy["max_steps"], policy["max_tool_calls"]), tool_guard=guard_tool)
     try:
         with tempfile.TemporaryDirectory(prefix="sdlc-deepseek-") as directory:
             root = Path(directory).resolve()

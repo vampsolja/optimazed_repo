@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import IO
@@ -44,6 +45,7 @@ def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
 def start_gateway(
     target: SplitResult, model: str, retries: int, deadline: float, access_token: str,
     workspace: Workspace | None = None, *, budgets: tuple[int, int] | None = None,
+    tool_guard: Callable[[str, str], None] | None = None,
 ) -> ThreadingHTTPServer:
     lock = threading.Lock()
     failures = 0
@@ -139,7 +141,7 @@ def start_gateway(
                     if budgets is not None:
                         try:
                             data = bounded_completion(response, deadline)
-                            count = completion_tool_calls(data, content_type)
+                            count = completion_tool_calls(data, content_type, tool_guard)
                         except (TypeError, ValueError) as error:
                             failures += 1
                             self.reject(400, str(error))
@@ -195,7 +197,9 @@ def bounded_completion(response: http.client.HTTPResponse, deadline: float) -> b
     raise ValueError("SDLC session deadline expired")
 
 
-def completion_tool_calls(data: bytes, content_type: str) -> int:
+def completion_tool_calls(
+    data: bytes, content_type: str, tool_guard: Callable[[str, str], None] | None = None,
+) -> int:
     if "text/event-stream" in content_type:
         messages = [line[5:].strip() for line in data.splitlines() if line.startswith(b"data:")]
         if not messages or messages[-1] != b"[DONE]":
@@ -203,18 +207,25 @@ def completion_tool_calls(data: bytes, content_type: str) -> int:
         events = [json.loads(message) for message in messages[:-1]]
     else:
         events = [json.loads(data)]
-    calls = set()
+    calls: dict[tuple[int, int], tuple[str, str]] = {}
     try:
         for event in events:
             for choice in event["choices"]:
                 choice_id = choice["index"]
                 message = choice.get("delta", choice.get("message", {}))
-                if message.get("function_call"):
-                    calls.add((choice_id, 0))
-                for index, call in enumerate(message.get("tool_calls") or []):
-                    calls.add((choice_id, call.get("index", index)))
+                tool_calls = message.get("tool_calls") or []
+                if legacy := message.get("function_call"):
+                    tool_calls = [{"index": 0, "function": legacy}, *tool_calls]
+                for index, call in enumerate(tool_calls):
+                    key = choice_id, call.get("index", index)
+                    function = call.get("function") or {}
+                    name, arguments = calls.get(key, ("", ""))
+                    calls[key] = name + function.get("name", ""), arguments + function.get("arguments", "")
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("Invalid managed completion tool calls") from error
+    if tool_guard is not None:
+        for name, arguments in calls.values():
+            tool_guard(name, arguments)
     return len(calls)
 
 

@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from sdlc_deepseek import check_hard_links, main, run
+from sdlc_deepseek import check_hard_links, guard_tool, main, run
+from sdlc_opencode import completion_tool_calls
 
 
 class ManagedDeepSeekTests(unittest.TestCase):
@@ -69,6 +70,24 @@ class ManagedDeepSeekTests(unittest.TestCase):
                 item["read_only"] = True
                 self.assertEqual(run(args, item), 0)
             self.assertEqual(output.getvalue().count("fixture report"), 2)
+
+    def test_background_shell_is_rejected_after_streamed_arguments_are_reassembled(self):
+        fragments = [
+            {"name": "bash", "arguments": '{"command":"pwd",'},
+            {"arguments": '"run_in_background":true}'},
+        ]
+        events = [
+            {"choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": fragment}]}}]}
+            for fragment in fragments
+        ]
+        response = b"".join(b"data: " + json.dumps(event).encode() + b"\n\n" for event in events)
+        response += b"data: [DONE]\n\n"
+        with self.assertRaisesRegex(ValueError, "must run in the foreground"):
+            completion_tool_calls(response, "text/event-stream", guard_tool)
+        response = response.replace(b"true", b"false")
+        self.assertEqual(completion_tool_calls(response, "text/event-stream", guard_tool), 1)
+        with self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
+            guard_tool("job_output", "{}")
 
     def test_preexisting_hard_links_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

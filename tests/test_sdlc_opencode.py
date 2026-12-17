@@ -1,3 +1,4 @@
+import argparse
 import http.client
 import json
 import sys
@@ -8,14 +9,72 @@ import unittest
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from sdlc_opencode import provider_endpoint, start_gateway
+from sdlc_opencode import provider_endpoint, run, start_gateway
 from sdlc_workspace import Workspace, workspace_paths
 
 
 class ManagedOpenCodeTests(unittest.TestCase):
+    def test_managed_launch_uses_scoped_permissions_and_the_current_python(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            task = root / "work" / "test"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text("{}")
+            plugin = root / "plugin"
+            plugin.mkdir()
+            (plugin / "package.json").touch()
+            (plugin / "index.js").touch()
+            args = argparse.Namespace(
+                endpoint="http://127.0.0.1:8000/v1", plugin=str(plugin), model="fixture",
+                approve_tools=False, prompt="Inspect the assigned task.",
+            )
+            manifest = {"id": "test", "autonomy": {
+                "filesystem_scope": ["task workspace"], "network_access": "disabled",
+                "level": "approve", "max_runtime_minutes": 1, "max_steps": 4, "max_retries": 0,
+            }}
+            real_is_file = Path.is_file
+
+            def is_file(path):
+                return path == Path("/usr/bin/sandbox-exec") or real_is_file(path)
+
+            def fake_process(command, **kwargs):
+                cwd = kwargs["cwd"]
+                config = json.loads((cwd / "opencode.json").read_text())
+                options = config["plugins"][0]["options"]
+                launcher = Path(options["executable"])
+                self.assertIn(sys.executable, launcher.read_text())
+                if "run" in command:
+                    self.assertIn(f"Task directory: {task}", command[-1])
+                self.assertEqual(options["task"], "test")
+                self.assertEqual(config["agents"]["build"]["steps"], 4)
+                allowed = {entry["action"] for entry in config["permissions"] if entry["effect"] == "allow"}
+                self.assertEqual({"sdlc_edit", "sdlc_shell"} <= allowed, args.approve_tools)
+                self.assertEqual("read" in allowed, not args.approve_tools)
+                self.assertNotIn("SDLC_PROVIDER_API_KEY", kwargs["env"])
+                self.assertIn("(deny network-outbound)", (cwd / "network.sb").read_text())
+                process = MagicMock()
+                process.__enter__.return_value = process
+                process.poll.return_value = 0 if "run" in command else None
+                process.wait.return_value = 0
+                return process
+
+            with (
+                patch("sdlc_opencode.sys.platform", "darwin"),
+                patch.object(Path, "is_file", is_file),
+                patch("sdlc_opencode.shutil.which", return_value="/fixture/opencode"),
+                patch("sdlc_opencode.subprocess.Popen", side_effect=fake_process),
+                patch("sdlc_opencode.socket.create_connection", return_value=MagicMock()),
+                patch("sdlc_opencode.start_gateway", return_value=MagicMock(server_port=8888)),
+                patch("sdlc_opencode.os.killpg"),
+            ):
+                self.assertEqual(run(task, manifest, args, read_only=True), 0)
+                args.approve_tools = True
+                self.assertEqual(run(task, manifest, args), 0)
+
     @unittest.skipUnless(sys.platform == "darwin", "requires the macOS sandbox")
     def test_workspace_edit_and_shell_cannot_escape_scope(self):
         with tempfile.TemporaryDirectory() as directory:
