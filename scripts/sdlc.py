@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TypeGuard
 from uuid import uuid4
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 
 MODULE_DIR = Path(__file__).resolve().parent
 ROOT = MODULE_DIR.parent

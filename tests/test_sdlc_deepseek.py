@@ -89,6 +89,14 @@ class ManagedDeepSeekTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
             guard_tool("job_output", "{}")
 
+    def test_shell_rejects_asynchronous_lists_and_accepts_foreground_operators(self):
+        for command in ("sleep 15 &", "(sleep 15 &)", "bash -c 'sleep 15 &'", 'echo "$(sleep 15 &)"'):
+            with self.subTest(command=command), self.assertRaisesRegex(ValueError, "background command"):
+                guard_tool("bash", json.dumps({"command": command, "run_in_background": False}))
+        for command in ("echo 'A & B'", "echo A && echo B", "cat file 2>&1", "cat file &>log", "cat file |& cat"):
+            with self.subTest(command=command):
+                guard_tool("bash", json.dumps({"command": command}))
+
     def test_preexisting_hard_links_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
