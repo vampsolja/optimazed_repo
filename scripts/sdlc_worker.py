@@ -12,6 +12,16 @@ from pathlib import Path
 from sdlc_cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
 
 
+def configure_deepseek(args) -> None:
+    launcher = Path(args.launcher).expanduser().absolute()
+    args.runner = sys.executable
+    args.harness = "deepseek"
+    module = Path(__file__).resolve().with_name("sdlc_deepseek.py")
+    args.runner_arg = [str(module), "--launcher", str(launcher), "--endpoint", args.endpoint, "--model", args.model]
+    if instruction := getattr(args, "instruction", ""):
+        args.runner_arg.append(f"--instruction={instruction}")
+
+
 def check_worker_args(task: Path, item: dict, args) -> None:
     if item.get("assignment") != args.assignment:
         raise ValueError("external execution requires the current assignment ID")
@@ -134,12 +144,46 @@ def start_adapter(task: Path, active: Path, args, output) -> subprocess.Popen:
         os.close(write_fd)
 
 
+def suspend_descendants(root: int, descendants: set[int]) -> None:
+    # Some harnesses launch tools in new sessions. Freeze parents first so that a
+    # tool cannot continue spawning children while the supervisor stops the tree.
+    os.kill(root, signal.SIGSTOP)
+    while True:
+        listing = subprocess.check_output(["ps", "-ax", "-o", "pid=", "-o", "ppid="], text=True, timeout=2)
+        children = set()
+        for line in listing.splitlines():
+            pid, parent = map(int, line.split())
+            if (parent == root or parent in descendants) and pid not in descendants:
+                children.add(pid)
+        if not children:
+            return
+        for pid in children:
+            try:
+                os.kill(pid, signal.SIGSTOP)
+            except ProcessLookupError:
+                pass
+        descendants.update(children)
+
+
 def stop_process_group(process: subprocess.Popen) -> None:
+    descendants: set[int] = set()
+    if process.poll() is None:
+        try:
+            suspend_descendants(process.pid, descendants)
+        except (OSError, subprocess.SubprocessError):
+            # Stop any already identified descendants even if further inspection fails.
+            pass
+    for pid in descendants:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
     try:
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
     process.wait()
+
 
 def collect(process: subprocess.Popen, output, item: dict) -> tuple[int, str]:
     try:

@@ -275,8 +275,10 @@ class CycleTests(unittest.TestCase):
         item = self.assignment()
         item["policy"]["max_runtime_minutes"] = 1 / 60
         script = (
-            "import json, os, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
-            "json.load(sys.stdin); print(os.getpid(), flush=True); time.sleep(30)"
+            "import json, os, signal, subprocess, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+            "json.load(sys.stdin); "
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], start_new_session=True); "
+            "print(os.getpid(), child.pid, flush=True); time.sleep(30)"
         )
         args = SimpleNamespace(
             runner=sys.executable, runner_arg=["-c", script], harness="local", model="fixture", approve_tools=False,
@@ -285,8 +287,17 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(execute(self.task, item, args), 124)
         receipt = json.loads(receipt_path(self.task, item["assignment"]).read_text())
         self.assertEqual(receipt["exit_code"], 124)
+        adapter, child = map(int, receipt["report"].split())
         with self.assertRaises(ProcessLookupError):
-            os.kill(int(receipt["report"]), 0)
+            os.kill(adapter, 0)
+        deadline = time.monotonic() + 2
+        while True:
+            status = subprocess.run(["ps", "-p", str(child), "-o", "stat="], text=True, capture_output=True, check=False)
+            if status.returncode or status.stdout.strip().startswith("Z"):
+                break
+            if time.monotonic() >= deadline:
+                self.fail(f"detached child {child} survived the deadline")
+            time.sleep(0.02)
         self.assertFalse(active_path(self.task, item["assignment"]).exists())
         self.assertEqual(self.assignment()["action"], "owner")
 

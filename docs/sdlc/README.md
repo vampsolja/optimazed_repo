@@ -245,7 +245,7 @@ The supported roles are `planner`, `architect`, `implementer`, `verifier` and `r
 
 Replace `PROVIDER_BASE_URL` with the configured provider address. Run from the project root. Relative plugin paths are resolved from the caller. An external runner uses
 the project root as its working directory. Keep the routing file outside the checkout or track it without
-credentials. Both adapters verify that the supplied revision is the complete commit ID of clean Git HEAD.
+credentials. Scheduled adapters verify that the supplied revision is the complete commit ID of clean Git HEAD.
 
 ```bash
 sdlc cycle schedule --config "$routes" --revision "$revision" --interval 5
@@ -280,6 +280,21 @@ group have stopped, close the interrupted attempt with a receipt before deciding
 sdlc cycle recover work/demo-task --revision "$revision" --assignment "$assignment_id" \
   --reason "The worker stopped before it could record the report."
 ```
+
+The managed DeepSeek Harness adapter runs on macOS with an isolated headless profile and gateway. Supply the
+installed app's `dsh` executable, the provider address and the model ID. To schedule this adapter, set a role's
+`adapter` to `deepseek` and supply `launcher`, `endpoint` and `model` in its route.
+
+```bash
+sdlc cycle deepseek work/demo-task --revision "$revision" --verify-git \
+  --launcher "$dsh" --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID"
+```
+
+For a writable implementation at policy level `approve`, add `--approve-tools`. The macOS sandbox enforces
+filesystem scopes and permits network connections only to the SDLC model gateway. The gateway enforces the
+provider policy, caps distinct model requests and retries, and checks the session tool-call count before
+returning each completion to the harness. DeepSeek Harness uses its bundled headless profile and a fresh home
+directory for each assignment, so an existing session or user configuration has no role in the launch.
 
 The managed OpenCode adapter runs the same assignment on macOS and saves its response as a receipt.
 

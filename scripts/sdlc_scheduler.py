@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from sdlc_cycle import ROLES
-from sdlc_worker import check_worker_args, external_command, launch_worker
+from sdlc_worker import check_worker_args, configure_deepseek, external_command, launch_worker
 
 
 def load_routes(path: Path) -> dict:
@@ -29,8 +29,10 @@ def load_routes(path: Path) -> dict:
             optional.add("args")
         elif kind == "opencode":
             required |= {"plugin", "endpoint"}
+        elif kind == "deepseek":
+            required |= {"launcher", "endpoint"}
         else:
-            raise ValueError(f"{role}: adapter must be external or opencode")
+            raise ValueError(f"{role}: adapter must be external, opencode or deepseek")
         if required - route.keys() or route.keys() - required - optional:
             raise ValueError(f"{role}: invalid route fields for {kind}")
         if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
@@ -79,11 +81,15 @@ def schedule(root: Path, routes: dict, queue, source: Path) -> dict:
 
 
 def worker_command(task: Path, item: dict, route: dict, source: Path) -> list[str]:
-    if route["adapter"] == "external":
+    if route["adapter"] in {"external", "deepseek"}:
         args = SimpleNamespace(
-            assignment=item["assignment"], runner=route["runner"], runner_arg=route.get("args", []),
-            harness=route["harness"], model=route["model"], approve_tools=False, verify_git=True,
+            assignment=item["assignment"], runner=route.get("runner"), runner_arg=route.get("args", []),
+            harness=route.get("harness"), model=route["model"], approve_tools=False, verify_git=True,
         )
+        if route["adapter"] == "deepseek":
+            args.launcher = route["launcher"]
+            args.endpoint = route["endpoint"]
+            configure_deepseek(args)
         check_worker_args(task, item, args)
         return external_command(task, item, args, source)
     return [

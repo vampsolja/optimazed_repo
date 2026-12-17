@@ -5,6 +5,7 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -59,6 +60,54 @@ class ManagedOpenCodeTests(unittest.TestCase):
         ):
             with self.subTest(mode=mode, endpoint=endpoint), self.assertRaises(ValueError):
                 provider_endpoint(endpoint, {"network_access": mode, "network_allowlist": ["https://provider.invalid"]})
+
+    def test_gateway_refuses_tool_batches_before_the_harness_receives_them(self):
+        calls = []
+
+        class Completion(BaseHTTPRequestHandler):
+            def log_message(self, _format, *_args):
+                pass
+
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                calls.append(request["messages"])
+                count = int(request["messages"][0]["content"])
+                parts = [
+                    {"choices": [{"index": 0, "delta": {"tool_calls": [{"index": i}]}}]}
+                    for i in range(count)
+                ]
+                body = b"".join(b"data: " + json.dumps(part).encode() + b"\n\n" for part in parts)
+                body += b"data: [DONE]\n\n"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Completion) as upstream:
+            worker = threading.Thread(target=upstream.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            worker.start()
+            endpoint = provider_endpoint(f"http://127.0.0.1:{upstream.server_port}/v1", {"network_access": "disabled"})
+            gateway = start_gateway(endpoint, "upstream-model", 0, time.monotonic() + 10, "trusted", budgets=(2, 2))
+            try:
+                for requested, expected in ((1, 200), (2, 400), (0, 400)):
+                    with closing(http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=2)) as conn:
+                        conn.request(
+                            "POST", "/v1/chat/completions",
+                            json.dumps({"model": "managed", "messages": [{"content": str(requested)}]}),
+                            {"Authorization": "Bearer trusted"},
+                        )
+                        response = conn.getresponse()
+                        body = response.read()
+                        self.assertEqual(response.status, expected, body)
+                        if expected != 200:
+                            self.assertNotIn(b"tool_calls", body)
+                self.assertEqual(len(calls), 2)
+            finally:
+                gateway.shutdown()
+                gateway.server_close()
+                upstream.shutdown()
+                worker.join(timeout=2)
 
     def test_gateway_enforces_retry_budget_even_for_changed_requests(self):
         calls = []

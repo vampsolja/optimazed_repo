@@ -43,10 +43,12 @@ def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
 
 def start_gateway(
     target: SplitResult, model: str, retries: int, deadline: float, access_token: str,
-    workspace: Workspace | None = None,
+    workspace: Workspace | None = None, *, budgets: tuple[int, int] | None = None,
 ) -> ThreadingHTTPServer:
     lock = threading.Lock()
     failures = 0
+    steps = 0
+    tools_used = 0
     attempts: dict[bytes, int] = {}
     hostname = target.hostname
     if hostname is None:
@@ -70,7 +72,7 @@ def start_gateway(
             self.respond(code, {"error": {"message": message}})
 
         def do_POST(self):
-            nonlocal failures
+            nonlocal failures, steps, tools_used
             if self.path not in {"/v1/chat/completions", "/workspace"}:
                 self.reject(404, "Unsupported managed provider route")
                 return
@@ -113,6 +115,11 @@ def start_gateway(
                 if failures > retries or used > retries or remaining <= 0:
                     self.reject(400, "SDLC provider retry budget or session deadline exhausted")
                     return
+                if budgets is not None and not used:
+                    if steps >= budgets[0]:
+                        self.reject(400, "SDLC model step budget exhausted")
+                        return
+                    steps += 1
                 attempts[fingerprint] = used + 1
                 kind = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
                 connection = kind(hostname, target.port, timeout=remaining)
@@ -129,6 +136,25 @@ def start_gateway(
                         self.reject(status, "Managed provider request failed or SDLC retry budget exhausted")
                         return
                     content_type = response.getheader("Content-Type", "application/json")
+                    if budgets is not None:
+                        try:
+                            data = bounded_completion(response, deadline)
+                            count = completion_tool_calls(data, content_type)
+                        except (TypeError, ValueError) as error:
+                            failures += 1
+                            self.reject(400, str(error))
+                            return
+                        if tools_used + count > budgets[1]:
+                            self.reject(400, "SDLC tool-call budget exhausted")
+                            return
+                        tools_used += count
+                        self.send_response(200)
+                        self.send_header("Content-Type", content_type)
+                        self.send_header("Content-Length", str(len(data)))
+                        self.end_headers()
+                        started_response = True
+                        self.wfile.write(data)
+                        return
                     self.send_response(200)
                     self.send_header("Content-Type", content_type)
                     self.end_headers()
@@ -154,6 +180,42 @@ def start_gateway(
     gateway = ThreadingHTTPServer(("127.0.0.1", 0), Gateway)
     threading.Thread(target=gateway.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
     return gateway
+
+
+def bounded_completion(response: http.client.HTTPResponse, deadline: float) -> bytes:
+    limit = 2 * 1024 * 1024
+    data = bytearray()
+    while time.monotonic() < deadline:
+        chunk = response.read1(min(65536, limit + 1 - len(data)))
+        if not chunk:
+            return bytes(data)
+        data.extend(chunk)
+        if len(data) > limit:
+            raise ValueError("Managed completion exceeded 2 MiB")
+    raise ValueError("SDLC session deadline expired")
+
+
+def completion_tool_calls(data: bytes, content_type: str) -> int:
+    if "text/event-stream" in content_type:
+        messages = [line[5:].strip() for line in data.splitlines() if line.startswith(b"data:")]
+        if not messages or messages[-1] != b"[DONE]":
+            raise ValueError("Incomplete managed completion stream")
+        events = [json.loads(message) for message in messages[:-1]]
+    else:
+        events = [json.loads(data)]
+    calls = set()
+    try:
+        for event in events:
+            for choice in event["choices"]:
+                choice_id = choice["index"]
+                message = choice.get("delta", choice.get("message", {}))
+                if message.get("function_call"):
+                    calls.add((choice_id, 0))
+                for index, call in enumerate(message.get("tool_calls") or []):
+                    calls.add((choice_id, call.get("index", index)))
+    except (AttributeError, KeyError, TypeError) as error:
+        raise ValueError("Invalid managed completion tool calls") from error
+    return len(calls)
 
 
 def localhost_port() -> int:

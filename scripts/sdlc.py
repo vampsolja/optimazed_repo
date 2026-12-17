@@ -1387,9 +1387,15 @@ def cmd_cycle(args: argparse.Namespace) -> int:
 
             output = recover(path, item, args)
             print(f"Recorded interrupted attempt in {output.relative_to(path)}")
-        elif args.cycle_action in {"dispatch", "exec"}:
-            from sdlc_worker import check_worker_args, execute, external_command, launch_worker
+        elif args.cycle_action in {"dispatch", "exec", "deepseek"}:
+            from sdlc_worker import check_worker_args, configure_deepseek, execute, external_command, launch_worker
 
+            if args.cycle_action == "deepseek":
+                configure_deepseek(args)
+                args.assignment = item.get("assignment")
+                if args.assignment is None:
+                    print(json.dumps(item, ensure_ascii=False, indent=2))
+                    return 0
             check_worker_args(path, item, args)
             if item["action"] == "agent":
                 if args.cycle_action == "dispatch":
@@ -1532,6 +1538,18 @@ def build_parser() -> argparse.ArgumentParser:
         external.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
         external.add_argument("--attempt", type=int, default=1)
         external.set_defaults(func=cmd_cycle)
+
+    deepseek = cycle_actions.add_parser("deepseek", help="run the next assignment in managed DeepSeek Harness")
+    deepseek.add_argument("path")
+    deepseek.add_argument("--revision", required=True)
+    deepseek.add_argument("--launcher", required=True, help="dsh executable inside the installed application")
+    deepseek.add_argument("--model", required=True)
+    deepseek.add_argument("--endpoint", required=True)
+    deepseek.add_argument("--instruction", help="additional owner instructions for this attempt")
+    deepseek.add_argument("--approve-tools", action="store_true")
+    deepseek.add_argument("--verify-git", action="store_true")
+    deepseek.add_argument("--attempt", type=int, default=1)
+    deepseek.set_defaults(func=cmd_cycle)
 
     recovery = cycle_actions.add_parser("recover", help="record an interruption after a detached external worker stops")
     recovery.add_argument("path")
