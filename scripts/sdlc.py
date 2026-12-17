@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TypeGuard
 from uuid import uuid4
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 MODULE_DIR = Path(__file__).resolve().parent
 ROOT = MODULE_DIR.parent
@@ -1333,15 +1333,17 @@ def cmd_cycle_schedule(args: argparse.Namespace) -> int:
     from sdlc_scheduler import load_routes, schedule
 
     root = Path(args.root).expanduser().absolute()
-    revision = args.revision.strip()
-    if not revision or not math.isfinite(args.interval) or args.interval < 0:
-        print("Specify a revision and a finite, non-negative interval.", file=sys.stderr)
+    revision = args.revision.strip() if args.revision is not None else None
+    if revision == "" or not math.isfinite(args.interval) or args.interval < 0:
+        print("Specify a revision or follow HEAD and use a finite, non-negative interval.", file=sys.stderr)
         return 1
     previous = None
     try:
         routes = load_routes(Path(args.config).expanduser())
         while True:
-            result = schedule(root, routes, lambda: cycle_queue_items(root, revision), Path(__file__).resolve())
+            result = schedule(
+                root, routes, lambda current: cycle_queue_items(root, current), Path(__file__).resolve(), revision,
+            )
             if result != previous:
                 print(json.dumps(result, ensure_ascii=False), flush=True)
             if any(item["action"] == "invalid" for item in result.get("items", [])):
@@ -1352,7 +1354,7 @@ def cmd_cycle_schedule(args: argparse.Namespace) -> int:
             time.sleep(args.interval)
     except KeyboardInterrupt:
         return 130
-    except (OSError, TypeError, ValueError) as error:
+    except (OSError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"Cycle: {error}", file=sys.stderr)
         return 1
 
@@ -1504,7 +1506,9 @@ def build_parser() -> argparse.ArgumentParser:
     scheduler = cycle_actions.add_parser("schedule", help="dispatch ready assignments using local role routes")
     scheduler.add_argument("--config", required=True, help="trusted JSON routing file")
     scheduler.add_argument("--root", default="work", help="project's work directory, relative to the caller")
-    scheduler.add_argument("--revision", required=True, help="complete commit ID of the clean project")
+    snapshot = scheduler.add_mutually_exclusive_group(required=True)
+    snapshot.add_argument("--revision", help="complete commit ID of the clean project")
+    snapshot.add_argument("--follow-head", action="store_true", help="follow each new clean Git HEAD")
     scheduler.add_argument("--interval", type=float, default=0, help="seconds between polls; 0 performs a single poll")
     scheduler.set_defaults(func=cmd_cycle_schedule)
     cycle_next = cycle_actions.add_parser("next", help="show the next agent assignment or owner decision as JSON")

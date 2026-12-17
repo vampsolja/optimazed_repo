@@ -246,6 +246,18 @@ class CycleTests(unittest.TestCase):
         self.assertEqual((receipt["harness"], receipt["report"]), ("planning-fixture", "planner"))
         self.assertEqual(receipt["revision_proof"], "git-clean-before-and-after")
         self.wait_for_scheduler(args, "idle")
+        args = (*args[:-2], "--follow-head")
+        with runner.open("a", encoding="utf-8") as stream:
+            stream.write("# Updated source snapshot.\n")
+        self.assertEqual(json.loads(self.invoke(*args)[1])["action"], "wait")
+        subprocess.run([*git, "add", "runner.py"], check=True)
+        subprocess.run(
+            [*git, "-c", "user.name=Pilot", "-c", "user.email=pilot@example.invalid",
+             "commit", "--quiet", "-m", "Advance snapshot"], check=True,
+        )
+        revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+        waiting = self.wait_for_scheduler(args, "idle")["items"][0]
+        self.assertEqual((waiting["action"], waiting["receipt"]), ("owner", planner.relative_to(self.task).as_posix()))
         code, _, error = self.invoke(
             "gate", str(self.task), "intake", "--status", "pass", "--owner", "maintainer",
             "--evidence", "task-contract.md: fixture criteria confirmed",

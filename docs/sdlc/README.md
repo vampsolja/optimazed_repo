@@ -254,8 +254,9 @@ sdlc cycle schedule --config "$routes" --revision "$revision" --interval 5
 Omit `--interval` for a single poll. A scheduler starts one assignment at a time per checkout and waits
 while an assignment is active or interrupted. A worker continues when the scheduler stops. Missing role
 routes leave those assignments queued. A writable `approve` implementation requires a separate owner
-launch with tool approval. Owner decisions advance the queue after the report has been checked. After an
-implementation changes the checkout, validate the change and restart scheduling with the new commit ID.
+launch with tool approval. Owner decisions advance the queue after the report has been checked. Use
+`--follow-head` in place of `--revision` to stay running across commits. The scheduler waits while the
+checkout has uncommitted changes and preserves pending owner decisions from earlier commits.
 
 On POSIX, use `sdlc cycle dispatch` to run the current assignment through a trusted external adapter.
 The worker continues after the calling scheduler exits. Use `sdlc cycle exec` with the same arguments for a

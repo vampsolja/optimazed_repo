@@ -4,6 +4,15 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- Schedule agents across OpenCode, DeepSeek Harness, and external adapters using one role-based queue.
+- Follow clean Git commits during a continuous run and retain pending owner decisions across revisions.
+- Run DeepSeek Harness on macOS with scoped writes, a restricted provider gateway, and task budgets.
+- Record detached worker receipts and recover interrupted assignments without replaying them automatically.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
