@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -14,8 +15,10 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import IO
 from urllib.parse import SplitResult, urlsplit
 
 from sdlc_workspace import Workspace, workspace_paths
@@ -41,10 +44,13 @@ def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
 
 def start_gateway(
     target: SplitResult, model: str, retries: int, deadline: float, access_token: str,
-    workspace: Workspace | None = None,
+    workspace: Workspace | None = None, *, budgets: tuple[int, int] | None = None,
+    tool_guard: Callable[[str, str], None] | None = None,
 ) -> ThreadingHTTPServer:
     lock = threading.Lock()
     failures = 0
+    steps = 0
+    tools_used = 0
     attempts: dict[bytes, int] = {}
     hostname = target.hostname
     if hostname is None:
@@ -68,7 +74,7 @@ def start_gateway(
             self.respond(code, {"error": {"message": message}})
 
         def do_POST(self):
-            nonlocal failures
+            nonlocal failures, steps, tools_used
             if self.path not in {"/v1/chat/completions", "/workspace"}:
                 self.reject(404, "Unsupported managed provider route")
                 return
@@ -111,6 +117,11 @@ def start_gateway(
                 if failures > retries or used > retries or remaining <= 0:
                     self.reject(400, "SDLC provider retry budget or session deadline exhausted")
                     return
+                if budgets is not None and not used:
+                    if steps >= budgets[0]:
+                        self.reject(400, "SDLC model step budget exhausted")
+                        return
+                    steps += 1
                 attempts[fingerprint] = used + 1
                 kind = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
                 connection = kind(hostname, target.port, timeout=remaining)
@@ -127,6 +138,25 @@ def start_gateway(
                         self.reject(status, "Managed provider request failed or SDLC retry budget exhausted")
                         return
                     content_type = response.getheader("Content-Type", "application/json")
+                    if budgets is not None:
+                        try:
+                            data = bounded_completion(response, deadline)
+                            count = completion_tool_calls(data, content_type, tool_guard)
+                        except (TypeError, ValueError) as error:
+                            failures += 1
+                            self.reject(400, str(error))
+                            return
+                        if tools_used + count > budgets[1]:
+                            self.reject(400, "SDLC tool-call budget exhausted")
+                            return
+                        tools_used += count
+                        self.send_response(200)
+                        self.send_header("Content-Type", content_type)
+                        self.send_header("Content-Length", str(len(data)))
+                        self.end_headers()
+                        started_response = True
+                        self.wfile.write(data)
+                        return
                     self.send_response(200)
                     self.send_header("Content-Type", content_type)
                     self.end_headers()
@@ -154,6 +184,51 @@ def start_gateway(
     return gateway
 
 
+def bounded_completion(response: http.client.HTTPResponse, deadline: float) -> bytes:
+    limit = 2 * 1024 * 1024
+    data = bytearray()
+    while time.monotonic() < deadline:
+        chunk = response.read1(min(65536, limit + 1 - len(data)))
+        if not chunk:
+            return bytes(data)
+        data.extend(chunk)
+        if len(data) > limit:
+            raise ValueError("Managed completion exceeded 2 MiB")
+    raise ValueError("SDLC session deadline expired")
+
+
+def completion_tool_calls(
+    data: bytes, content_type: str, tool_guard: Callable[[str, str], None] | None = None,
+) -> int:
+    if "text/event-stream" in content_type:
+        messages = [line[5:].strip() for line in data.splitlines() if line.startswith(b"data:")]
+        if not messages or messages[-1] != b"[DONE]":
+            raise ValueError("Incomplete managed completion stream")
+        events = [json.loads(message) for message in messages[:-1]]
+    else:
+        events = [json.loads(data)]
+    calls: dict[tuple[int, int], tuple[str, str]] = {}
+    try:
+        for event in events:
+            for choice in event["choices"]:
+                choice_id = choice["index"]
+                message = choice.get("delta", choice.get("message", {}))
+                tool_calls = message.get("tool_calls") or []
+                if legacy := message.get("function_call"):
+                    tool_calls = [{"index": 0, "function": legacy}, *tool_calls]
+                for index, call in enumerate(tool_calls):
+                    key = choice_id, call.get("index", index)
+                    function = call.get("function") or {}
+                    name, arguments = calls.get(key, ("", ""))
+                    calls[key] = name + function.get("name", ""), arguments + function.get("arguments", "")
+    except (AttributeError, KeyError, TypeError) as error:
+        raise ValueError("Invalid managed completion tool calls") from error
+    if tool_guard is not None:
+        for name, arguments in calls.values():
+            tool_guard(name, arguments)
+    return len(calls)
+
+
 def localhost_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -175,7 +250,9 @@ def stop_process(process: subprocess.Popen, *, force: bool = False) -> None:
         process.wait()
 
 
-def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
+def run(
+    task: Path, manifest: dict, args: argparse.Namespace, *, read_only: bool = False, stdout: IO | None = None,
+) -> int:
     if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").is_file():
         raise ValueError("a managed sandbox is currently available only on macOS")
     policy = manifest.get("autonomy")
@@ -194,11 +271,17 @@ def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
     scopes = workspace_paths(project, task.resolve(), policy)
     if args.approve_tools and policy["level"] == "suggest":
         raise ValueError("the task's suggest policy does not permit edits or shell")
-    enable_workspace = args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
+    enable_workspace = not read_only and (
+        args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
+    )
     deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
 
     with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
         root = Path(directory).resolve()
+        cli_launcher = root / "sdlc"
+        cli_command = shlex.join([sys.executable, str(cli)])
+        cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
+        cli_launcher.chmod(0o700)
         access_token = secrets.token_urlsafe(32)
         workspace = Workspace(root, project, task.resolve(), plugin, scopes, deadline) if enable_workspace else None
         gateway = start_gateway(target, args.model, policy["max_retries"], deadline, access_token, workspace)
@@ -212,7 +295,7 @@ def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
                                        for action in ("read", "glob", "grep", "external_directory")
                                        for path in (str(scope), f"{scope}/**"))
             tools = ["sdlc_status", "sdlc_check"]
-            options = {"project": str(project), "executable": str(cli), "task": task.name}
+            options = {"project": str(project), "executable": str(cli_launcher), "task": task.name}
             if workspace is not None:
                 tools.extend(("sdlc_edit", "sdlc_shell"))
                 options.update(workspace_url=f"http://127.0.0.1:{port}/workspace", workspace_token=access_token)
@@ -257,11 +340,20 @@ def run(task: Path, manifest: dict, args: argparse.Namespace) -> int:
                                 break
                         except OSError:
                             time.sleep(0.05)
-                    prompt = f"Project: {project}\nTask ID: {task.name}\n\n{args.prompt}"
+                    file_access = (
+                        "Use absolute paths for file reads." if workspace is None else
+                        f"Use sdlc_shell with cwd=work/{task.name} to read task artifacts. "
+                        "Use sdlc_edit with project-relative paths for edits."
+                    )
+                    prompt = (
+                        f"Project root: {project}\nTask directory: {task.resolve()}\nTask ID: {task.name}\n"
+                        f"Assignment artifact paths are relative to the task directory. {file_access}\n\n"
+                        f"{args.prompt}"
+                    )
                     with subprocess.Popen(
                         [*launch, "run", "--server", f"http://127.0.0.1:{server_port}", "--archived",
                          "--format", "json", "--agent", "build", "-m", "sdlc/managed", "--", prompt],
-                        cwd=root, env=env, start_new_session=True,
+                        cwd=root, env=env, start_new_session=True, stdout=stdout,
                     ) as client:
                         try:
                             return client.wait(timeout=max(0, deadline - time.monotonic()))

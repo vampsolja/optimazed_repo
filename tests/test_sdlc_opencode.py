@@ -1,3 +1,4 @@
+import argparse
 import http.client
 import json
 import sys
@@ -5,16 +6,75 @@ import tempfile
 import threading
 import time
 import unittest
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from sdlc_opencode import provider_endpoint, start_gateway
+from sdlc_opencode import provider_endpoint, run, start_gateway
 from sdlc_workspace import Workspace, workspace_paths
 
 
 class ManagedOpenCodeTests(unittest.TestCase):
+    def test_managed_launch_uses_scoped_permissions_and_the_current_python(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            task = root / "work" / "test"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text("{}")
+            plugin = root / "plugin"
+            plugin.mkdir()
+            (plugin / "package.json").touch()
+            (plugin / "index.js").touch()
+            args = argparse.Namespace(
+                endpoint="http://127.0.0.1:8000/v1", plugin=str(plugin), model="fixture",
+                approve_tools=False, prompt="Inspect the assigned task.",
+            )
+            manifest = {"id": "test", "autonomy": {
+                "filesystem_scope": ["task workspace"], "network_access": "disabled",
+                "level": "approve", "max_runtime_minutes": 1, "max_steps": 4, "max_retries": 0,
+            }}
+            real_is_file = Path.is_file
+
+            def is_file(path):
+                return path == Path("/usr/bin/sandbox-exec") or real_is_file(path)
+
+            def fake_process(command, **kwargs):
+                cwd = kwargs["cwd"]
+                config = json.loads((cwd / "opencode.json").read_text())
+                options = config["plugins"][0]["options"]
+                launcher = Path(options["executable"])
+                self.assertIn(sys.executable, launcher.read_text())
+                if "run" in command:
+                    self.assertIn(f"Task directory: {task}", command[-1])
+                self.assertEqual(options["task"], "test")
+                self.assertEqual(config["agents"]["build"]["steps"], 4)
+                allowed = {entry["action"] for entry in config["permissions"] if entry["effect"] == "allow"}
+                self.assertEqual({"sdlc_edit", "sdlc_shell"} <= allowed, args.approve_tools)
+                self.assertEqual("read" in allowed, not args.approve_tools)
+                self.assertNotIn("SDLC_PROVIDER_API_KEY", kwargs["env"])
+                self.assertIn("(deny network-outbound)", (cwd / "network.sb").read_text())
+                process = MagicMock()
+                process.__enter__.return_value = process
+                process.poll.return_value = 0 if "run" in command else None
+                process.wait.return_value = 0
+                return process
+
+            with (
+                patch("sdlc_opencode.sys.platform", "darwin"),
+                patch.object(Path, "is_file", is_file),
+                patch("sdlc_opencode.shutil.which", return_value="/fixture/opencode"),
+                patch("sdlc_opencode.subprocess.Popen", side_effect=fake_process),
+                patch("sdlc_opencode.socket.create_connection", return_value=MagicMock()),
+                patch("sdlc_opencode.start_gateway", return_value=MagicMock(server_port=8888)),
+                patch("sdlc_opencode.os.killpg"),
+            ):
+                self.assertEqual(run(task, manifest, args, read_only=True), 0)
+                args.approve_tools = True
+                self.assertEqual(run(task, manifest, args), 0)
+
     @unittest.skipUnless(sys.platform == "darwin", "requires the macOS sandbox")
     def test_workspace_edit_and_shell_cannot_escape_scope(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -36,10 +96,13 @@ class ManagedOpenCodeTests(unittest.TestCase):
                 self.assertEqual(written["exit_code"], 0, written)
                 result = workspace.execute({
                     "operation": "shell",
-                    "command": "grep fixed ok.txt && ! cat escape && ! (echo bad > escape) && ! (echo bad > task.json)",
+                    "command": (
+                        "grep fixed ok.txt && ! cat escape && ! (echo bad > escape) "
+                        "&& ! (echo bad > task.json) && ! mkdir .sdlc-cycle"
+                    ),
                 })
                 self.assertEqual(result["exit_code"], 0, result)
-                self.assertEqual(result["output"].count("Operation not permitted"), 3)
+                self.assertEqual(result["output"].count("Operation not permitted"), 4)
                 self.assertEqual(outside.read_text(encoding="utf-8"), "protected")
                 self.assertEqual(manifest.read_text(encoding="utf-8"), "policy")
                 with self.assertRaisesRegex(ValueError, "outside filesystem_scope"):
@@ -56,6 +119,54 @@ class ManagedOpenCodeTests(unittest.TestCase):
         ):
             with self.subTest(mode=mode, endpoint=endpoint), self.assertRaises(ValueError):
                 provider_endpoint(endpoint, {"network_access": mode, "network_allowlist": ["https://provider.invalid"]})
+
+    def test_gateway_refuses_tool_batches_before_the_harness_receives_them(self):
+        calls = []
+
+        class Completion(BaseHTTPRequestHandler):
+            def log_message(self, _format, *_args):
+                pass
+
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                calls.append(request["messages"])
+                count = int(request["messages"][0]["content"])
+                parts = [
+                    {"choices": [{"index": 0, "delta": {"tool_calls": [{"index": i}]}}]}
+                    for i in range(count)
+                ]
+                body = b"".join(b"data: " + json.dumps(part).encode() + b"\n\n" for part in parts)
+                body += b"data: [DONE]\n\n"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Completion) as upstream:
+            worker = threading.Thread(target=upstream.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            worker.start()
+            endpoint = provider_endpoint(f"http://127.0.0.1:{upstream.server_port}/v1", {"network_access": "disabled"})
+            gateway = start_gateway(endpoint, "upstream-model", 0, time.monotonic() + 10, "trusted", budgets=(2, 2))
+            try:
+                for requested, expected in ((1, 200), (2, 400), (0, 400)):
+                    with closing(http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=2)) as conn:
+                        conn.request(
+                            "POST", "/v1/chat/completions",
+                            json.dumps({"model": "managed", "messages": [{"content": str(requested)}]}),
+                            {"Authorization": "Bearer trusted"},
+                        )
+                        response = conn.getresponse()
+                        body = response.read()
+                        self.assertEqual(response.status, expected, body)
+                        if expected != 200:
+                            self.assertNotIn(b"tool_calls", body)
+                self.assertEqual(len(calls), 2)
+            finally:
+                gateway.shutdown()
+                gateway.server_close()
+                upstream.shutdown()
+                worker.join(timeout=2)
 
     def test_gateway_enforces_retry_budget_even_for_changed_requests(self):
         calls = []

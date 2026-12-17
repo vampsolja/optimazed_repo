@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TypeGuard
 from uuid import uuid4
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 MODULE_DIR = Path(__file__).resolve().parent
 ROOT = MODULE_DIR.parent
@@ -1282,6 +1282,144 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cycle_item(path: Path, revision: str, attempt: int, result: dict, manifest: dict) -> dict:
+    from sdlc_cycle import active_path, assignment, receipt_path
+
+    gate = next_gate(result["gates"])
+    item = assignment(manifest, revision, result["gates"], gate, GATE_EVIDENCE_HINTS.get(gate or "", ()), attempt)
+    assignment_id = item.get("assignment")
+    if assignment_id is None:
+        return item
+    receipt = receipt_path(path, assignment_id)
+    if receipt.is_file():
+        return item | {"action": "owner", "receipt": receipt.relative_to(path).as_posix()}
+    if path.parent.name == "work" and os.path.lexists(active_path(path, assignment_id)):
+        return item | {"action": "wait"}
+    return item
+
+
+def cycle_queue_items(root: Path, revision: str) -> list[dict]:
+    items = []
+    for path in find_tasks(root):
+        result, manifest = task_result(path)
+        if result["errors"] or manifest is None:
+            item = {"action": "invalid", "errors": result["errors"]}
+        else:
+            try:
+                item = cycle_item(path, revision, 1, result, manifest)
+            except (OSError, TypeError, ValueError) as error:
+                item = {"action": "invalid", "errors": [str(error)]}
+        items.append({"path": str(path), **item})
+    return items
+
+
+def cmd_cycle_queue(args: argparse.Namespace) -> int:
+    revision = args.revision.strip()
+    if not revision:
+        print("Cycle requires a non-empty revision.", file=sys.stderr)
+        return 1
+    root = Path(args.root).expanduser() if args.root else DEFAULT_WORK_DIR
+    if args.root and not root.is_dir():
+        print(f"Cycle queue root is not a directory: {root}", file=sys.stderr)
+        return 1
+    items = cycle_queue_items(root, revision)
+    print(json.dumps(items, ensure_ascii=False, indent=2))
+    return int(any(item["action"] == "invalid" for item in items))
+
+
+def cmd_cycle_schedule(args: argparse.Namespace) -> int:
+    import math
+
+    from sdlc_scheduler import load_routes, schedule
+
+    root = Path(args.root).expanduser().absolute()
+    revision = args.revision.strip() if args.revision is not None else None
+    if revision == "" or not math.isfinite(args.interval) or args.interval < 0:
+        print("Specify a revision or follow HEAD and use a finite, non-negative interval.", file=sys.stderr)
+        return 1
+    previous = None
+    try:
+        routes = load_routes(Path(args.config).expanduser())
+        while True:
+            result = schedule(
+                root, routes, lambda current: cycle_queue_items(root, current), Path(__file__).resolve(), revision,
+            )
+            if result != previous:
+                print(json.dumps(result, ensure_ascii=False), flush=True)
+            if any(item["action"] == "invalid" for item in result.get("items", [])):
+                return 1
+            if not args.interval:
+                return 0
+            previous = result
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f"Cycle: {error}", file=sys.stderr)
+        return 1
+
+
+def cmd_cycle(args: argparse.Namespace) -> int:
+    from sdlc_cycle import REPORT_LIMIT, write_receipt
+
+    path = Path(args.path).expanduser().absolute()
+    result, manifest = task_result(path)
+    if result["errors"] or manifest is None:
+        for error in result["errors"]:
+            print(error, file=sys.stderr)
+        return 1
+    revision = args.revision.strip()
+    if not revision or args.attempt < 1:
+        print("Cycle requires a non-empty revision and a positive attempt.", file=sys.stderr)
+        return 1
+    try:
+        item = cycle_item(path, revision, args.attempt, result, manifest)
+        if args.cycle_action == "record":
+            if item.get("assignment") != args.assignment:
+                raise ValueError("assignment is stale or no agent can act on this gate")
+            if item["action"] == "wait":
+                raise ValueError("the managed attempt has an active marker")
+            if item["action"] != "agent":
+                raise ValueError("this assignment already has a receipt")
+            report = sys.stdin.read(REPORT_LIMIT + 1)
+            output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
+            print(f"Recorded {output.relative_to(path)}")
+        elif args.cycle_action == "recover":
+            from sdlc_worker import recover
+
+            output = recover(path, item, args)
+            print(f"Recorded interrupted attempt in {output.relative_to(path)}")
+        elif args.cycle_action in {"dispatch", "exec", "deepseek"}:
+            from sdlc_worker import check_worker_args, configure_deepseek, execute, external_command, launch_worker
+
+            if args.cycle_action == "deepseek":
+                configure_deepseek(args)
+                args.assignment = item.get("assignment")
+                if args.assignment is None:
+                    print(json.dumps(item, ensure_ascii=False, indent=2))
+                    return 0
+            check_worker_args(path, item, args)
+            if item["action"] == "agent":
+                if args.cycle_action == "dispatch":
+                    command = external_command(path, item, args, Path(__file__).resolve())
+                    print(json.dumps(launch_worker(path, item, command)))
+                    return 0
+                return execute(path, item, args)
+            print(json.dumps(item, ensure_ascii=False, indent=2))
+        elif args.cycle_action == "run" and args.expect_assignment and args.expect_assignment != item.get("assignment"):
+            raise ValueError("the scheduled OpenCode assignment changed before launch")
+        elif args.cycle_action == "run" and item["action"] == "agent":
+            from sdlc_cycle import run_opencode_assignment
+
+            return run_opencode_assignment(path, manifest, item, args)
+        else:
+            print(json.dumps(item, ensure_ascii=False, indent=2))
+    except (OSError, TypeError, ValueError) as error:
+        print(f"Cycle: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_run_opencode(args: argparse.Namespace) -> int:
     from sdlc_opencode import run
 
@@ -1358,6 +1496,84 @@ def build_parser() -> argparse.ArgumentParser:
     gate_parser.add_argument("--reason", help="required when status is waived")
     gate_parser.add_argument("--json", action="store_true", help="print machine-readable result")
     gate_parser.set_defaults(func=cmd_gate)
+
+    cycle = subparsers.add_parser("cycle", help="hand off SDLC work and record results from any harness")
+    cycle_actions = cycle.add_subparsers(dest="cycle_action", required=True)
+    cycle_queue = cycle_actions.add_parser("queue", help="list assignments and owner decisions for one work root")
+    cycle_queue.add_argument("--root", help="work root for one project; defaults to work")
+    cycle_queue.add_argument("--revision", required=True, help="exact source snapshot identifier for this project")
+    cycle_queue.set_defaults(func=cmd_cycle_queue)
+    scheduler = cycle_actions.add_parser("schedule", help="dispatch ready assignments using local role routes")
+    scheduler.add_argument("--config", required=True, help="trusted JSON routing file")
+    scheduler.add_argument("--root", default="work", help="project's work directory, relative to the caller")
+    snapshot = scheduler.add_mutually_exclusive_group(required=True)
+    snapshot.add_argument("--revision", help="complete commit ID of the clean project")
+    snapshot.add_argument("--follow-head", action="store_true", help="follow each new clean Git HEAD")
+    scheduler.add_argument("--interval", type=float, default=0, help="seconds between polls; 0 performs a single poll")
+    scheduler.set_defaults(func=cmd_cycle_schedule)
+    cycle_next = cycle_actions.add_parser("next", help="show the next agent assignment or owner decision as JSON")
+    cycle_next.add_argument("path")
+    cycle_next.add_argument("--revision", required=True, help="exact source snapshot identifier")
+    cycle_next.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_next.set_defaults(func=cmd_cycle)
+    cycle_record = cycle_actions.add_parser("record", help="record an external harness report from stdin")
+    cycle_record.add_argument("path")
+    cycle_record.add_argument("--revision", required=True)
+    cycle_record.add_argument("--assignment", required=True)
+    cycle_record.add_argument("--harness", required=True)
+    cycle_record.add_argument("--model", required=True)
+    cycle_record.add_argument("--exit-code", type=int, required=True)
+    cycle_record.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_record.set_defaults(func=cmd_cycle)
+
+    for name, help_text in (
+        ("exec", "execute one assignment with a trusted external adapter"),
+        ("dispatch", "start an independent worker for a queued assignment"),
+    ):
+        external = cycle_actions.add_parser(name, help=help_text)
+        external.add_argument("path")
+        external.add_argument("--revision", required=True)
+        external.add_argument("--assignment", required=True)
+        external.add_argument("--harness", required=True)
+        external.add_argument("--model", required=True)
+        external.add_argument("--runner", required=True, help="trusted executable that accepts JSON stdin")
+        external.add_argument("--runner-arg", action="append", default=[], help="literal adapter argument; repeatable")
+        external.add_argument("--approve-tools", action="store_true", help="approve scoped tools for this implementation")
+        external.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
+        external.add_argument("--attempt", type=int, default=1)
+        external.set_defaults(func=cmd_cycle)
+
+    deepseek = cycle_actions.add_parser("deepseek", help="run the next assignment in managed DeepSeek Harness")
+    deepseek.add_argument("path")
+    deepseek.add_argument("--revision", required=True)
+    deepseek.add_argument("--launcher", required=True, help="dsh executable inside the installed application")
+    deepseek.add_argument("--model", required=True)
+    deepseek.add_argument("--endpoint", required=True)
+    deepseek.add_argument("--instruction", help="additional owner instructions for this attempt")
+    deepseek.add_argument("--approve-tools", action="store_true")
+    deepseek.add_argument("--verify-git", action="store_true")
+    deepseek.add_argument("--attempt", type=int, default=1)
+    deepseek.set_defaults(func=cmd_cycle)
+
+    recovery = cycle_actions.add_parser("recover", help="record an interruption after a detached external worker stops")
+    recovery.add_argument("path")
+    recovery.add_argument("--revision", required=True)
+    recovery.add_argument("--assignment", required=True)
+    recovery.add_argument("--reason", required=True, help="operator's reason for closing the interrupted attempt")
+    recovery.add_argument("--attempt", type=int, default=1)
+    recovery.set_defaults(func=cmd_cycle)
+
+    cycle_run = cycle_actions.add_parser("run", help="run the next assignment through the managed OpenCode adapter")
+    cycle_run.add_argument("path")
+    cycle_run.add_argument("--revision", required=True)
+    cycle_run.add_argument("--plugin", required=True)
+    cycle_run.add_argument("--endpoint", required=True)
+    cycle_run.add_argument("--model", required=True)
+    cycle_run.add_argument("--approve-tools", action="store_true")
+    cycle_run.add_argument("--expect-assignment", help=argparse.SUPPRESS)
+    cycle_run.add_argument("--verify-git", action="store_true", help="require the revision to match a clean Git HEAD")
+    cycle_run.add_argument("--attempt", type=int, default=1, help="deliberate rerun number for the same revision")
+    cycle_run.set_defaults(func=cmd_cycle)
 
     managed = subparsers.add_parser("run-opencode", help="run OpenCode with the task's runtime policy")
     managed.add_argument("path", help="task directory under the project's work directory")

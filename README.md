@@ -2,7 +2,7 @@
 
 `sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
-**Status: release `1.1.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
+**Status: release `1.2.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
 ## What this is
 
@@ -89,6 +89,10 @@ and show its status. Tasks live under `work/` in that project. The plugin delega
 Use [`sdlc run-opencode`](docs/sdlc/README.md#managed-opencode-launch) on macOS to launch OpenCode with the task's
 step, retry, time and network policy.
 
+Use [`sdlc cycle schedule`](docs/sdlc/README.md#agent-handoff-cycle) to route roles to managed OpenCode,
+managed DeepSeek Harness, or a trusted external adapter. The scheduler keeps each report for the owner and
+can follow clean Git commits through the lifecycle.
+
 ## What is inside
 
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
@@ -98,13 +102,13 @@ step, retry, time and network policy.
 
 ## Status and guarantees
 
-Release `1.1.0`:
+Release `1.2.0`:
 
 - **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.
 - **May change:** the documentation section structure and guide text, additional gates and checks, and report formats.
-- **Not promised:** an SLA, support for third-party models, providers, or harnesses.
-- **Limitations:** the material is not legal advice; legal review is not closed; there is no external reviewer, and the release is confirmed by self-review.
+- **Managed adapters:** OpenCode and DeepSeek Harness on macOS. External adapters carry their own runtime policy.
+- **Scope:** this project provides an offline CLI, lifecycle guidance, and managed integrations. It has no SLA or legal review.
 
 Release criteria and residual risks are in the [remediation register](docs/plans/remediation.md) and the [execution log](docs/plans/remediation-log.md).
 
