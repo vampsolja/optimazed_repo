@@ -2,7 +2,7 @@
 
 `sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
-**Status: release `1.2.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
+**Status: release `1.2.1`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
 ## What this is
 
@@ -102,7 +102,7 @@ can follow clean Git commits through the lifecycle.
 
 ## Status and guarantees
 
-Release `1.2.0`:
+Release `1.2.1`:
 
 - **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.

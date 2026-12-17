@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -17,6 +18,13 @@ from sdlc_workspace import UTILITIES, filters, workspace_paths
 SANDBOX = Path("/usr/bin/sandbox-exec")
 SYSTEM_READS = tuple(map(Path, ("/System", "/usr/lib", "/usr/share", "/usr/bin", "/bin", "/private/etc")))
 RUNTIME_TOOLS = (*UTILITIES, "/usr/bin/dirname", "/usr/bin/env", "/usr/bin/readlink", "/usr/bin/uname", "/bin/sleep")
+
+
+# Skip quoted text, escapes, and Bash operators that use an ampersand without
+# backgrounding a command. The captured alternative is an asynchronous list.
+SHELL_BACKGROUND = re.compile(
+    r"""\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|&&|[<>|]&|&>>?|(&)"""
+)
 
 
 def profile(root: Path, app: Path, project: Path, task: Path, scopes: tuple[Path, ...],
@@ -62,6 +70,7 @@ def check_hard_links(scopes: tuple[Path, ...]) -> None:
 def configuration(model: str, port: int, token: str) -> list:
     return [
         {"id": "agent-default-model", "config": {"provider": "sdlc-managed", "model": "managed"}},
+        {"id": "tool-bash", "config": {"enableRunInBackground": False}},
         *({"id": name, "disabled": True} for name in ("session-title-llm", "session-telemetry-otel")),
         {"insert": [{
             "id": "sdlc-provider", "name": "@deepseek-ai/dsh-llm-pi-ai/provider",
@@ -83,6 +92,24 @@ def guard_tool(name: str, arguments: str) -> None:
         params = json.loads(arguments)
         if not isinstance(params, dict) or params.get("run_in_background", False) is not False:
             raise ValueError("Managed DeepSeek shell commands must run in the foreground")
+        command = params.get("command")
+        if not isinstance(command, str):
+            raise ValueError("Managed DeepSeek shell requires a command string")
+        if has_background_operator(command):
+            raise ValueError("Managed DeepSeek shell cannot start a background command")
+
+
+def has_background_operator(command: str) -> bool:
+    # A nested Bash, sh, or eval can interpret quoted arguments as shell syntax.
+    if re.search(r"\b(?:bash|sh)\s+-[a-z]*c\b|\beval\s", command):
+        command = command.replace("'", "").replace('"', "")
+    for match in SHELL_BACKGROUND.finditer(command):
+        if match.group(1):
+            return True
+        token = match.group()
+        if token.startswith('"') and "$(" in token and has_background_operator(token[1:-1]):
+            return True
+    return False
 
 
 def run(args: argparse.Namespace, item: dict) -> int:

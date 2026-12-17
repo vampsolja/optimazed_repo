@@ -4,6 +4,12 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-17
+
+### Fixed
+
+- The managed DeepSeek gateway rejects asynchronous Bash lists before the harness can start a background command.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
