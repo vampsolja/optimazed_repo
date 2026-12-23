@@ -2,7 +2,7 @@
 
 `sdlc` — локальный CLI для планирования, ревью и выпуска AI-функций. Он создаёт рабочий каталог задачи, помогает фиксировать доказательства для каждого этапа и проверяет, можно ли двигаться дальше. База знаний объясняет, как подготовить нужные материалы.
 
-**Статус: релиз `1.2.1`.** Контракт CLI и формат `task.json` schema v2 зафиксированы; ломающие изменения — только с major-версией. SLA и гарантий поддержки нет. Подробнее — в разделе [«Статус и гарантии»](#статус-и-гарантии). Полная английская версия: [README.md](README.md).
+**Статус: релиз `1.3.0`.** Контракт CLI и формат `task.json` schema v2 зафиксированы; ломающие изменения — только с major-версией. SLA и гарантий поддержки нет. Подробнее — в разделе [«Статус и гарантии»](#статус-и-гарантии). Полная английская версия: [README.md](README.md).
 
 ## Что это
 
@@ -68,7 +68,7 @@ sdlc status work/input-validation
 
 У новой задачи этапы ещё открыты. Заполните `work/input-validation/task-contract.md`, сохраните evidence командой `sdlc evidence` и явные решения владельца по gates командой `sdlc gate`. Команда `sdlc status` покажет ближайший этап, `sdlc check work/input-validation` проверит задачу перед ревью, а `sdlc check --all --json` — каталог `work/` проекта в CI.
 
-В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `python3 scripts/sdlc.py ...`.
+В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `PYTHONPATH=src python3 -m sdlc ...`.
 
 ## Что внутри
 
@@ -79,7 +79,7 @@ sdlc status work/input-validation
 
 ## Статус и гарантии
 
-Релиз `1.2.1`:
+Релиз `1.3.0`:
 
 - **Работает:** офлайн-запуск без runtime-зависимостей, команды `init`, `status`, `check`, `evidence`, `gate`, `learn`, `migrate`, проверки `check_docs.py`, `automate.py`, `coverage_report.py`, ruff и pyright в CI, docs site на GitHub Pages.
 - **Стабильно:** контракт CLI, формат `task.json` schema v2, шаблоны артефактов; ломающие изменения — только с major-версией.
@@ -95,12 +95,12 @@ sdlc status work/input-validation
 python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
-python3 scripts/sdlc.py check --all
+PYTHONPATH=src python3 -m sdlc check --all
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/automate.py --write reports/status.md
 ```
 
-`check_docs.py` проверяет структуру, внутренние ссылки и якоря, а также запрет внешних адресов. `markdownlint-cli2` проверяет форматирование Markdown; правила для этого репозитория заданы в `.markdownlint-cli2.yaml`. `secret_scan.py` ищет по локальным файлам шаблоны известных токенов и ключей; найденное значение не печатается. `sdlc.py` проверяет артефакты и закрытие gates; открытые gates дают exit 1. `automate.py` запускает все проверки и собирает отчёт с human review queue; CI делает это еженедельно.
+`check_docs.py` проверяет структуру, внутренние ссылки и якоря, а также запрет внешних адресов. `markdownlint-cli2` проверяет форматирование Markdown; правила для этого репозитория заданы в `.markdownlint-cli2.yaml`. `secret_scan.py` ищет по локальным файлам шаблоны известных токенов и ключей; найденное значение не печатается. CLI `sdlc` проверяет артефакты и закрытие gates; открытые gates дают exit 1. `automate.py` запускает все проверки и собирает отчёт с human review queue; CI делает это еженедельно.
 
 ## Участие и поддержка
 

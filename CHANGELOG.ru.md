@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- Продукт живёт в многослойном пакете `src/sdlc/`: `cli.py`, core-модули для задач, проверок, evidence, циклов, workspaces, workers и планирования, а также уровень `adapters/` с протоколом managed-адаптеров.
+- К управляемым адаптерам OpenCode и DeepSeek добавился data-driven command adapter для headless-сред, со стартовыми one-shot профилями и [документацией адаптеров](docs/sdlc/adapters.md).
+
+### Changed
+
+- CLI переехал из `scripts/sdlc.py` в `src/sdlc/cli.py`; вызов из репозитория — `PYTHONPATH=src python3 -m sdlc ...`, исходная check-команда — `python3 -m sdlc check`. Установленное использование (`sdlc ...`) не изменилось; совместимых прослоек для старых плоских имён модулей нет.
+- Поставляемые шаблоны и продуктовая документация ссылаются на пакетный CLI.
+
 ## [1.2.1] - 2026-12-17
 
 ### Fixed

@@ -10,7 +10,7 @@ description: Turn a request into an SDLC task contract with risk, acceptance cri
 3. Separate confirmed facts, assumptions, and unknowns. Do not fill gaps with guesses.
 4. Classify risk as `low`, `medium`, or `high`; explain the consequence and reversibility.
 5. Draft acceptance criteria as observable pass/fail checks and add stop conditions.
-6. If a workspace is needed and shell is available, run `python3 scripts/sdlc.py new <id> --title <title> --owner <owner> --risk <risk>`.
+6. If a workspace is needed and shell is available, run `PYTHONPATH=src python3 -m sdlc new <id> --title <title> --owner <owner> --risk <risk>`.
 7. Fill `task-contract.md` and `autonomy-plan.md`: least-privilege tools, filesystem/network scope, budgets, approval points, stop conditions, and kill switch.
 8. Leave gates `pending` until evidence exists; never set human approval fields yourself.
 

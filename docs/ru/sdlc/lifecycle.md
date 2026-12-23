@@ -163,7 +163,7 @@
 **Действия:**
 
 1. Проведите postmortem без поиска виноватых.
-2. Создайте [learning record](templates/learning-record.md) командой `python3 scripts/sdlc.py learn <task-dir>`, если есть повторяемый урок.
+2. Создайте [learning record](templates/learning-record.md) командой `sdlc learn <task-dir>`, если есть повторяемый урок.
 3. Обновите guidance, eval set, skill или шаблон в минимальном подходящем месте.
 4. Удалите устаревшие данные вместо сохранения рядом с актуальными.
 5. Проверьте, не стал ли контроль формальным.

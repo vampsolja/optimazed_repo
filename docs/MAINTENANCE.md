@@ -8,7 +8,7 @@ The pages below contain information that depends on the product version, provide
 | [MCP and integrations](mcp/README.md) | Server status, permissions and overhead | 26.11.2026 | Configuration or server version change |
 | [Repository practices](ecosystem/repository-patterns.md) | Structure and mechanisms of third-party projects | 24.11.2026 | Quarterly, or on a substantial project change |
 | [Agents and cost](agent-engineering/harnesses-and-costs.md) | Provider terms, allowance, limits | 30.11.2026 | Before purchase, setup or provider change |
-| [AI SDLC Control Plane](sdlc/README.md) | CLI, gates, autonomy policy, templates and example | 02.12.2026 | On changes to `scripts/sdlc.py` or templates |
+| [AI SDLC Control Plane](sdlc/README.md) | CLI, gates, autonomy policy, templates and example | 02.12.2026 | On changes to the `sdlc` CLI or templates |
 | [Coverage threshold](../scripts/coverage_report.py) | `--min` value and measurement scope | 11.12.2026 (threshold 85%) | When adding new tooling or an example |
 | [Translation policy](TRANSLATION.md) | Canonical language, Russian layout, parity checker | 12.12.2026 | On changes to the translation rules, script or CI step |
 | [Project MCP tools](mcp/README.md) | Graphify/Headroom package versions, local configuration and egress settings | 07.12.2026 | Before an upgrade or MCP config change |

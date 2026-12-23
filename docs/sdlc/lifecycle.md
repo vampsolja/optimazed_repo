@@ -163,7 +163,7 @@ The process from request to operation. Stages 0–7 have an input, artifact, gat
 **Actions:**
 
 1. Conduct a blameless postmortem.
-2. Create a [learning record](templates/learning-record.md) with `python3 scripts/sdlc.py learn <task-dir>` if there is a repeatable lesson.
+2. Create a [learning record](templates/learning-record.md) with `sdlc learn <task-dir>` if there is a repeatable lesson.
 3. Update the guidance, eval set, skill or template in the minimal suitable place.
 4. Delete outdated data instead of keeping it next to current data.
 5. Check whether the control has become formal.

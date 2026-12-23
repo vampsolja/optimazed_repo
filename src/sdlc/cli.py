@@ -72,7 +72,7 @@ from sdlc.core.task import (
     without_fenced_code,  # noqa: F401
 )
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 _CHECKOUT_ROOT = PACKAGE_DIR.parent.parent

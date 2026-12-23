@@ -4,6 +4,18 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- The product lives in a layered `src/sdlc/` package: `cli.py`, core modules for tasks, checks, evidence, cycles, workspaces, workers and scheduling, and an `adapters/` tier with a managed-adapter protocol.
+- A data-driven command adapter for headless harnesses joins the managed OpenCode and DeepSeek adapters, with starter one-shot profiles and [adapter documentation](docs/sdlc/adapters.md).
+
+### Changed
+
+- The CLI moved from `scripts/sdlc.py` to `src/sdlc/cli.py`; the in-checkout invocation is `PYTHONPATH=src python3 -m sdlc ...` and the source check command is `python3 -m sdlc check`. Installed usage (`sdlc ...`) is unchanged, and there are no compatibility shims for the old flat module names.
+- Shipped templates and product documentation reference the packaged CLI.
+
 ## [1.2.1] - 2026-12-17
 
 ### Fixed

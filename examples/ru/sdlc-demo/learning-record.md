@@ -18,7 +18,7 @@
 - Коммит `9dc821c`: пример добавлен с `pass` для гейтов без реализации.
 - `git show 9dc821c:examples/sdlc-demo/task.json` — воспроизводимая первая версия.
 - Текущий `task.json` — `pass` заменён на `waived` с причиной.
-- `python3 scripts/sdlc.py check --all` — структурная проверка.
+- `python3 -m sdlc check --all` — структурная проверка.
 
 ## Lesson
 
@@ -38,7 +38,7 @@
 
 ## Verification
 
-- Структурная проверка: `python3 scripts/sdlc.py check --all`.
+- Структурная проверка: `python3 -m sdlc check --all`.
 - Сравнение: `git show 9dc821c:examples/sdlc-demo/task.json` и текущий `task.json`.
 - Что считать regression: `pass` без evidence или `waived` без причины.
 - Эффект на будущие задачи: `н/д`, отдельных измерений не проводилось.

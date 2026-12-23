@@ -18,7 +18,7 @@
 Product checks:
 
 - `python3 -m unittest discover -s tests -p 'test_*.py'` — tests for the repository's documentation and scripts.
-- `python3 scripts/sdlc.py check examples/sdlc-demo` — the example's artifacts and gates.
+- `python3 -m sdlc check examples/sdlc-demo` — the example's artifacts and gates.
 
 Expected evidence for the API (not performed in the example):
 

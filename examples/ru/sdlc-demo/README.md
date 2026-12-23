@@ -20,12 +20,12 @@
 ## Проверка
 
 ```bash
-python3 scripts/sdlc.py status examples/sdlc-demo
-python3 scripts/sdlc.py check examples/sdlc-demo
+python3 -m sdlc status examples/sdlc-demo
+python3 -m sdlc check examples/sdlc-demo
 ```
 
 У каждого статуса `pass` или `waived` есть владелец и evidence. Гейты `implementation`, `verification`, `review` и `release` помечены `waived`, потому что пример не содержит production-кода, не выполняет eval и не делает реальный release; причина указана в `task.json`. Это показывает, как отличить выполненную проверку от сознательного исключения, а не выдаёт шаблон за готовый продукт.
 
-Для новой задачи используйте `python3 scripts/sdlc.py new`.
+Для новой задачи используйте `python3 -m sdlc new`.
 
 Вернуться к продукту: [AI SDLC Control Plane](../../../docs/ru/sdlc/README.md).

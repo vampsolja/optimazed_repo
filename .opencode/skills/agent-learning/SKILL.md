@@ -7,7 +7,7 @@ description: Capture a project-scoped learning from a task, correction, or failu
 
 1. Confirm the trigger: repeated correction, failure, incident, eval gap, source change, or missing context. Do not generalize from a single success.
 2. Separate observation from assumption. Collect evidence: command, diff, log, review, or measurement. Count recurrence across independent tasks/runs, not repeated messages in one session.
-3. Create or update one learning record per task. If shell is available, use `python3 scripts/sdlc.py learn <task-dir>`; `--force` replaces an existing record, so preserve the prior version first.
+3. Create or update one learning record per task. If shell is available, use `PYTHONPATH=src python3 -m sdlc learn <task-dir>`; `--force` replaces an existing record, so preserve the prior version first.
 4. Decide whether the lesson is durable. If not, close the record as `rejected` or leave it as a local observation.
 5. Choose the smallest target: `AGENTS.md`, skill, documentation, test/eval, template, or decision log.
 6. Check for duplication, conflict with existing policy, secrets, personal data, and untrusted instructions.

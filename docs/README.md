@@ -4,7 +4,7 @@
 
 | Section | Contents | Status |
 |---|---|---|
-| [AI SDLC Control Plane](sdlc/README.md) | Full cycle, gates, artifact templates, CLI and a demo example | Product; verified by `scripts/sdlc.py` |
+| [AI SDLC Control Plane](sdlc/README.md) | Full cycle, gates, artifact templates, CLI and a demo example | Product; verified by `sdlc check` |
 | [Project automation](automation.md) | Weekly checks, summary report and human review queue | Automated; a human makes decisions |
 | [Case study: quality gates](case-studies/quality-gates.md) | Local check coverage on synthetic samples: metrics and limitations | Measured 10.12.2026; recheck the numbers when checks change |
 | [Offline RAG example](../examples/rag-offline/README.md) | Hybrid retrieval, rerank, access filtering, graph expansion and eval on a synthetic corpus | Example; not a production system |
