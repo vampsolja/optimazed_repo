@@ -13,10 +13,6 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-# Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
-os.environ["PYTHONPATH"] = (
-    str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
-)
 
 from sdlc import cli as sdlc
 from sdlc.core.cycle import receipt_path
@@ -31,10 +27,10 @@ def _restore_pythonpath(original: str | None) -> None:
 
 def _hermetic_pythonpath(cls) -> None:
     # Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
+    src = str(Path(__file__).resolve().parents[1] / "src")
     cls.addClassCleanup(_restore_pythonpath, os.environ.get("PYTHONPATH"))
-    os.environ["PYTHONPATH"] = (
-        str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
-    )
+    existing = os.environ.get("PYTHONPATH")
+    os.environ["PYTHONPATH"] = src if not existing else src + os.pathsep + existing
 
 
 class CommandAdapterTests(unittest.TestCase):
