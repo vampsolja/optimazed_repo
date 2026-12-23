@@ -63,6 +63,7 @@ Task creation uses exclusive file creation and refuses collisions, including sym
 - [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.
 - [AI weaknesses and controls](weaknesses.md) — which risks the product reduces and what evidence it requires.
 - [Roles and skills](roles.md) — who makes the decision and which procedures they use.
+- [Harness adapters and starter profiles](adapters.md) — the two adapter tiers, the managed adapter protocol, the command-profile schema and starter one-shot profiles for headless harnesses.
 - [Gate measurement](gate-measurement.md) — reproducible before/after protocol for time, defects and resource cost on a real task.
 - [Templates](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
 - [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
