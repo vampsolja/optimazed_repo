@@ -7,8 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
-from sdlc_cycle import ROLES, DirtyCheckout, require_clean_git
-from sdlc_worker import check_worker_args, configure_deepseek, external_command, launch_worker
+from sdlc.core.cycle import ROLES, DirtyCheckout, require_clean_git
+from sdlc.core.worker import check_worker_args, configure_deepseek, external_command, launch_worker
 
 
 def load_routes(path: Path) -> dict:
@@ -45,7 +45,7 @@ def load_routes(path: Path) -> dict:
 
 
 def schedule(
-    root: Path, routes: dict, queue: Callable[[str], list[dict]], source: Path, revision: str | None,
+    root: Path, routes: dict, queue: Callable[[str], list[dict]], revision: str | None,
 ) -> dict:
     if os.name != "posix":
         raise ValueError("the scheduler requires a POSIX host")
@@ -85,7 +85,7 @@ def schedule(
                 item.update(action="approval", reason="implementation requires explicit tool approval")
                 continue
             route = routes[item["role"]]
-            command = worker_command(task, item, route, source)
+            command = worker_command(task, item, route)
             launched = launch_worker(task, item, command, pass_fds=(lock,))
             return launched | {"task_id": item["task_id"], "role": item["role"], "adapter": route["adapter"]}
         return {"action": "idle", "items": items}
@@ -114,7 +114,7 @@ def previous_report(task: Path, item: dict) -> Path | None:
     return latest[1] if latest is not None else None
 
 
-def worker_command(task: Path, item: dict, route: dict, source: Path) -> list[str]:
+def worker_command(task: Path, item: dict, route: dict) -> list[str]:
     if route["adapter"] in {"external", "deepseek"}:
         args = SimpleNamespace(
             assignment=item["assignment"], runner=route.get("runner"), runner_arg=route.get("args", []),
@@ -125,9 +125,9 @@ def worker_command(task: Path, item: dict, route: dict, source: Path) -> list[st
             args.endpoint = route["endpoint"]
             configure_deepseek(args)
         check_worker_args(task, item, args)
-        return external_command(task, item, args, source)
+        return external_command(task, item, args)
     return [
-        sys.executable, str(source), "cycle", "run", str(task), "--revision", item["revision"],
+        sys.executable, "-m", "sdlc", "cycle", "run", str(task), "--revision", item["revision"],
         "--expect-assignment", item["assignment"], "--verify-git", "--model", route["model"],
         "--plugin", str(Path(route["plugin"]).expanduser().absolute()), "--endpoint", route["endpoint"],
     ]

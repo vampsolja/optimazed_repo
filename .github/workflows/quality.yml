@@ -30,7 +30,7 @@ jobs:
       - name: Report repository map
         run: python3 scripts/repo_map.py --root .
       - name: Validate SDLC task workspaces and gates
-        run: python3 scripts/sdlc.py check --all
+        run: PYTHONPATH=src python3 -m sdlc check --all
       - name: Report prompt/config source inventory
         run: python3 scripts/prompt_inventory.py
       - name: Test local tooling
@@ -38,9 +38,9 @@ jobs:
       - name: Lint Python with ruff
         run: |
           python3 -m pip install --disable-pip-version-check "ruff==0.17.7"
-          ruff check scripts examples tests
+          ruff check src scripts examples tests
       - name: Type-check with pyright
-        run: npx --yes pyright@1.1.410 scripts examples tests
+        run: npx --yes pyright@1.1.410 src scripts examples tests
       - name: Measure test coverage
         run: python3 scripts/coverage_report.py --min 85
       - name: Scan for committed secrets
@@ -74,7 +74,7 @@ jobs:
         run: |
           cd "$(mktemp -d)"
           sdlc --version
-          python3 -c 'import sdlc_opencode'
+          python3 -c 'from sdlc.adapters import opencode'
           sdlc init ci-smoke --title "Packaging smoke" --owner ci > init.txt
           grep -Fx "Check: sdlc check work/ci-smoke" init.txt
           test -f work/ci-smoke/task-contract.md

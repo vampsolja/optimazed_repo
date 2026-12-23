@@ -11,10 +11,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sdlc_opencode import provider_endpoint, run, start_gateway
-from sdlc_workspace import Workspace, workspace_paths
+from sdlc.adapters.opencode import provider_endpoint, run, start_gateway
+from sdlc.core.workspace import Workspace, workspace_paths
 
 
 class ManagedOpenCodeTests(unittest.TestCase):
@@ -63,13 +63,13 @@ class ManagedOpenCodeTests(unittest.TestCase):
                 return process
 
             with (
-                patch("sdlc_opencode.sys.platform", "darwin"),
+                patch("sdlc.adapters.opencode.sys.platform", "darwin"),
                 patch.object(Path, "is_file", is_file),
-                patch("sdlc_opencode.shutil.which", return_value="/fixture/opencode"),
-                patch("sdlc_opencode.subprocess.Popen", side_effect=fake_process),
-                patch("sdlc_opencode.socket.create_connection", return_value=MagicMock()),
-                patch("sdlc_opencode.start_gateway", return_value=MagicMock(server_port=8888)),
-                patch("sdlc_opencode.os.killpg"),
+                patch("sdlc.adapters.opencode.shutil.which", return_value="/fixture/opencode"),
+                patch("sdlc.adapters.opencode.subprocess.Popen", side_effect=fake_process),
+                patch("sdlc.adapters.opencode.socket.create_connection", return_value=MagicMock()),
+                patch("sdlc.adapters.opencode.start_gateway", return_value=MagicMock(server_port=8888)),
+                patch("sdlc.adapters.opencode.os.killpg"),
             ):
                 self.assertEqual(run(task, manifest, args, read_only=True), 0)
                 args.approve_tools = True

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import IO
 from urllib.parse import SplitResult, urlsplit
 
-from sdlc_workspace import Workspace, workspace_paths
+from sdlc.core.workspace import Workspace, workspace_paths
 
 
 def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:

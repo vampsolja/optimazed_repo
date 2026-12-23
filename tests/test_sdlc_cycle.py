@@ -12,11 +12,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+# Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
+os.environ["PYTHONPATH"] = (
+    str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
+)
 
-import sdlc
-from sdlc_cycle import active_path, receipt_path, require_clean_git
-from sdlc_worker import execute
+from sdlc import cli as sdlc
+from sdlc.core.cycle import active_path, receipt_path, require_clean_git
+from sdlc.core.worker import execute
 
 
 class CycleTests(unittest.TestCase):
@@ -162,15 +166,16 @@ class CycleTests(unittest.TestCase):
             "    time.sleep(0.02)\n",
             encoding="utf-8",
         )
+        env = {**os.environ, "PYTHONPATH": str(Path(sdlc.__file__).resolve().parents[1])}
         args = [
-            sys.executable, str(Path(sdlc.__file__).resolve()), "cycle", "dispatch", str(self.task),
+            sys.executable, "-m", "sdlc", "cycle", "dispatch", str(self.task),
             "--revision", item["revision"], "--assignment", item["assignment"], "--harness", "local",
             "--model", "fixture", "--runner", sys.executable, f"--runner-arg={runner}",
         ]
         launch_script = "import subprocess, sys, time; subprocess.run(sys.argv[1:], check=True); time.sleep(10)"
         launcher = subprocess.Popen(
             [sys.executable, "-c", launch_script, *args],
-            cwd=project, stdout=subprocess.DEVNULL,
+            cwd=project, stdout=subprocess.DEVNULL, env=env,
         )
         finish = project / "finish"
         try:
@@ -178,14 +183,14 @@ class CycleTests(unittest.TestCase):
             self.assertIsNone(launcher.poll())
             launcher.kill()
             launcher.wait(timeout=5)
-            duplicate = subprocess.check_output(args, cwd=project, text=True, timeout=5)
+            duplicate = subprocess.check_output(args, cwd=project, text=True, timeout=5, env=env)
             self.assertEqual(json.loads(duplicate)["action"], "wait")
             finish.touch()
             receipt_file = receipt_path(self.task, item["assignment"])
             self.wait_for_file(receipt_file)
             receipt = json.loads(receipt_file.read_text())
             self.assertEqual((receipt["exit_code"], receipt["report"]), (0, "planner: False"))
-            completed = subprocess.check_output(args, cwd=project, text=True, timeout=5)
+            completed = subprocess.check_output(args, cwd=project, text=True, timeout=5, env=env)
             self.assertEqual(json.loads(completed)["action"], "owner")
             self.assertEqual((project / "invocations").read_text().splitlines(), [item["assignment"]])
         finally:

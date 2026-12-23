@@ -11,9 +11,9 @@ import tempfile
 import time
 from pathlib import Path
 
-from sdlc_cycle import REPORT_LIMIT
-from sdlc_opencode import provider_endpoint, start_gateway
-from sdlc_workspace import UTILITIES, filters, workspace_paths
+from sdlc.adapters.opencode import provider_endpoint, start_gateway
+from sdlc.core.cycle import REPORT_LIMIT
+from sdlc.core.workspace import UTILITIES, filters, workspace_paths
 
 SANDBOX = Path("/usr/bin/sandbox-exec")
 SYSTEM_READS = tuple(map(Path, ("/System", "/usr/lib", "/usr/share", "/usr/bin", "/bin", "/private/etc")))

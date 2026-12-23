@@ -145,7 +145,7 @@ def claim_attempt(task: Path, assignment_id: str, *, external: bool = False) -> 
 def run_opencode_assignment(task: Path, manifest: dict, item: dict, args) -> int:
     import signal
 
-    from sdlc_opencode import run
+    from sdlc.adapters.opencode import run
 
     if task.parent.name != "work" or task.parent.is_symlink() or task.name != manifest["id"]:
         raise ValueError("the managed adapter requires work/<task-id> in the project")

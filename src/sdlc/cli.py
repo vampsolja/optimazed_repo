@@ -20,15 +20,16 @@ from uuid import uuid4
 
 __version__ = "1.2.1"
 
-MODULE_DIR = Path(__file__).resolve().parent
-ROOT = MODULE_DIR.parent
-BUNDLED_RESOURCES = MODULE_DIR / "optimazed_sdlc_resources"
+PACKAGE_DIR = Path(__file__).resolve().parent
+_CHECKOUT_ROOT = PACKAGE_DIR.parent.parent
+ROOT = _CHECKOUT_ROOT if (_CHECKOUT_ROOT / "pyproject.toml").is_file() else None
+BUNDLED_RESOURCES = PACKAGE_DIR.parent / "optimazed_sdlc_resources"
 INSTALLED = BUNDLED_RESOURCES.is_dir()
-RESOURCE_DIR = BUNDLED_RESOURCES if INSTALLED else ROOT / "docs" / "sdlc"
+RESOURCE_DIR = BUNDLED_RESOURCES if INSTALLED else ROOT / "docs" / "sdlc"  # pyright: ignore
 TEMPLATE_DIR = RESOURCE_DIR / "templates"
-DEFAULT_WORK_DIR = Path("work") if INSTALLED else ROOT / "work"
-DEFAULT_CHECK_ROOTS = [DEFAULT_WORK_DIR] if INSTALLED else [ROOT / "examples", DEFAULT_WORK_DIR]
-CHECK_COMMAND = "sdlc check" if INSTALLED else "python3 scripts/sdlc.py check"
+DEFAULT_WORK_DIR = Path("work") if INSTALLED else ROOT / "work"  # pyright: ignore
+DEFAULT_CHECK_ROOTS = [DEFAULT_WORK_DIR] if INSTALLED else [ROOT / "examples", DEFAULT_WORK_DIR]  # pyright: ignore
+CHECK_COMMAND = "sdlc check" if INSTALLED else "python3 -m sdlc check"
 TASK_SCHEMA = TEMPLATE_DIR.parent / "task.schema.json"
 
 GATE_LOCK = ".gate.lock"
@@ -163,7 +164,7 @@ OPTIONAL_HEADINGS = {
 
 def display(path: Path) -> str:
     try:
-        return str(path.resolve().relative_to(Path.cwd() if INSTALLED else ROOT))
+        return str(path.resolve().relative_to(Path.cwd() if INSTALLED else ROOT))  # pyright: ignore
     except ValueError:
         return f"<external>/{path.name}"
 
@@ -1283,7 +1284,7 @@ def cmd_migrate(args: argparse.Namespace) -> int:
 
 
 def cycle_item(path: Path, revision: str, attempt: int, result: dict, manifest: dict) -> dict:
-    from sdlc_cycle import active_path, assignment, receipt_path
+    from sdlc.core.cycle import active_path, assignment, receipt_path
 
     gate = next_gate(result["gates"])
     item = assignment(manifest, revision, result["gates"], gate, GATE_EVIDENCE_HINTS.get(gate or "", ()), attempt)
@@ -1330,7 +1331,7 @@ def cmd_cycle_queue(args: argparse.Namespace) -> int:
 def cmd_cycle_schedule(args: argparse.Namespace) -> int:
     import math
 
-    from sdlc_scheduler import load_routes, schedule
+    from sdlc.core.scheduler import load_routes, schedule
 
     root = Path(args.root).expanduser().absolute()
     revision = args.revision.strip() if args.revision is not None else None
@@ -1342,7 +1343,7 @@ def cmd_cycle_schedule(args: argparse.Namespace) -> int:
         routes = load_routes(Path(args.config).expanduser())
         while True:
             result = schedule(
-                root, routes, lambda current: cycle_queue_items(root, current), Path(__file__).resolve(), revision,
+                root, routes, lambda current: cycle_queue_items(root, current), revision,
             )
             if result != previous:
                 print(json.dumps(result, ensure_ascii=False), flush=True)
@@ -1360,7 +1361,7 @@ def cmd_cycle_schedule(args: argparse.Namespace) -> int:
 
 
 def cmd_cycle(args: argparse.Namespace) -> int:
-    from sdlc_cycle import REPORT_LIMIT, write_receipt
+    from sdlc.core.cycle import REPORT_LIMIT, write_receipt
 
     path = Path(args.path).expanduser().absolute()
     result, manifest = task_result(path)
@@ -1385,12 +1386,12 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
             print(f"Recorded {output.relative_to(path)}")
         elif args.cycle_action == "recover":
-            from sdlc_worker import recover
+            from sdlc.core.worker import recover
 
             output = recover(path, item, args)
             print(f"Recorded interrupted attempt in {output.relative_to(path)}")
         elif args.cycle_action in {"dispatch", "exec", "deepseek"}:
-            from sdlc_worker import check_worker_args, configure_deepseek, execute, external_command, launch_worker
+            from sdlc.core.worker import check_worker_args, configure_deepseek, execute, external_command, launch_worker
 
             if args.cycle_action == "deepseek":
                 configure_deepseek(args)
@@ -1401,7 +1402,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             check_worker_args(path, item, args)
             if item["action"] == "agent":
                 if args.cycle_action == "dispatch":
-                    command = external_command(path, item, args, Path(__file__).resolve())
+                    command = external_command(path, item, args)
                     print(json.dumps(launch_worker(path, item, command)))
                     return 0
                 return execute(path, item, args)
@@ -1409,7 +1410,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
         elif args.cycle_action == "run" and args.expect_assignment and args.expect_assignment != item.get("assignment"):
             raise ValueError("the scheduled OpenCode assignment changed before launch")
         elif args.cycle_action == "run" and item["action"] == "agent":
-            from sdlc_cycle import run_opencode_assignment
+            from sdlc.core.cycle import run_opencode_assignment
 
             return run_opencode_assignment(path, manifest, item, args)
         else:
@@ -1421,7 +1422,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
 
 
 def cmd_run_opencode(args: argparse.Namespace) -> int:
-    from sdlc_opencode import run
+    from sdlc.adapters.opencode import run
 
     path = Path(args.path).expanduser().absolute()
     errors, _, manifest = validate_task(path)
