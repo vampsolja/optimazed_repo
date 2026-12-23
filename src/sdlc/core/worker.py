@@ -12,16 +12,6 @@ from pathlib import Path
 from sdlc.core.cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
 
 
-def configure_deepseek(args) -> None:
-    launcher = Path(args.launcher).expanduser().absolute()
-    args.runner = sys.executable
-    args.harness = "deepseek"
-    module = "sdlc.adapters.deepseek"
-    args.runner_arg = ["-m", module, "--launcher", str(launcher), "--endpoint", args.endpoint, "--model", args.model]
-    if instruction := getattr(args, "instruction", ""):
-        args.runner_arg.append(f"--instruction={instruction}")
-
-
 def check_worker_args(task: Path, item: dict, args) -> None:
     if item.get("assignment") != args.assignment:
         raise ValueError("external execution requires the current assignment ID")

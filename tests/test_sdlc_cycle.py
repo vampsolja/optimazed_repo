@@ -361,3 +361,13 @@ class CycleTests(unittest.TestCase):
                                          "--owner", "maintainer", "--evidence", f"{artifact}: verified outcome")
             self.assertEqual(code, 0, error)
         self.assertEqual((self.assignment()["gate"], self.assignment()["action"]), ("release", "owner"))
+
+    def test_route_error_message(self):
+        from sdlc.adapters import base
+        from sdlc.core import scheduler
+        with self.assertRaises(ValueError) as caught:
+            scheduler.validate_route("fixer", {"adapter": "nope", "model": "m"})
+        self.assertEqual(
+            str(caught.exception),
+            f"fixer: adapter must be external, {', '.join(sorted(base.MANAGED_ADAPTERS))}",
+        )

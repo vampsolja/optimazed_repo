@@ -1391,10 +1391,11 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             output = recover(path, item, args)
             print(f"Recorded interrupted attempt in {output.relative_to(path)}")
         elif args.cycle_action in {"dispatch", "exec", "deepseek"}:
-            from sdlc.core.worker import check_worker_args, configure_deepseek, execute, external_command, launch_worker
+            from sdlc.adapters import base
+            from sdlc.core.worker import check_worker_args, execute, external_command, launch_worker
 
             if args.cycle_action == "deepseek":
-                configure_deepseek(args)
+                base.resolve("deepseek").configure_exec(args)
                 args.assignment = item.get("assignment")
                 if args.assignment is None:
                     print(json.dumps(item, ensure_ascii=False, indent=2))

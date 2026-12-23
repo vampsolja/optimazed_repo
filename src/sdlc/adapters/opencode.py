@@ -24,6 +24,22 @@ from urllib.parse import SplitResult, urlsplit
 from sdlc.core.workspace import Workspace, workspace_paths
 
 
+def validate_route(route: dict) -> None:
+    required = {"adapter", "model", "plugin", "endpoint"}
+    if required - route.keys() or route.keys() - required:
+        raise ValueError("invalid route fields for opencode")
+    if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
+        raise ValueError("route fields must be non-empty strings")
+
+
+def worker_command(task: Path, item: dict, route: dict) -> list[str]:
+    return [
+        sys.executable, "-m", "sdlc", "cycle", "run", str(task), "--revision", item["revision"],
+        "--expect-assignment", item["assignment"], "--verify-git", "--model", route["model"],
+        "--plugin", str(Path(route["plugin"]).expanduser().absolute()), "--endpoint", route["endpoint"],
+    ]
+
+
 def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
     target = urlsplit(endpoint)
     if (
