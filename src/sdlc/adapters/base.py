@@ -16,6 +16,13 @@ def require_strings(route: dict, keys) -> None:
         raise ValueError("route fields must be non-empty strings")
 
 
+def require_string_list(route: dict, key: str) -> None:
+    if not isinstance(route.get(key, []), list) or any(
+        not isinstance(item, str) for item in route.get(key, [])
+    ):
+        raise ValueError(f"{key} must be an array of literal strings")
+
+
 def resolve(name: str) -> ModuleType:
     try:
         return MANAGED_ADAPTERS[name]

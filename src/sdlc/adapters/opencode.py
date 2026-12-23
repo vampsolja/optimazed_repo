@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import IO
 
 # The completion helpers live with the gateway; re-exported for the worker tool-call checks.
+from sdlc.adapters import base
 from sdlc.adapters._gateway import (
     bounded_completion,  # noqa: F401
     completion_tool_calls,  # noqa: F401
@@ -31,8 +32,7 @@ def validate_route(route: dict) -> None:
     required = {"adapter", "model", "plugin", "endpoint"}
     if required - route.keys() or route.keys() - required:
         raise ValueError("invalid route fields for opencode")
-    if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
-        raise ValueError("route fields must be non-empty strings")
+    base.require_strings(route, required)
 
 
 def worker_command(task: Path, item: dict, route: dict) -> list[str]:
@@ -76,7 +76,10 @@ def run(
         cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
         cli_launcher.chmod(0o700)
         access_token = secrets.token_urlsafe(32)
-        workspace = Workspace(root, project, task.resolve(), plugin, scopes, deadline) if enable_workspace else None
+        workspace = Workspace(
+            root, project, task.resolve(), plugin, scopes, deadline,
+            protected_dirs=(".opencode",), protected_files=("opencode.json", "opencode.jsonc"),
+        ) if enable_workspace else None
         gateway = start_gateway(target, args.model, policy["max_retries"], deadline, access_token, workspace)
         try:
             server_port = localhost_port()

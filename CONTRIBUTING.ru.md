@@ -28,7 +28,7 @@ python3 -m pip install -e .
 sdlc --version
 ```
 
-Без установки команды запускаются как `PYTHONPATH=src python3 -m sdlc ...`.
+Без установки команды запускаются как `PYTHONPATH=src python3 -m sdlc ...`. Отложенный (detached) dispatch цикла в этом режиме требует абсолютного `PYTHONPATH` (или рабочего каталога в корне checkout), потому что дочерние процессы в module-режиме меняют рабочий каталог на корень проекта.
 
 ## Проверки перед pull request
 

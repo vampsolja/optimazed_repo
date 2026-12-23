@@ -22,7 +22,26 @@ from sdlc import cli as sdlc
 from sdlc.core.cycle import receipt_path
 
 
+def _restore_pythonpath(original: str | None) -> None:
+    if original is None:
+        os.environ.pop("PYTHONPATH", None)
+    else:
+        os.environ["PYTHONPATH"] = original
+
+
+def _hermetic_pythonpath(cls) -> None:
+    # Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
+    cls.addClassCleanup(_restore_pythonpath, os.environ.get("PYTHONPATH"))
+    os.environ["PYTHONPATH"] = (
+        str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
+    )
+
+
 class CommandAdapterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _hermetic_pythonpath(cls)
+
     def test_arg_prompt_without_instruction_fails(self):
         from sdlc.adapters import command
         route = {"adapter": "command", "model": "m", "runner": "/bin/echo",
@@ -43,8 +62,22 @@ class CommandAdapterTests(unittest.TestCase):
             {"assignment": "a", "task_id": "demo", "role": "fixer", "attempt": 1, "revision": "r"}, route)
         self.assertIn("--runner=python3", cmd)
 
+    def test_arg_prompt_substitutes_the_instruction(self):
+        from sdlc.adapters import command
+        route = {"adapter": "command", "model": "m", "runner": "/bin/echo",
+                 "args": ["-p", "{prompt}"], "prompt": "arg"}
+        command.validate_route(route)
+        cmd = command.worker_command(Path("/p/work/demo"),
+            {"assignment": "a", "task_id": "demo", "role": "fixer", "attempt": 1, "revision": "r",
+             "instruction": "close the release gate"}, route)
+        self.assertIn("--runner-arg=close the release gate", cmd)
+        self.assertNotIn("--runner-arg={prompt}", cmd)
+
 
 class CommandDispatchTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        _hermetic_pythonpath(cls)
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

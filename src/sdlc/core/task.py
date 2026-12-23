@@ -216,6 +216,7 @@ def create_task(
     risk: str = "medium",
     today: str | None = None,
 ) -> list[Path]:
+    # Local import: check imports task, so a module-level import would be circular.
     from sdlc.core.check import display
 
     validate_task_id(task_id)

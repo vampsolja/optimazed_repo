@@ -1,4 +1,4 @@
-"""Filesystem and process boundary for managed OpenCode write tools."""
+"""Filesystem and process boundary for managed harness write tools."""
 
 import json
 import os
@@ -36,6 +36,7 @@ def filters(kind: str, paths) -> str:
 class Workspace:
     def __init__(
         self, root: Path, project: Path, task: Path, plugin: Path, scopes: tuple[Path, ...], deadline: float,
+        protected_dirs: tuple[str, ...] = (), protected_files: tuple[str, ...] = (),
     ):
         if (task / "task.json").stat().st_nlink != 1:
             raise ValueError("the managed task manifest must not have hard links")
@@ -50,8 +51,12 @@ class Workspace:
         self.scratch = root / "shell"
         self.scratch.mkdir()
         self.profile = root / "workspace.sb"
-        protected = (project / ".git", project / ".opencode", project / ".sdlc-runtime", task / ".sdlc-cycle", plugin)
-        files = (task / "task.json", project / "opencode.json", project / "opencode.jsonc")
+        # Harness adapters pass harness-specific names as project-relative paths.
+        protected = (
+            project / ".git", *(project / name for name in protected_dirs),
+            project / ".sdlc-runtime", task / ".sdlc-cycle", plugin,
+        )
+        files = (task / "task.json", *(project / name for name in protected_files))
         denied = f"{filters('subpath', protected)} {filters('literal', files)}"
         readable = filters("subpath", ("/System", "/usr/lib", "/usr/share", "/bin", "/usr/bin", *scopes, self.scratch))
         writable = filters("subpath", (*scopes, self.scratch))

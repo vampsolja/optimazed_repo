@@ -18,7 +18,7 @@
 
 Модули `deepseek` и `opencode` дополнительно предоставляют `run(...)` для своих прямых точек входа CLI, `sdlc cycle deepseek` и `sdlc cycle run`.
 
-Планировщик сохраняет общий цикл и уровень `external`: знание об адаптерах живёт в модулях адаптеров, а ядро не содержит имён harness. Маршрут с неизвестным `adapter` не проходит валидацию и даёт ошибку с префиксом роли, формируемую по реестру:
+Планировщик сохраняет общий цикл и уровень `external`: знание об адаптерах живёт в модулях адаптеров, а ядро не содержит логики harness — harness-специфичные защищённые пути передают адаптеры. Маршрут с неизвестным `adapter` не проходит валидацию и даёт ошибку с префиксом роли, формируемую по реестру:
 
 ```text
 fixer: adapter must be external, command, deepseek, opencode
@@ -85,19 +85,19 @@ fixer: adapter must be external, command, deepseek, opencode
 
 ## Стартовые профили
 
-Fact (checked 2026-12-23): каждый широко используемый CLI агента разработки имеет одно-shot, неинтерактивный режим одной и той же формы — промпт на входе, финальный отчёт в stdout, код выхода плюс флаги поведения разрешений/одобрения и JSON-вывода. Флаги различаются именами, но не ролью — именно это фиксирует профиль `command`.
+Fact (checked 2026-12-23): каждый широко используемый CLI агента разработки имеет одноразовый (one-shot), неинтерактивный режим одной и той же формы — промпт на входе, финальный отчёт в stdout, код выхода плюс флаги поведения разрешений/одобрения и JSON-вывода. Флаги различаются именами, но не ролью — именно это фиксирует профиль `command`.
 
-| Harness | Одно-shot вызов | Задокументированные флаги | Fact |
-|---|---|---|---|
-| Claude Code | `claude -p` | `--permission-mode`, `--output-format json` | Fact (checked 2026-12-23) |
-| Codex CLI | `codex exec` | `--sandbox`, `--json` | Fact (checked 2026-12-23) |
-| Gemini CLI | `gemini -p` | `--approval-mode` | Fact (checked 2026-12-23) |
-| OpenCode | `opencode run` | `--agent`, `--format json`, `--auto` | Fact (checked 2026-12-23) |
-| Cursor CLI | `agent -p` | — | Fact (checked 2026-12-23) |
-| GitHub Copilot CLI | `copilot -p` | `--allow-tool` | Fact (checked 2026-12-23) |
-| Goose | `goose run` | — | Fact (checked 2026-12-23) |
-| Aider | `aider --message` | `--yes-always` | Fact (checked 2026-12-23) |
-| Qwen Code | `qwen -p` | — | Fact (checked 2026-12-23) |
+| Harness | Одноразовый (one-shot) вызов | Задокументированные флаги |
+|---|---|---|
+| Claude Code | `claude -p` | `--permission-mode`, `--output-format json` |
+| Codex CLI | `codex exec` | `--sandbox`, `--json` |
+| Gemini CLI | `gemini -p` | `--approval-mode` |
+| OpenCode | `opencode run` | `--agent`, `--format json`, `--auto` |
+| Cursor CLI | `agent -p` | — |
+| GitHub Copilot CLI | `copilot -p` | `--allow-tool` |
+| Goose | `goose run` | — |
+| Aider | `aider --message` | `--yes-always` |
+| Qwen Code | `qwen -p` | — |
 
 Таблица перечисляет только флаги, которые можно повторно проверить по документации поставщиков. Проверьте документацию вашего harness по значениям флагов и перепроверьте строку перед использованием: имена и поведение флагов меняются между выпусками harness.
 

@@ -54,9 +54,11 @@ def validate_route(role: str, route: dict) -> None:
     except ValueError as error:
         # Adapters share the non-empty-string rule; the scheduler keeps the role prefix.
         raise ValueError(f"{role}: {error}") from None
-    args = route.get("args", [])
-    if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
-        raise ValueError(f"{role}: args must be an array of literal strings")
+    try:
+        base.require_string_list(route, "args")
+    except ValueError as error:
+        # Adapters share the string-list rule; the scheduler keeps the role prefix.
+        raise ValueError(f"{role}: {error}") from None
 
 
 def schedule(

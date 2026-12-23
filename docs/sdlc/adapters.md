@@ -18,7 +18,7 @@ Managed adapters register themselves in `sdlc.adapters.base.MANAGED_ADAPTERS`; t
 
 The `deepseek` and `opencode` modules additionally expose `run(...)` for their direct CLI entry points, `sdlc cycle deepseek` and `sdlc cycle run`.
 
-The scheduler keeps the generic loop and the `external` tier: adapter-specific knowledge lives in the adapter modules, and the core contains no harness names. A route with an unknown `adapter` fails validation with a role-prefixed, registry-driven message:
+The scheduler keeps the generic loop and the `external` tier: adapter-specific knowledge lives in the adapter modules, and the core carries no harness logic — harness-specific protected paths are supplied by adapters. A route with an unknown `adapter` fails validation with a role-prefixed, registry-driven message:
 
 ```text
 fixer: adapter must be external, command, deepseek, opencode
@@ -87,17 +87,17 @@ Both blocks below validate against the schema above. Replace the model placehold
 
 Fact (checked 2026-12-23): every widely used coding-agent CLI ships a one-shot, non-interactive mode with the same shape — a prompt in, a final report on stdout, an exit code, plus flags for permission or approval behavior and JSON output. The flags differ in name but not in role, which is exactly what a `command` profile captures.
 
-| Harness | One-shot invocation | Documented flags | Fact |
-|---|---|---|---|
-| Claude Code | `claude -p` | `--permission-mode`, `--output-format json` | Fact (checked 2026-12-23) |
-| Codex CLI | `codex exec` | `--sandbox`, `--json` | Fact (checked 2026-12-23) |
-| Gemini CLI | `gemini -p` | `--approval-mode` | Fact (checked 2026-12-23) |
-| OpenCode | `opencode run` | `--agent`, `--format json`, `--auto` | Fact (checked 2026-12-23) |
-| Cursor CLI | `agent -p` | — | Fact (checked 2026-12-23) |
-| GitHub Copilot CLI | `copilot -p` | `--allow-tool` | Fact (checked 2026-12-23) |
-| Goose | `goose run` | — | Fact (checked 2026-12-23) |
-| Aider | `aider --message` | `--yes-always` | Fact (checked 2026-12-23) |
-| Qwen Code | `qwen -p` | — | Fact (checked 2026-12-23) |
+| Harness | One-shot invocation | Documented flags |
+|---|---|---|
+| Claude Code | `claude -p` | `--permission-mode`, `--output-format json` |
+| Codex CLI | `codex exec` | `--sandbox`, `--json` |
+| Gemini CLI | `gemini -p` | `--approval-mode` |
+| OpenCode | `opencode run` | `--agent`, `--format json`, `--auto` |
+| Cursor CLI | `agent -p` | — |
+| GitHub Copilot CLI | `copilot -p` | `--allow-tool` |
+| Goose | `goose run` | — |
+| Aider | `aider --message` | `--yes-always` |
+| Qwen Code | `qwen -p` | — |
 
 The table lists only flags that can be re-verified against vendor documentation. Check your harness's own documentation for flag values, and re-check a row before relying on it: flag names and behavior can change with harness releases.
 

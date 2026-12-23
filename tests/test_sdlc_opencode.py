@@ -90,7 +90,10 @@ class ManagedOpenCodeTests(unittest.TestCase):
             outside.write_text("protected", encoding="utf-8")
             (task / "escape").symlink_to(outside)
             scopes = workspace_paths(project, task, {"filesystem_scope": ["task workspace"]})
-            workspace = Workspace(launch, project, task, root / "plugin", scopes, time.monotonic() + 10)
+            workspace = Workspace(
+                launch, project, task, root / "plugin", scopes, time.monotonic() + 10,
+                protected_dirs=(".opencode",), protected_files=("opencode.json", "opencode.jsonc"),
+            )
             try:
                 written = workspace.execute({"operation": "edit", "path": "work/test/ok.txt", "text": "fixed\n"})
                 self.assertEqual(written["exit_code"], 0, written)

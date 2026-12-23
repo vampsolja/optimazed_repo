@@ -38,7 +38,7 @@ sdlc status work/demo-task
 sdlc check work/demo-task
 ```
 
-`check` validates the required fields of `task.json`, the presence of artifacts, required sections and gate closure; open gates produce exit 1. `check --all` checks `examples` and `work`, or the directories from `--root`. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.
+`check` validates the required fields of `task.json`, the presence of artifacts, required sections and gate closure; open gates produce exit 1. `check --all` in source mode checks `examples` and `work`, in installed mode only `work` — unless `--root` names other directories. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.
 
 ## CLI contract
 

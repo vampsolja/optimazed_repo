@@ -13,17 +13,27 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-# Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
-os.environ["PYTHONPATH"] = (
-    str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
-)
 
 from sdlc import cli as sdlc
 from sdlc.core.cycle import active_path, receipt_path, require_clean_git
 from sdlc.core.worker import execute
 
 
+def _restore_pythonpath(original: str | None) -> None:
+    if original is None:
+        os.environ.pop("PYTHONPATH", None)
+    else:
+        os.environ["PYTHONPATH"] = original
+
+
 class CycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Spawned workers and gate children must resolve `sdlc` the way a source checkout run does.
+        cls.addClassCleanup(_restore_pythonpath, os.environ.get("PYTHONPATH"))
+        os.environ["PYTHONPATH"] = (
+            str(Path(__file__).resolve().parents[1] / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
+        )
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

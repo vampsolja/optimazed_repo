@@ -28,7 +28,7 @@ python3 -m pip install -e .
 sdlc --version
 ```
 
-Without installation, run the commands as `PYTHONPATH=src python3 -m sdlc ...`.
+Without installation, run the commands as `PYTHONPATH=src python3 -m sdlc ...`. A detached cycle dispatch in this mode requires an absolute `PYTHONPATH` (or the working directory at the checkout root), because module-mode children re-cwd to the project root.
 
 ## Checks before a pull request
 

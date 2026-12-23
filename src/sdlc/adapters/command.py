@@ -16,13 +16,13 @@ def validate_route(route: dict) -> None:
     if required - route.keys() or route.keys() - required - optional:
         raise ValueError("invalid route fields for command")
     base.require_strings(route, required)
-    args = route.get("args", [])
-    if not isinstance(args, list) or any(not isinstance(argument, str) for argument in args):
-        raise ValueError("args must be an array of literal strings")
+    base.require_string_list(route, "args")
     prompt = route.get("prompt", "stdin")
     if prompt not in TRANSPORTS:
         raise ValueError("prompt must be stdin or arg")
-    if prompt == "arg" and not any(PROMPT_PLACEHOLDER in argument for argument in args):
+    if prompt == "arg" and not any(
+        PROMPT_PLACEHOLDER in argument for argument in route.get("args", [])
+    ):
         raise ValueError("the arg prompt transport requires a {prompt} placeholder in args")
 
 
@@ -35,7 +35,7 @@ def worker_command(task: Path, item: dict, route: dict) -> list[str]:
         runner_arg = [argument.replace(PROMPT_PLACEHOLDER, instruction) for argument in runner_arg]
     args = SimpleNamespace(
         assignment=item["assignment"], runner=route["runner"], runner_arg=runner_arg,
-        harness=route.get("harness", "command"), model=route["model"],
+        harness="command", model=route["model"],
         approve_tools=False, verify_git=True,
     )
     # Dispatched assignments are always agent items; the scheduler filters the queue first.

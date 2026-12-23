@@ -267,7 +267,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=positive_int, default=120, help="per-check timeout in seconds")
     args = parser.parse_args(argv)
     if (ROOT / "src" / "sdlc").is_dir():
-        os.environ["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")
+        existing = os.environ.get("PYTHONPATH", "")
+        os.environ["PYTHONPATH"] = str(ROOT / "src") + (os.pathsep + existing if existing else "")
 
     checks = [
         run_check("documentation", ["scripts/check_docs.py"], args.timeout),
