@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from sdlc.adapters.opencode import provider_endpoint, start_gateway
+from sdlc.adapters._gateway import provider_endpoint, start_gateway
 from sdlc.core.cycle import REPORT_LIMIT
 from sdlc.core.worker import check_worker_args, external_command
 from sdlc.core.workspace import UTILITIES, filters, workspace_paths
