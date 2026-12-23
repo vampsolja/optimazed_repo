@@ -49,8 +49,11 @@ def validate_route(role: str, route: dict) -> None:
         return
     if required - route.keys() or route.keys() - required - optional:
         raise ValueError(f"{role}: invalid route fields for {kind}")
-    if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
-        raise ValueError(f"{role}: route fields must be non-empty strings")
+    try:
+        base.require_strings(route, required)
+    except ValueError as error:
+        # Adapters share the non-empty-string rule; the scheduler keeps the role prefix.
+        raise ValueError(f"{role}: {error}") from None
     args = route.get("args", [])
     if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
         raise ValueError(f"{role}: args must be an array of literal strings")

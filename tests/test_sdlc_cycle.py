@@ -371,3 +371,9 @@ class CycleTests(unittest.TestCase):
             str(caught.exception),
             f"fixer: adapter must be external, {', '.join(sorted(base.MANAGED_ADAPTERS))}",
         )
+
+    def test_scheduler_reprefixes_adapter_validation_errors(self):
+        from sdlc.core import scheduler
+        with self.assertRaises(ValueError) as caught:
+            scheduler.validate_route("fixer", {"adapter": "opencode", "model": "m"})
+        self.assertEqual(str(caught.exception), "fixer: invalid route fields for opencode")

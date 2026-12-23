@@ -2,12 +2,18 @@
 
 from types import ModuleType
 
-from sdlc.adapters import deepseek, opencode
+from sdlc.adapters import command, deepseek, opencode
 
 MANAGED_ADAPTERS: dict[str, ModuleType] = {
+    "command": command,
     "deepseek": deepseek,
     "opencode": opencode,
 }
+
+
+def require_strings(route: dict, keys) -> None:
+    if any(not isinstance(route[key], str) or not route[key].strip() for key in keys):
+        raise ValueError("route fields must be non-empty strings")
 
 
 def resolve(name: str) -> ModuleType:
