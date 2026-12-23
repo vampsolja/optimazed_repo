@@ -184,9 +184,9 @@ def cmd_cycle(args: argparse.Namespace) -> int:
         elif args.cycle_action == "run" and args.expect_assignment and args.expect_assignment != item.get("assignment"):
             raise ValueError("the scheduled OpenCode assignment changed before launch")
         elif args.cycle_action == "run" and item["action"] == "agent":
-            from sdlc.core.cycle import run_opencode_assignment
+            from sdlc.adapters import base
 
-            return run_opencode_assignment(path, manifest, item, args)
+            return base.resolve("opencode").run_assignment(path, manifest, item, args)
         else:
             print(json.dumps(item, ensure_ascii=False, indent=2))
     except (OSError, TypeError, ValueError) as error:
@@ -196,7 +196,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
 
 
 def cmd_run_opencode(args: argparse.Namespace) -> int:
-    from sdlc.adapters.opencode import run
+    from sdlc.adapters import base
 
     path = Path(args.path).expanduser().absolute()
     errors, _, manifest = validate_task(path)
@@ -209,7 +209,7 @@ def cmd_run_opencode(args: argparse.Namespace) -> int:
 
     previous = signal.signal(signal.SIGTERM, interrupt)
     try:
-        return run(path, manifest, args)
+        return base.resolve("opencode").run(path, manifest, args)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError, TimeoutError) as error:

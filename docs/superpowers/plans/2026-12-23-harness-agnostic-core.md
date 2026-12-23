@@ -39,6 +39,7 @@ Most likely to bite a person using this software after the refactor, with the te
 Mechanical: every file moves with its content unchanged; only imports, the path-constants block, the gate-child launch, and packaging change.
 
 **Files:**
+
 - Create: `src/sdlc/__init__.py`, `src/sdlc/__main__.py`, `src/sdlc/cli.py` (from `scripts/sdlc.py`)
 - Create: `src/sdlc/core/cycle.py` (from `scripts/sdlc_cycle.py`), `src/sdlc/core/workspace.py` (from `scripts/sdlc_workspace.py`), `src/sdlc/core/worker.py` (from `scripts/sdlc_worker.py`), `src/sdlc/core/scheduler.py` (from `scripts/sdlc_scheduler.py`)
 - Create: `src/sdlc/adapters/__init__.py`, `src/sdlc/adapters/opencode.py` (from `scripts/sdlc_opencode.py`), `src/sdlc/adapters/deepseek.py` (from `scripts/sdlc_deepseek.py`)
@@ -48,6 +49,7 @@ Mechanical: every file moves with its content unchanged; only imports, the path-
 - Test: the existing suite, unchanged assertions except the bootstraps above
 
 **Interfaces:**
+
 - Consumes: nothing new.
 - Produces: `sdlc.cli.main(argv: list[str] | None) -> int`; `sdlc.cli.__version__ = "1.2.1"`; `sdlc.core.cycle.{ROLES, REPORT_LIMIT, assignment, receipt_path, active_path, write_receipt, require_clean_git, claim_attempt}`; `sdlc.core.worker.{check_worker_args, external_command, launch_worker, execute, recover}`; `sdlc.core.scheduler.{load_routes, schedule}`; `sdlc.adapters.base.MANAGED_ADAPTERS: dict[str, ModuleType]` — Task 2 fills the registry; Task 5 consumes `resolve`.
 
@@ -142,10 +144,12 @@ git commit -m "Move the sdlc CLI into a layered src/sdlc package"
 Route knowledge (per-kind required fields, validation, worker command construction) moves from the scheduler into the adapters; the scheduler keeps the generic loop and the `external` concept.
 
 **Files:**
+
 - Modify: `src/sdlc/adapters/base.py`, `src/sdlc/adapters/opencode.py`, `src/sdlc/adapters/deepseek.py`, `src/sdlc/core/scheduler.py`, `src/sdlc/core/worker.py`
 - Test: `tests/test_sdlc_cycle.py` (new test in this task)
 
 **Interfaces:**
+
 - Consumes: Task 1's module layout.
 - Produces: managed-adapter protocol — each module in `MANAGED_ADAPTERS` implements `validate_route(route: dict) -> None` (raises `ValueError` with the scheduler's existing message formats), `worker_command(task: Path, item: dict, route: dict) -> list[str]` (the detached-worker launch command), `check_args(task: Path, item: dict, args) -> None`, and `run(args, item) -> int`. `base.resolve(name: str) -> ModuleType` raises `KeyError` for unknown names. `base.MANAGED_ADAPTERS = {"opencode": sdlc.adapters.opencode, "deepseek": sdlc.adapters.deepseek}` populated by import in `base.py`.
 
@@ -201,11 +205,13 @@ git commit -m "Move route knowledge behind the adapter protocol"
 `deepseek.py` imports `provider_endpoint` and `start_gateway` from `opencode.py` — unpublished internals between two adapters. Extract what both actually use into `adapters/_gateway.py`.
 
 **Files:**
+
 - Create: `src/sdlc/adapters/_gateway.py`
 - Modify: `src/sdlc/adapters/opencode.py`, `src/sdlc/adapters/deepseek.py`
 - Test: existing `tests/test_sdlc_opencode.py`, `tests/test_sdlc_deepseek.py` (unchanged; they must still pass with no import edits beyond the Task 1 bootstrap)
 
 **Interfaces:**
+
 - Produces: `_gateway.{provider_endpoint, start_gateway, localhost_port, stop_process}` — the exact set deepseek imports today; opencode keeps whatever only it uses (`bounded_completion`, `completion_tool_calls`).
 
 - [ ] **Step 1: Move the shared functions**
@@ -229,6 +235,7 @@ git commit -m "Extract the shared provider gateway from the managed adapters"
 `cli.py` is 1600+ lines holding task scaffolding, validation, evidence, and the parser. Split by responsibility; each move is mechanical (no behavior change), names preserved so tests keep passing.
 
 **Files:**
+
 - Create: `src/sdlc/core/task.py` (template rendering + manifest: `PLACEHOLDER`, `TASK_ID`, `RISK_LEVELS`, `AUTONOMY_LEVELS`, `SCHEMA_VERSION`, `LEGACY_SCHEMA_VERSION`, `STAGES`, `GATES`, `GATE_STATUSES`, `GATE_EVIDENCE_HINTS`, `clean_text`, `default_autonomy`, `is_nonempty_str`, `validate_task_id`, `render_template`, `without_fenced_code`, `has_heading`, `create_task`, `load_manifest`, `load_task_schema`, `_matches_type`, `_json_equal`, `_resolve_schema_ref`, `_validate_schema_value`, `validate_manifest_schema`, `validate_gates`, `validate_task`, `gate_report`, `next_gate`)
 - Create: `src/sdlc/core/check.py` (`find_tasks`, `find_all_tasks`, `task_result`, `print_report`, `cmd_new`, `cmd_check`, `cmd_status`, `display`, `check_command_hint`)
 - Create: `src/sdlc/core/evidence.py` (`GATE_LOCK`, `GATE_LOCK_TIMEOUT_SECONDS`, `GATE_LOCK_POLL_SECONDS`, `acquire_task_lock`, `cmd_gate`, `record_gate_decision`, `cmd_evidence`, `cmd_review_packet`, `cmd_learn`, `cmd_migrate`, `cycle_item`, `cycle_queue_items`)
@@ -236,6 +243,7 @@ git commit -m "Extract the shared provider gateway from the managed adapters"
 - Test: existing suite (assertions unchanged)
 
 **Interfaces:**
+
 - Produces: the names above live in their new modules; `cli.py` imports them (`from sdlc.core.task import create_task, validate_task, ...`). `check.py` consumes `task.py` validation and `evidence.py` consumes both. No signature changes.
 
 - [ ] **Step 1: Move validation and scaffolding into `core/task.py`** — cut the listed functions and constants from `cli.py`, add `from sdlc.core.task import ...` in `cli.py`; fix intra-module references (`evidence`/`check` functions referenced from `task.py` stay in place until their own move).
@@ -261,14 +269,17 @@ git commit -m "Split the CLI internals into core task, check, and evidence modul
 The data-driven tier: a route profile in cycle configuration defines how any headless harness is launched. No Python per harness.
 
 **Files:**
+
 - Modify: `src/sdlc/adapters/base.py`, `src/sdlc/adapters/command.py` (new), `src/sdlc/core/scheduler.py`, `src/sdlc/cli.py` (the `cycle schedule` config surface only if the profile needs a new route field — it does not; profiles are routes)
 - Test: `tests/test_sdlc_command.py` (new)
 
 **Interfaces:**
+
 - Consumes: Task 2's protocol (`validate_route`, `worker_command`) and `core.worker` supervision.
 - Produces: `sdlc.adapters.command.validate_route(route: dict) -> None`; `sdlc.adapters.command.worker_command(task: Path, item: dict, route: dict) -> list[str]`; registered as `"command"` in `base.MANAGED_ADAPTERS` dispatch (command tier resolves before the managed registry so a same-named profile wins: resolution order = `external` (scheduler) → `command` → managed registry).
 
 Profile schema (a cycle route):
+
 - required: `adapter: "command"`, `model: str`, `runner: str` (executable path or name)
 - optional: `args: list[str]` (literal runner arguments; may contain the `{prompt}` placeholder), `prompt: "stdin" | "arg"` (default `"stdin"`)
 - `prompt: "stdin"`: the JSON assignment document goes to the runner's stdin (identical to the `external` tier today).
@@ -328,6 +339,7 @@ git commit -m "Add the data-driven command adapter tier"
 ### Task 6: Adapter documentation and starter profiles
 
 **Files:**
+
 - Create: `docs/sdlc/adapters.md`, `docs/ru/sdlc/adapters.md`
 - Modify: `docs/sdlc/README.md`, `docs/ru/sdlc/README.md` (link the new page)
 - Test: `python3 scripts/check_docs.py`, `python3 scripts/check_translations.py`, `npx --yes markdownlint-cli2@0.24.2 "docs/sdlc/adapters.md"`
@@ -353,6 +365,7 @@ git commit -m "Document the adapter protocol and starter harness profiles"
 Every shipped resource and instruction that names the dead entry point `python3 scripts/sdlc.py` switches to the new invocation. String replacement only — no restructure.
 
 **Files:**
+
 - Modify: `src/sdlc/cli.py` (`__version__ = "1.3.0"`), `docs/sdlc/templates/README.md`, `docs/sdlc/lifecycle.md`, `docs/sdlc/task.schema.json` (the `scripts/sdlc.py` description string), `docs/sdlc/README.md`, `docs/sdlc/roles.md`, plus every remaining match of the sweep below; their `docs/ru/` mirrors; `AGENTS.md`, `AGENTS.ru.md`; `README.md`, `README.ru.md`; `CHANGELOG.md`, `CHANGELOG.ru.md`
 - Test: `python3 scripts/check_docs.py`, `python3 scripts/check_translations.py`, installed-wheel smoke
 

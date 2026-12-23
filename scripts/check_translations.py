@@ -44,7 +44,7 @@ def english_counterpart(path: Path) -> Path | None:
         return Path(path.name[:-6] + ".md")
     if parts[:3] == ("docs", "ru", "opencode") and parts[3:4] in (("skills",), ("agents",)):
         return Path(".opencode", *parts[3:])
-    if parts[:2] == ("docs", "ru") and parts[2] == "superpowers":
+    if parts[:3] == ("docs", "ru", "superpowers"):
         # Internal superpowers artifacts: not translated.
         return None
     if parts[:3] == ("docs", "ru", "github"):

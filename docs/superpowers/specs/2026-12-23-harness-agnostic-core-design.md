@@ -52,7 +52,7 @@ Anti-goals:
 
 ### Target layout
 
-```
+```text
 src/sdlc/
   __init__.py            # exposes main
   cli.py                 # argparse surface; commands unchanged
@@ -116,8 +116,6 @@ Known harness profiles are documented (not hardcoded): `docs/sdlc/adapters.md` d
 ### Open owner decision
 
 - **Scope of the invocation-string sweep.** Deferring it ships a 1.3.0 wheel whose templates tell users to run a command that no longer exists (the shipped `templates/README.md` is already wrong for installed users today). Including it adds edits to ~a dozen shipped files plus their Russian mirrors. Owner's recommendation: include it, because a "clear toolkit" should not ship dead instructions.
-
-
 
 ### Constraints
 
