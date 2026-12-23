@@ -6,7 +6,7 @@
 
 AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
 
-- Начните с `sdlc init <task-id>` (`new` — совместимый псевдоним); команда создаёт `work/<task-id>/` из шаблонов.
+- Start with `sdlc init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
 - `check` validates artifacts and gates, `status` shows one task, `evidence` records test/review records, `gate` records an explicit owner decision, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
 - Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](../../sdlc/task.schema.json).
