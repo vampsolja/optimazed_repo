@@ -77,14 +77,13 @@ Everything else in `cli.py` keeps the names `ROOT`, `INSTALLED`, `CHECK_COMMAND`
 ```python
 def test_installed_detection(self):
     self.assertIsInstance(sdlc.INSTALLED, bool)
-    if sdlc.INSTALLED:
-        self.assertEqual(sdlc.CHECK_COMMAND, "sdlc check")
-    else:
-        self.assertEqual(sdlc.CHECK_COMMAND, "python3 -m sdlc check")
-        self.assertIsNone(sdlc.ROOT)  # impossible in a checkout; guards the marker
+    self.assertEqual(sdlc.CHECK_COMMAND, "sdlc check" if sdlc.INSTALLED else "python3 -m sdlc check")
+    if not sdlc.INSTALLED:
+        self.assertIsNotNone(sdlc.ROOT)  # a checkout has the pyproject marker
+        self.assertTrue((sdlc.ROOT / "pyproject.toml").is_file())
 ```
 
-Note: in a checkout `ROOT` is never `None`; the assert runs only when the marker logic is broken. If this test fails in a checkout, fix the marker, not the assertion.
+Note: in a checkout this pins the marker logic (ROOT resolves and the marker exists); in an installed wheel the `INSTALLED` branch pins `CHECK_COMMAND`.
 
 - [ ] **Step 3: Add the entry modules**
 
