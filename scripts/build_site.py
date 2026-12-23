@@ -85,6 +85,9 @@ def escape(text: str) -> str:
 def is_corpus(path: Path) -> bool:
     if path in REFERENCE_FILES:
         return True
+    if path.parts[:2] == ("docs", "superpowers") or path.parts[:3] == ("docs", "ru", "superpowers"):
+        # Internal superpowers artifacts: plans and specs are not published.
+        return False
     if any(part.startswith(".") or part in SKIP_PARTS for part in path.parts):
         return False
     if path.as_posix() in CORPUS_FILES:

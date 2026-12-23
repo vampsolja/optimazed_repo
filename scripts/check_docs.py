@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP_DIRS = {".git", ".serena", ".venv"}
+SKIP_DIRS = {".git", ".serena", ".venv", ".superpowers"}
 FORBIDDEN = re.compile(
     r"https?://|www\.|(?<!\w)\[\d{1,3}\]|/Users/|source-researcher|source-research"
 )

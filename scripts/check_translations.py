@@ -19,6 +19,9 @@ def russian_counterpart(path: Path) -> Path | None:
         return None
     if path.name.endswith(".ru.md"):
         return None
+    if parts[:2] == ("docs", "superpowers"):
+        # Internal superpowers artifacts: not translated.
+        return None
     if len(parts) == 1 and path.suffix == ".md":
         return Path(f"{path.stem}.ru.md")
     if parts[0] == "docs" and parts[:2] != ("docs", "ru"):
@@ -41,6 +44,9 @@ def english_counterpart(path: Path) -> Path | None:
         return Path(path.name[:-6] + ".md")
     if parts[:3] == ("docs", "ru", "opencode") and parts[3:4] in (("skills",), ("agents",)):
         return Path(".opencode", *parts[3:])
+    if parts[:2] == ("docs", "ru") and parts[2] == "superpowers":
+        # Internal superpowers artifacts: not translated.
+        return None
     if parts[:3] == ("docs", "ru", "github"):
         return Path(".github", *parts[3:])
     if parts[:2] == ("docs", "ru"):
