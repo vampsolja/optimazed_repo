@@ -1,27 +1,20 @@
-"""Managed OpenCode launch and provider egress control."""
+"""Managed provider gateway shared by the harness adapters."""
 
-import argparse
 import hashlib
 import http.client
 import json
 import os
 import secrets
-import shlex
-import shutil
 import signal
 import socket
 import subprocess
-import sys
-import tempfile
 import threading
 import time
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from typing import IO
 from urllib.parse import SplitResult, urlsplit
 
-from sdlc_workspace import Workspace, workspace_paths
+from sdlc.core.workspace import Workspace
 
 
 def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
@@ -248,126 +241,3 @@ def stop_process(process: subprocess.Popen, *, force: bool = False) -> None:
         except ProcessLookupError:
             pass
         process.wait()
-
-
-def run(
-    task: Path, manifest: dict, args: argparse.Namespace, *, read_only: bool = False, stdout: IO | None = None,
-) -> int:
-    if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").is_file():
-        raise ValueError("a managed sandbox is currently available only on macOS")
-    policy = manifest.get("autonomy")
-    if (
-        not isinstance(policy, dict) or task.parent.name != "work" or task.name != manifest["id"]
-        or task.parent.is_symlink()
-    ):
-        raise ValueError("use a schema v2 task in its project's work/<task-id> directory")
-    project = task.parent.parent.resolve()
-    target = provider_endpoint(args.endpoint, policy)
-    executable = shutil.which("opencode")
-    plugin = Path(args.plugin).expanduser().resolve()
-    cli = Path(sys.argv[0]).resolve()
-    if not executable or not (plugin / "package.json").is_file() or not (plugin / "index.js").is_file():
-        raise ValueError("install OpenCode and provide the bundled plugin directory")
-    scopes = workspace_paths(project, task.resolve(), policy)
-    if args.approve_tools and policy["level"] == "suggest":
-        raise ValueError("the task's suggest policy does not permit edits or shell")
-    enable_workspace = not read_only and (
-        args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
-    )
-    deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
-
-    with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
-        root = Path(directory).resolve()
-        cli_launcher = root / "sdlc"
-        cli_command = shlex.join([sys.executable, str(cli)])
-        cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
-        cli_launcher.chmod(0o700)
-        access_token = secrets.token_urlsafe(32)
-        workspace = Workspace(root, project, task.resolve(), plugin, scopes, deadline) if enable_workspace else None
-        gateway = start_gateway(target, args.model, policy["max_retries"], deadline, access_token, workspace)
-        try:
-            server_port = localhost_port()
-            port = gateway.server_port
-            permissions = [{"action": "*", "resource": "*", "effect": "deny"}]
-            if workspace is None:
-                for scope in {*scopes, task.resolve()}:
-                    permissions.extend({"action": action, "resource": path, "effect": "allow"}
-                                       for action in ("read", "glob", "grep", "external_directory")
-                                       for path in (str(scope), f"{scope}/**"))
-            tools = ["sdlc_status", "sdlc_check"]
-            options = {"project": str(project), "executable": str(cli_launcher), "task": task.name}
-            if workspace is not None:
-                tools.extend(("sdlc_edit", "sdlc_shell"))
-                options.update(workspace_url=f"http://127.0.0.1:{port}/workspace", workspace_token=access_token)
-            permissions.extend({"action": tool, "resource": "*", "effect": "allow"}
-                               for tool in tools)
-            config = {
-                "plugins": [{"package": str(plugin), "options": options}],
-                "permissions": permissions,
-                "agents": {"build": {"steps": policy["max_steps"]}},
-                "providers": {"sdlc": {
-                    "name": "SDLC managed provider",
-                    "package": "@opencode/ai/providers/openai-compatible",
-                    "settings": {"baseURL": f"http://127.0.0.1:{port}/v1", "apiKey": access_token},
-                    "models": {"managed": {"name": "Managed", "capabilities": {"tools": True}}},
-                }},
-            }
-            (root / "opencode.json").write_text(json.dumps(config), encoding="utf-8")
-            profile = root / "network.sb"
-            profile.write_text(
-                '(version 1)\n(allow default)\n(deny network-outbound)\n'
-                f'(allow network-outbound (remote tcp "localhost:{port}") (remote tcp "localhost:{server_port}"))\n',
-                encoding="utf-8",
-            )
-            env = {"HOME": str(root), "PATH": os.environ.get("PATH", os.defpath),
-                   "OPENCODE_PASSWORD": secrets.token_urlsafe(32)}
-            for key in ("CONFIG", "DATA", "CACHE", "STATE"):
-                env[f"XDG_{key}_HOME"] = str(root / key.lower())
-            env["TMPDIR"] = str(root)
-            launch = ["/usr/bin/sandbox-exec", "-f", str(profile), executable]
-            with subprocess.Popen(
-                [*launch, "serve", "--hostname", "127.0.0.1", "--port", str(server_port)],
-                cwd=root, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            ) as server:
-                try:
-                    while True:
-                        if server.poll() is not None:
-                            raise ValueError("OpenCode service exited during startup")
-                        if time.monotonic() >= deadline:
-                            raise TimeoutError("session deadline expired")
-                        try:
-                            with socket.create_connection(("127.0.0.1", server_port), timeout=0.1):
-                                break
-                        except OSError:
-                            time.sleep(0.05)
-                    file_access = (
-                        "Use absolute paths for file reads." if workspace is None else
-                        f"Use sdlc_shell with cwd=work/{task.name} to read task artifacts. "
-                        "Use sdlc_edit with project-relative paths for edits."
-                    )
-                    prompt = (
-                        f"Project root: {project}\nTask directory: {task.resolve()}\nTask ID: {task.name}\n"
-                        f"Assignment artifact paths are relative to the task directory. {file_access}\n\n"
-                        f"{args.prompt}"
-                    )
-                    with subprocess.Popen(
-                        [*launch, "run", "--server", f"http://127.0.0.1:{server_port}", "--archived",
-                         "--format", "json", "--agent", "build", "-m", "sdlc/managed", "--", prompt],
-                        cwd=root, env=env, start_new_session=True, stdout=stdout,
-                    ) as client:
-                        try:
-                            return client.wait(timeout=max(0, deadline - time.monotonic()))
-                        except subprocess.TimeoutExpired as error:
-                            raise TimeoutError("session deadline expired") from error
-                        finally:
-                            if client.poll() is None:
-                                stop_process(client, force=time.monotonic() >= deadline)
-                except KeyboardInterrupt:
-                    return 130
-                finally:
-                    stop_process(server, force=time.monotonic() >= deadline)
-        finally:
-            if workspace is not None:
-                workspace.close()
-            gateway.shutdown()
-            gateway.server_close()

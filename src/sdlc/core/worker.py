@@ -9,17 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from sdlc_cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
-
-
-def configure_deepseek(args) -> None:
-    launcher = Path(args.launcher).expanduser().absolute()
-    args.runner = sys.executable
-    args.harness = "deepseek"
-    module = Path(__file__).resolve().with_name("sdlc_deepseek.py")
-    args.runner_arg = [str(module), "--launcher", str(launcher), "--endpoint", args.endpoint, "--model", args.model]
-    if instruction := getattr(args, "instruction", ""):
-        args.runner_arg.append(f"--instruction={instruction}")
+from sdlc.core.cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
 
 
 def check_worker_args(task: Path, item: dict, args) -> None:
@@ -39,11 +29,11 @@ def check_worker_args(task: Path, item: dict, args) -> None:
         raise ValueError("supervised external execution requires a POSIX host")
 
 
-def external_command(task: Path, item: dict, args, source_entry: Path) -> list[str]:
+def external_command(task: Path, item: dict, args) -> list[str]:
     # The long-lived worker claims the attempt itself. Concurrent dispatchers can start
     # workers, but the exclusive claim lets only one of them start the adapter.
     return [
-        sys.executable, str(source_entry), "cycle", "exec", str(task),
+        sys.executable, "-m", "sdlc", "cycle", "exec", str(task),
         "--revision", item["revision"], "--attempt", str(item["attempt"]), "--assignment", item["assignment"],
         "--harness", args.harness, "--model", args.model, f"--runner={args.runner}",
         *(f"--runner-arg={part}" for part in args.runner_arg),
@@ -121,7 +111,7 @@ def start_adapter(task: Path, active: Path, args, output) -> subprocess.Popen:
         # The child can execute the adapter only after its group is registered.
         # If the worker dies before then, the gate pipe closes and the adapter never runs.
         process = subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), str(read_fd), args.runner, *args.runner_arg],
+            [sys.executable, "-m", "sdlc.core.worker", str(read_fd), args.runner, *args.runner_arg],
             cwd=task.parent.parent, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL,
             pass_fds=(read_fd,), start_new_session=True,
         )

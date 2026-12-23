@@ -6,7 +6,7 @@ An operating control plane for managing the full development lifecycle with AI. 
 
 AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
 
-- Start with `python3 scripts/sdlc.py init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
+- Start with `sdlc init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
 - `check` validates artifacts and gates, `status` shows one task, `evidence` records test/review records, `gate` records an explicit owner decision, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
 - Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](task.schema.json).
@@ -21,7 +21,7 @@ AI speeds up generation but systematically errs in planning, verification, secur
 Create a task workspace:
 
 ```bash
-python3 scripts/sdlc.py init demo-task --title "Input value validation" --owner "team-or-person"
+sdlc init demo-task --title "Input value validation" --owner "team-or-person"
 ```
 
 The command creates `work/demo-task/` with `task.json` and artifact templates. `new` remains a compatible alias. The `work/` directory is not committed. For a separate example in the repository, you can pass `--output examples/demo-task`; the existing `examples/sdlc-demo` is already populated and is not recreated.
@@ -29,16 +29,16 @@ The command creates `work/demo-task/` with `task.json` and artifact templates. `
 Check the state:
 
 ```bash
-python3 scripts/sdlc.py status work/demo-task
+sdlc status work/demo-task
 ```
 
 `status` shows gates and returns `0` if everything is closed, `3` for open gates and `1` for a structural error. After filling in the artifacts and closing the gates, run:
 
 ```bash
-python3 scripts/sdlc.py check work/demo-task
+sdlc check work/demo-task
 ```
 
-`check` validates the required fields of `task.json`, the presence of artifacts, required sections and gate closure; open gates produce exit 1. `check --all` checks `examples` and `work`, or the directories from `--root`. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.
+`check` validates the required fields of `task.json`, the presence of artifacts, required sections and gate closure; open gates produce exit 1. `check --all` in source mode checks `examples` and `work`, in installed mode only `work` — unless `--root` names other directories. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.
 
 ## CLI contract
 
@@ -63,11 +63,12 @@ Task creation uses exclusive file creation and refuses collisions, including sym
 - [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.
 - [AI weaknesses and controls](weaknesses.md) — which risks the product reduces and what evidence it requires.
 - [Roles and skills](roles.md) — who makes the decision and which procedures they use.
+- [Harness adapters and starter profiles](adapters.md) — the two adapter tiers, the managed adapter protocol, the command-profile schema and starter one-shot profiles for headless harnesses.
 - [Gate measurement](gate-measurement.md) — reproducible before/after protocol for time, defects and resource cost on a real task.
 - [Templates](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
-- [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed in `scripts/sdlc.py`.
+- [`task.schema.json`](task.schema.json) — JSON Schema for `task.json`; structural validation is performed by the `sdlc` CLI.
 - [Example](../../examples/sdlc-demo/README.md) — a synthetic task with pass and waived gates, showing the boundary of evidence.
-- `scripts/sdlc.py` — workspace creation, status, gate checking, evidence and gate-decision recording, schema migration and learning record.
+- `sdlc` — workspace creation, status, gate checking, evidence and gate-decision recording, schema migration and learning record.
 - `scripts/gate_measurement.py` — offline validation and aggregation of paired baseline/gated measurement records for [gate measurement](gate-measurement.md).
 
 ## Task model
@@ -88,7 +89,7 @@ work/<task-id>/
 └── decision-log.md
 ```
 
-`task.json` stores the identifier, owner, risk, autonomy level, budgets and gate statuses. Its structure is described in [`task.schema.json`](task.schema.json) (JSON Schema 2020-12): `sdlc.py check` validates types, required fields, enum values, ranges and the prohibition of extra properties, and then applies semantic rules that the schema cannot express (evidence hints, release gate order, approval for high risk). `autonomy-plan.md` defines allowed actions, scope, approvals, stop conditions and the kill switch. The CLI validates the policy structure and the presence of an approver/evidence before a high-risk release, but it does not authenticate the approver, verify the reliability of evidence, create a sandbox or enforce runtime tools/budgets. A reviewer must verify approval through a trusted channel, and the runtime must enforce the policy. For schema v1, the `python3 scripts/sdlc.py migrate <task-dir>` command is available; the default is `approve` (for high risk, `suggest`). `learning-record.md` is created by the `learn` command; `incident-report.md` is added on an incident.
+`task.json` stores the identifier, owner, risk, autonomy level, budgets and gate statuses. Its structure is described in [`task.schema.json`](task.schema.json) (JSON Schema 2020-12): `sdlc check` validates types, required fields, enum values, ranges and the prohibition of extra properties, and then applies semantic rules that the schema cannot express (evidence hints, release gate order, approval for high risk). `autonomy-plan.md` defines allowed actions, scope, approvals, stop conditions and the kill switch. The CLI validates the policy structure and the presence of an approver/evidence before a high-risk release, but it does not authenticate the approver, verify the reliability of evidence, create a sandbox or enforce runtime tools/budgets. A reviewer must verify approval through a trusted channel, and the runtime must enforce the policy. For schema v1, the `sdlc migrate <task-dir>` command is available; the default is `approve` (for high risk, `suggest`). `learning-record.md` is created by the `learn` command; `incident-report.md` is added on an incident.
 
 ## Automation
 
@@ -320,7 +321,7 @@ can leave this marker under `.sdlc-runtime/`. Check that the run has stopped bef
 If a trigger from [agent self-learning](../agent-engineering/self-learning.md) fires, create a learning record:
 
 ```bash
-python3 scripts/sdlc.py learn work/demo-task
+sdlc learn work/demo-task
 ```
 
 Fill in the trigger, evidence, lesson, target, scope/expiry and verification. A rule becomes part of the project only after human review, especially for `AGENTS.md` and skills; the effect is measured after activation. One record per task; `--force` replaces it, so keep the previous version.

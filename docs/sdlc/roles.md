@@ -40,7 +40,7 @@ A skill does not replace a role. If a skill returns a recommendation, the decisi
 
 Increase autonomy only after successful runs and verification that the limits work. A high-risk decision does not become low-risk because the agent is confident in its answer. For each SDLC task, record a concrete runtime contract in the [autonomy plan](templates/autonomy-plan.md): level, tools/actions, scope, budgets, approval points, stop conditions, kill switch and audit.
 
-The detailed procedure for managing autonomous agents: [autonomous agents](../ai-engineering/autonomous-agents.md). `scripts/sdlc.py` validates the policy structure, but the harness/runtime must enforce budgets and permissions.
+The detailed procedure for managing autonomous agents: [autonomous agents](../ai-engineering/autonomous-agents.md). The `sdlc` CLI validates the policy structure, but the harness/runtime must enforce budgets and permissions.
 
 ## Stop conditions
 

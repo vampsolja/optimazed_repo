@@ -2,13 +2,13 @@
 
 import json
 import os
-import sys
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
-from sdlc_cycle import ROLES, DirtyCheckout, require_clean_git
-from sdlc_worker import check_worker_args, configure_deepseek, external_command, launch_worker
+from sdlc.adapters import base
+from sdlc.core.cycle import ROLES, DirtyCheckout, require_clean_git
+from sdlc.core.worker import check_worker_args, external_command, launch_worker
 
 
 def load_routes(path: Path) -> dict:
@@ -22,30 +22,47 @@ def load_routes(path: Path) -> dict:
     for role, route in routes.items():
         if not isinstance(route, dict):
             raise TypeError(f"{role}: route must be an object")
-        kind = route.get("adapter")
-        required = {"adapter", "model"}
-        optional: set[str] = set()
-        if kind == "external":
-            required |= {"runner", "harness"}
-            optional.add("args")
-        elif kind == "opencode":
-            required |= {"plugin", "endpoint"}
-        elif kind == "deepseek":
-            required |= {"launcher", "endpoint"}
-        else:
-            raise ValueError(f"{role}: adapter must be external, opencode or deepseek")
-        if required - route.keys() or route.keys() - required - optional:
-            raise ValueError(f"{role}: invalid route fields for {kind}")
-        if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
-            raise ValueError(f"{role}: route fields must be non-empty strings")
-        args = route.get("args", [])
-        if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
-            raise ValueError(f"{role}: args must be an array of literal strings")
+        validate_route(role, route)
     return routes
 
 
+def validate_route(role: str, route: dict) -> None:
+    kind = route.get("adapter")
+    required = {"adapter", "model"}
+    optional: set[str] = set()
+    if kind == "external":
+        required |= {"runner", "harness"}
+        optional.add("args")
+    else:
+        try:
+            # An absent or unknown adapter name is an unknown adapter.
+            module = base.resolve(route["adapter"])
+        except KeyError:
+            raise ValueError(
+                f"{role}: adapter must be external, {', '.join(sorted(base.MANAGED_ADAPTERS))}"
+            ) from None
+        try:
+            module.validate_route(route)
+        except ValueError as error:
+            # Adapters validate their own fields; the scheduler keeps the role prefix.
+            raise ValueError(f"{role}: {error}") from None
+        return
+    if required - route.keys() or route.keys() - required - optional:
+        raise ValueError(f"{role}: invalid route fields for {kind}")
+    try:
+        base.require_strings(route, required)
+    except ValueError as error:
+        # Adapters share the non-empty-string rule; the scheduler keeps the role prefix.
+        raise ValueError(f"{role}: {error}") from None
+    try:
+        base.require_string_list(route, "args")
+    except ValueError as error:
+        # Adapters share the string-list rule; the scheduler keeps the role prefix.
+        raise ValueError(f"{role}: {error}") from None
+
+
 def schedule(
-    root: Path, routes: dict, queue: Callable[[str], list[dict]], source: Path, revision: str | None,
+    root: Path, routes: dict, queue: Callable[[str], list[dict]], revision: str | None,
 ) -> dict:
     if os.name != "posix":
         raise ValueError("the scheduler requires a POSIX host")
@@ -85,7 +102,7 @@ def schedule(
                 item.update(action="approval", reason="implementation requires explicit tool approval")
                 continue
             route = routes[item["role"]]
-            command = worker_command(task, item, route, source)
+            command = worker_command(task, item, route)
             launched = launch_worker(task, item, command, pass_fds=(lock,))
             return launched | {"task_id": item["task_id"], "role": item["role"], "adapter": route["adapter"]}
         return {"action": "idle", "items": items}
@@ -114,20 +131,12 @@ def previous_report(task: Path, item: dict) -> Path | None:
     return latest[1] if latest is not None else None
 
 
-def worker_command(task: Path, item: dict, route: dict, source: Path) -> list[str]:
-    if route["adapter"] in {"external", "deepseek"}:
-        args = SimpleNamespace(
-            assignment=item["assignment"], runner=route.get("runner"), runner_arg=route.get("args", []),
-            harness=route.get("harness"), model=route["model"], approve_tools=False, verify_git=True,
-        )
-        if route["adapter"] == "deepseek":
-            args.launcher = route["launcher"]
-            args.endpoint = route["endpoint"]
-            configure_deepseek(args)
-        check_worker_args(task, item, args)
-        return external_command(task, item, args, source)
-    return [
-        sys.executable, str(source), "cycle", "run", str(task), "--revision", item["revision"],
-        "--expect-assignment", item["assignment"], "--verify-git", "--model", route["model"],
-        "--plugin", str(Path(route["plugin"]).expanduser().absolute()), "--endpoint", route["endpoint"],
-    ]
+def worker_command(task: Path, item: dict, route: dict) -> list[str]:
+    if route["adapter"] != "external":
+        return base.resolve(route["adapter"]).worker_command(task, item, route)
+    args = SimpleNamespace(
+        assignment=item["assignment"], runner=route.get("runner"), runner_arg=route.get("args", []),
+        harness=route.get("harness"), model=route["model"], approve_tools=False, verify_git=True,
+    )
+    check_worker_args(task, item, args)
+    return external_command(task, item, args)

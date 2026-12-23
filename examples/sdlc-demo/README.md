@@ -19,12 +19,12 @@ A synthetic example of a task taken through the product's gates. It is not a pro
 ## Verification
 
 ```bash
-python3 scripts/sdlc.py status examples/sdlc-demo
-python3 scripts/sdlc.py check examples/sdlc-demo
+python3 -m sdlc status examples/sdlc-demo
+python3 -m sdlc check examples/sdlc-demo
 ```
 
 Every `pass` or `waived` status has an owner and evidence. The `implementation`, `verification`, `review`, and `release` gates are marked `waived` because the example contains no production code, runs no eval, and performs no real release; the reason is recorded in `task.json`. This shows how to distinguish a completed check from a deliberate exclusion without presenting the template as a finished product.
 
-For a new task, use `python3 scripts/sdlc.py new`.
+For a new task, use `python3 -m sdlc new`.
 
 Back to the product: [AI SDLC Control Plane](../../docs/sdlc/README.md).

@@ -1,6 +1,6 @@
 # Artifact templates
 
-The core templates, including `autonomy-plan.md`, are created by `python3 scripts/sdlc.py init` (`new` is a compatible alias) and can be filled in manually. `learning-record.md` is created by `python3 scripts/sdlc.py learn`; `incident-report.md` is added on an incident. `task-brief.md` and `review-package.md` are copied manually as needed.
+The core templates, including `autonomy-plan.md`, are created by `sdlc init` (`new` is a compatible alias) and can be filled in manually. `learning-record.md` is created by `sdlc learn`; `incident-report.md` is added on an incident. `task-brief.md` and `review-package.md` are copied manually as needed.
 
 Placeholders of the form `{{id}}` are replaced at creation time via `new` or `learn`. When copying manually, replace them yourself: `check` rejects unreplaced `{{...}}` in artifacts.
 

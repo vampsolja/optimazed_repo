@@ -47,7 +47,7 @@ The `Quality` workflow on push and pull request additionally runs unit tests, do
 
 Link checking follows the repository policy: internal links and anchors are validated, external URLs are forbidden and count as an error. No network crawl of external links is performed, because such links must not exist in Markdown.
 
-All the listed checks run offline: `check_docs.py`, `secret_scan.py`, `sdlc.py`, `coverage_report.py` and the unit tests read only repository files.
+All the listed checks run offline: `check_docs.py`, `secret_scan.py`, `sdlc`, `coverage_report.py` and the unit tests read only repository files.
 
 A human reviews the summary/artifact, works through the `Human review queue` and makes the decision. No separate issue is created, to avoid cluttering the tracker on repeated failures.
 

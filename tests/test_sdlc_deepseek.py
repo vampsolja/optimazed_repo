@@ -10,10 +10,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from sdlc_deepseek import check_hard_links, guard_tool, main, run
-from sdlc_opencode import completion_tool_calls
+from sdlc.adapters.deepseek import check_hard_links, guard_tool, main, run
+from sdlc.adapters.opencode import completion_tool_calls
 
 
 class ManagedDeepSeekTests(unittest.TestCase):
@@ -60,10 +60,10 @@ class ManagedDeepSeekTests(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0)
 
             with (
-                patch("sdlc_deepseek.sys.platform", "darwin"),
-                patch("sdlc_deepseek.SANDBOX", launcher),
-                patch("sdlc_deepseek.Path.cwd", return_value=project),
-                patch("sdlc_deepseek.subprocess.run", side_effect=fake_launch),
+                patch("sdlc.adapters.deepseek.sys.platform", "darwin"),
+                patch("sdlc.adapters.deepseek.SANDBOX", launcher),
+                patch("sdlc.adapters.deepseek.Path.cwd", return_value=project),
+                patch("sdlc.adapters.deepseek.subprocess.run", side_effect=fake_launch),
                 contextlib.redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(run(args, item), 0)
@@ -113,7 +113,7 @@ class ManagedDeepSeekTests(unittest.TestCase):
         with (
             patch("sys.argv", argv),
             patch("sys.stdin", io.StringIO("{}")),
-            patch("sdlc_deepseek.run", side_effect=subprocess.TimeoutExpired("fixture", 1)),
+            patch("sdlc.adapters.deepseek.run", side_effect=subprocess.TimeoutExpired("fixture", 1)),
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             self.assertEqual(main(), 124)

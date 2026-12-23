@@ -2,7 +2,7 @@
 
 `sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
-**Status: release `1.2.1`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
+**Status: release `1.3.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
 ## What this is
 
@@ -64,7 +64,7 @@ sdlc status work/input-validation
 
 A fresh task has open gates. Fill `work/input-validation/task-contract.md`, record evidence with `sdlc evidence`, and record explicit owner gate decisions with `sdlc gate`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
 
-From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `python3 scripts/sdlc.py ...`.
+From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `PYTHONPATH=src python3 -m sdlc ...`.
 
 ### Connect to OpenCode
 
@@ -102,7 +102,7 @@ can follow clean Git commits through the lifecycle.
 
 ## Status and guarantees
 
-Release `1.2.1`:
+Release `1.3.0`:
 
 - **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.
@@ -118,12 +118,12 @@ Release criteria and residual risks are in the [remediation register](docs/plans
 python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
-python3 scripts/sdlc.py check --all
+PYTHONPATH=src python3 -m sdlc check --all
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/automate.py --write reports/status.md
 ```
 
-`check_docs.py` validates structure, internal links and anchors, and rejects external addresses. `markdownlint-cli2` checks Markdown formatting; this repository's rules are in `.markdownlint-cli2.yaml`. `secret_scan.py` searches local files for known token and key patterns; it never prints the matched value. `sdlc.py` validates artifacts and closed gates; open gates return exit 1. `automate.py` runs all checks and builds a report with a human review queue; CI does this weekly.
+`check_docs.py` validates structure, internal links and anchors, and rejects external addresses. `markdownlint-cli2` checks Markdown formatting; this repository's rules are in `.markdownlint-cli2.yaml`. `secret_scan.py` searches local files for known token and key patterns; it never prints the matched value. The `sdlc` CLI validates artifacts and closed gates; open gates return exit 1. `automate.py` runs all checks and builds a report with a human review queue; CI does this weekly.
 
 ## Contributing and support
 

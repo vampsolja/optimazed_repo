@@ -6,7 +6,7 @@
 
 AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.
 
-- Start with `python3 scripts/sdlc.py init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
+- Start with `sdlc init <task-id>` (`new` is an alias); it creates `work/<task-id>/` from templates.
 - `check` validates artifacts and gates, `status` shows one task, `evidence` records test/review records, `gate` records an explicit owner decision, `learn` records a lesson, `migrate` upgrades schema v1 to v2.
 - Exit codes: `0` success, `1` validation or operational error, `2` usage error, `3` open gates for `status`.
 - Read the [lifecycle](lifecycle.md), [AI weaknesses and controls](weaknesses.md), [roles](roles.md), [templates](templates/README.md) and [`task.schema.json`](../../sdlc/task.schema.json).
@@ -21,7 +21,7 @@ AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assis
 Создайте рабочее пространство задачи:
 
 ```bash
-python3 scripts/sdlc.py init demo-task --title "Проверка входного значения" --owner "team-or-person"
+sdlc init demo-task --title "Проверка входного значения" --owner "team-or-person"
 ```
 
 Команда создаёт `work/demo-task/` с `task.json` и шаблонами артефактов. `new` остаётся совместимым псевдонимом. Каталог `work/` не коммитится. Для отдельного примера в репозитории можно указать `--output examples/demo-task`; существующий `examples/sdlc-demo` уже заполнен и не пересоздаётся.
@@ -29,16 +29,16 @@ python3 scripts/sdlc.py init demo-task --title "Проверка входног�
 Проверьте состояние:
 
 ```bash
-python3 scripts/sdlc.py status work/demo-task
+sdlc status work/demo-task
 ```
 
 `status` показывает gates и возвращает `0`, если всё закрыто, `3` при открытых gates и `1` при структурной ошибке. После заполнения артефактов и закрытия gates запустите:
 
 ```bash
-python3 scripts/sdlc.py check work/demo-task
+sdlc check work/demo-task
 ```
 
-`check` проверяет обязательные поля `task.json`, наличие артефактов, обязательные разделы и закрытие gates; открытые gates дают exit 1. `check --all` проверяет `examples` и `work`, либо каталоги из `--root`. Проверка структурная: содержательность evidence оценивает человек или отдельный reviewer.
+`check` проверяет обязательные поля `task.json`, наличие артефактов, обязательные разделы и закрытие gates; открытые gates дают exit 1. `check --all` в исходном режиме проверяет `examples` и `work`, в установленном режиме — только `work` (каталоги из `--root` заменяют их). Проверка структурная: содержательность evidence оценивает человек или отдельный reviewer.
 
 ## CLI-контракт
 
@@ -61,11 +61,12 @@ python3 scripts/sdlc.py check work/demo-task
 - [Жизненный цикл](lifecycle.md) — этапы, entry/exit criteria, артефакты и gates.
 - [Слабости ИИ и контроли](weaknesses.md) — какие риски снижает продукт и какое evidence требует.
 - [Роли и skills](roles.md) — кто принимает решение и какие процедуры использует.
+- [Адаптеры harness и стартовые профили](adapters.md) — два уровня адаптеров, протокол управляемых адаптеров, схема профиля `command` и стартовые одно-shot профили для headless harness.
 - [Измерение gates](gate-measurement.md) — воспроизводимый протокол до/после по времени, дефектам и стоимости ресурсов на реальной задаче.
 - [Шаблоны](templates/README.md) — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log и optional task/review/learning/incident records.
-- [`task.schema.json`](../../sdlc/task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется в `scripts/sdlc.py`.
+- [`task.schema.json`](../../sdlc/task.schema.json) — JSON Schema для `task.json`; структурная проверка выполняется CLI `sdlc`.
 - [Пример](../../../examples/ru/sdlc-demo/README.md) — синтетическая задача с pass и waived gates, показывающая границу evidence.
-- `scripts/sdlc.py` — создание workspace, status, проверка gates, запись evidence и решений по gates, миграция schema и learning record.
+- `sdlc` — создание workspace, status, проверка gates, запись evidence и решений по gates, миграция schema и learning record.
 - `scripts/gate_measurement.py` — офлайн-проверка и агрегация парных записей baseline/gated для [измерения gates](gate-measurement.md).
 
 ## Модель задачи
@@ -86,7 +87,7 @@ work/<task-id>/
 └── decision-log.md
 ```
 
-`task.json` хранит идентификатор, владельца, риск, уровень автономности, budgets и статусы gates. Его структура описана в [`task.schema.json`](../../sdlc/task.schema.json) (JSON Schema 2020-12): `sdlc.py check` проверяет типы, обязательные поля, enum-значения, диапазоны и запрет лишних свойств, а затем применяет семантические правила, которые схема не выражает (подсказки evidence, порядок release gates, approval для high risk). `autonomy-plan.md` задаёт разрешённые действия, scope, approvals, stop conditions и kill switch. CLI проверяет структуру policy и наличие approver/evidence перед high-risk release, но не аутентифицирует approver, не проверяет достоверность evidence, не создаёт sandbox и не enforce-ит runtime tools/budgets. Reviewer должен проверить approval через доверенный канал, а runtime — исполнять policy. Для schema v1 доступна команда `python3 scripts/sdlc.py migrate <task-dir>`; default — `approve` (для high risk — `suggest`). `learning-record.md` создаётся командой `learn`; `incident-report.md` добавляется при инциденте.
+`task.json` хранит идентификатор, владельца, риск, уровень автономности, budgets и статусы gates. Его структура описана в [`task.schema.json`](../../sdlc/task.schema.json) (JSON Schema 2020-12): `sdlc check` проверяет типы, обязательные поля, enum-значения, диапазоны и запрет лишних свойств, а затем применяет семантические правила, которые схема не выражает (подсказки evidence, порядок release gates, approval для high risk). `autonomy-plan.md` задаёт разрешённые действия, scope, approvals, stop conditions и kill switch. CLI проверяет структуру policy и наличие approver/evidence перед high-risk release, но не аутентифицирует approver, не проверяет достоверность evidence, не создаёт sandbox и не enforce-ит runtime tools/budgets. Reviewer должен проверить approval через доверенный канал, а runtime — исполнять policy. Для schema v1 доступна команда `sdlc migrate <task-dir>`; default — `approve` (для high risk — `suggest`). `learning-record.md` создаётся командой `learn`; `incident-report.md` добавляется при инциденте.
 
 ## Автоматизация
 
@@ -129,7 +130,7 @@ sdlc gate work/demo-task implementation --status waived --owner demo-owner \
 Если сработал триггер из [самообучения агентов](../agent-engineering/self-learning.md), создайте запись обучения:
 
 ```bash
-python3 scripts/sdlc.py learn work/demo-task
+sdlc learn work/demo-task
 ```
 
 Заполните trigger, evidence, lesson, target, scope/expiry и verification. Правило становится частью проекта только после human review, особенно для `AGENTS.md` и skills; эффект измеряется после активации. Одна запись на задачу; `--force` заменяет её, поэтому сохраните предыдущую версию.

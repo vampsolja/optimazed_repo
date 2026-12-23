@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sdlc:task.schema.json",
   "title": "AI SDLC task manifest",
-  "description": "Structural contract for task.json. Semantic rules such as gate evidence hints and release ordering are enforced by scripts/sdlc.py.",
+  "description": "Structural contract for task.json. Semantic rules such as gate evidence hints and release ordering are enforced by the sdlc CLI.",
   "type": "object",
   "additionalProperties": false,
   "required": [

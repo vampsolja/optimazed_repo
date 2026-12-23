@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET_DIRS = ("scripts", "examples")
+TARGET_DIRS = ("src", "scripts", "examples")
 EXCLUDED = {"scripts/coverage_report.py"}
 
 

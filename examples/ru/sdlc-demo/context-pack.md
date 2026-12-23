@@ -22,7 +22,7 @@
 
 ## Commands
 
-- `python3 scripts/sdlc.py check examples/sdlc-demo`
+- `python3 -m sdlc check examples/sdlc-demo`
 
 ## Out of scope
 

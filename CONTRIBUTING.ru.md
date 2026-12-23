@@ -28,7 +28,7 @@ python3 -m pip install -e .
 sdlc --version
 ```
 
-Без установки команды запускаются как `python3 scripts/sdlc.py ...`.
+Без установки команды запускаются как `PYTHONPATH=src python3 -m sdlc ...`. Отложенный (detached) dispatch цикла в этом режиме требует абсолютного `PYTHONPATH` (или рабочего каталога в корне checkout), потому что дочерние процессы в module-режиме меняют рабочий каталог на корень проекта.
 
 ## Проверки перед pull request
 
@@ -37,7 +37,7 @@ python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
 python3 -m unittest discover -s tests -p 'test_*.py'
-python3 scripts/sdlc.py check --all
+PYTHONPATH=src python3 -m sdlc check --all
 python3 scripts/automate.py
 ```
 

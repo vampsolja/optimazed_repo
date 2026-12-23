@@ -4,7 +4,7 @@
 
 | Раздел | Содержание | Статус |
 |---|---|---|
-| [AI SDLC Control Plane](sdlc/README.md) | Полный цикл, gates, шаблоны артефактов, CLI и демонстрационный пример | Продукт; проверяется `scripts/sdlc.py` |
+| [AI SDLC Control Plane](sdlc/README.md) | Полный цикл, gates, шаблоны артефактов, CLI и демонстрационный пример | Продукт; проверяется `sdlc check` |
 | [Автоматизация проекта](automation.md) | Weekly checks, сводный отчёт и human review queue | Автоматизировано; человек принимает решения |
 | [Case study: quality gates](case-studies/quality-gates.md) | Покрытие локальных проверок на синтетических пробах: метрики и ограничения | Измерено 10.12.2026; числа перепроверять при изменении проверок |
 | [Офлайн RAG-пример](../../examples/ru/rag-offline/README.md) | Hybrid retrieval, rerank, access filtering, graph expansion и eval на синтетическом корпусе | Пример; не production-система |

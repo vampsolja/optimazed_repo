@@ -22,7 +22,7 @@ Server-side validation of the user name length in the API: 1–80 Unicode code p
 
 ## Commands
 
-- `python3 scripts/sdlc.py check examples/sdlc-demo`
+- `python3 -m sdlc check examples/sdlc-demo`
 
 ## Out of scope
 

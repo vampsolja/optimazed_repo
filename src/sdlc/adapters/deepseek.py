@@ -10,10 +10,12 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
-from sdlc_cycle import REPORT_LIMIT
-from sdlc_opencode import provider_endpoint, start_gateway
-from sdlc_workspace import UTILITIES, filters, workspace_paths
+from sdlc.adapters._gateway import provider_endpoint, start_gateway
+from sdlc.core.cycle import REPORT_LIMIT
+from sdlc.core.worker import check_worker_args, external_command
+from sdlc.core.workspace import UTILITIES, filters, workspace_paths
 
 SANDBOX = Path("/usr/bin/sandbox-exec")
 SYSTEM_READS = tuple(map(Path, ("/System", "/usr/lib", "/usr/share", "/usr/bin", "/bin", "/private/etc")))
@@ -110,6 +112,37 @@ def has_background_operator(command: str) -> bool:
         if token.startswith('"') and "$(" in token and has_background_operator(token[1:-1]):
             return True
     return False
+
+
+def validate_route(route: dict) -> None:
+    required = {"adapter", "model", "launcher", "endpoint"}
+    if required - route.keys() or route.keys() - required:
+        raise ValueError("invalid route fields for deepseek")
+    if any(not isinstance(route[key], str) or not route[key].strip() for key in required):
+        raise ValueError("route fields must be non-empty strings")
+
+
+def configure_exec(args) -> None:
+    """Configure an external-exec invocation (cycle dispatch/exec/deepseek) for this adapter."""
+    launcher = Path(args.launcher).expanduser().absolute()
+    args.runner = sys.executable
+    args.harness = "deepseek"
+    args.runner_arg = [
+        "-m", "sdlc.adapters.deepseek", "--launcher", str(launcher),
+        "--endpoint", args.endpoint, "--model", args.model,
+    ]
+    if instruction := getattr(args, "instruction", ""):
+        args.runner_arg.append(f"--instruction={instruction}")
+
+
+def worker_command(task: Path, item: dict, route: dict) -> list[str]:
+    args = SimpleNamespace(
+        assignment=item["assignment"], launcher=route["launcher"], endpoint=route["endpoint"],
+        model=route["model"], instruction="", approve_tools=False, verify_git=True,
+    )
+    configure_exec(args)
+    check_worker_args(task, item, args)
+    return external_command(task, item, args)
 
 
 def run(args: argparse.Namespace, item: dict) -> int:

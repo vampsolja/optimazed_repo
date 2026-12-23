@@ -28,7 +28,7 @@ python3 -m pip install -e .
 sdlc --version
 ```
 
-Without installation, run the commands as `python3 scripts/sdlc.py ...`.
+Without installation, run the commands as `PYTHONPATH=src python3 -m sdlc ...`. A detached cycle dispatch in this mode requires an absolute `PYTHONPATH` (or the working directory at the checkout root), because module-mode children re-cwd to the project root.
 
 ## Checks before a pull request
 
@@ -37,7 +37,7 @@ python3 scripts/check_docs.py
 npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 python3 scripts/secret_scan.py
 python3 -m unittest discover -s tests -p 'test_*.py'
-python3 scripts/sdlc.py check --all
+PYTHONPATH=src python3 -m sdlc check --all
 python3 scripts/automate.py
 ```
 

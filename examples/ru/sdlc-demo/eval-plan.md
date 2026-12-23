@@ -18,7 +18,7 @@
 Проверки продукта:
 
 - `python3 -m unittest discover -s tests -p 'test_*.py'` — тесты документации и скриптов репозитория.
-- `python3 scripts/sdlc.py check examples/sdlc-demo` — артефакты и gates примера.
+- `python3 -m sdlc check examples/sdlc-demo` — артефакты и gates примера.
 
 Ожидаемое evidence для API (в примере не выполнено):
 

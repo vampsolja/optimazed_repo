@@ -18,7 +18,7 @@ In the first version of `task.json`, the `implementation`, `verification`, and `
 - Commit `9dc821c`: the example was added with `pass` for gates that had no implementation.
 - `git show 9dc821c:examples/sdlc-demo/task.json` — the reproducible first version.
 - The current `task.json` — `pass` replaced with `waived` and a reason.
-- `python3 scripts/sdlc.py check --all` — structural check.
+- `python3 -m sdlc check --all` — structural check.
 
 ## Lesson
 
@@ -38,7 +38,7 @@ For non-applicable gates, the correct status is `waived` with a reason, not `pas
 
 ## Verification
 
-- Structural check: `python3 scripts/sdlc.py check --all`.
+- Structural check: `python3 -m sdlc check --all`.
 - Comparison: `git show 9dc821c:examples/sdlc-demo/task.json` and the current `task.json`.
 - Regression criterion: `pass` without evidence or `waived` without a reason.
 - Effect on future tasks: `n/a`; no separate measurements were performed.

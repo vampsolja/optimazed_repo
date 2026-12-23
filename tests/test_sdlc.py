@@ -8,9 +8,9 @@ import threading
 import unittest.mock
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import sdlc
+from sdlc import cli as sdlc
 
 
 def make_task(directory: Path, task_id: str = "demo") -> Path:
@@ -1072,6 +1072,13 @@ class SdlcTests(unittest.TestCase):
     def test_invalid_task_id_is_rejected(self):
         with self.assertRaises(ValueError):
             sdlc.create_task(Path("/tmp/does-not-matter"), "Bad ID", "Demo", "owner")
+
+    def test_installed_detection(self):
+        self.assertIsInstance(sdlc.INSTALLED, bool)
+        self.assertEqual(sdlc.CHECK_COMMAND, "sdlc check" if sdlc.INSTALLED else "python3 -m sdlc check")
+        if not sdlc.INSTALLED:
+            self.assertIsNotNone(sdlc.ROOT)  # a checkout has the pyproject marker
+            self.assertTrue((sdlc.ROOT / "pyproject.toml").is_file())  # pyright: ignore
 
     def test_version_and_help_exit_zero(self):
         for argv in (["--version"], ["--help"]):
