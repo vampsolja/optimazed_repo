@@ -36,7 +36,7 @@ include-package-data = false
 optimazed_sdlc_resources = ["task.schema.json", "templates/*.md"]
 
 [tool.setuptools.dynamic]
-version = { attr = "sdlc.__version__" }
+version = { attr = "sdlc.cli.__version__" }
 
 [tool.ruff]
 target-version = "py312"

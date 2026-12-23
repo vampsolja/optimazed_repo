@@ -621,7 +621,7 @@ def validate_task(task_dir: Path) -> tuple[list[str], list[str], dict | None]:
     if schema == LEGACY_SCHEMA_VERSION:
         warnings.append(
             "task.json uses schema v1; autonomy is treated as approve/suggest compatibility default. "
-            "Run `python3 scripts/sdlc.py migrate <task-dir>` to write schema v2."
+            "Run `python3 -m sdlc migrate <task-dir>` to write schema v2."
         )
     autonomy = manifest.get("autonomy")
     if not isinstance(autonomy, dict):
