@@ -58,7 +58,9 @@ def cmd_evidence(args: argparse.Namespace) -> int:
             command = args.test_command
             if not label or not command:
                 raise ValueError("provide a test label and a command after --")
-            return_code = subprocess.run(command, check=False).returncode
+            result = (subprocess.run(command, check=False, stdout=sys.stderr) if args.json
+                      else subprocess.run(command, check=False))
+            return_code = result.returncode
             exit_code = return_code if return_code >= 0 else 128 - return_code
             details = {"label": label, "exit_code": exit_code}
         else:
@@ -90,7 +92,11 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
 
-    print(f"Recorded {record}")
+    if args.json:
+        print(json.dumps({"path": str(record), "kind": kind, "revision": revision, "exit_code": exit_code},
+                         ensure_ascii=False, indent=2))
+    else:
+        print(f"Recorded {record}")
     return exit_code
 
 

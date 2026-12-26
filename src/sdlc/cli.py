@@ -364,6 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
     test_evidence = evidence_types.add_parser("test", help="run a test command and record its exit status")
     test_evidence.add_argument("--label", required=True)
     test_evidence.add_argument("--revision", required=True, help="identifier of the tested code")
+    test_evidence.add_argument("--json", action="store_true", help="print machine-readable result")
     test_evidence.add_argument("path")
     test_evidence.add_argument("test_command", nargs=argparse.REMAINDER, metavar="command")
     test_evidence.set_defaults(func=cmd_evidence)
@@ -371,6 +372,7 @@ def build_parser() -> argparse.ArgumentParser:
     review_evidence.add_argument("path")
     review_evidence.add_argument("--reviewer", required=True)
     review_evidence.add_argument("--revision", required=True, help="identifier of the reviewed code")
+    review_evidence.add_argument("--json", action="store_true", help="print machine-readable result")
     review_evidence.set_defaults(func=cmd_evidence)
 
     review_packet = subparsers.add_parser("review-packet", help="print revision-scoped test metadata as JSON")
