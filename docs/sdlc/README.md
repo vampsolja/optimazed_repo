@@ -1,5 +1,8 @@
 # AI SDLC Control Plane
 
+The local [MCP integration](mcp.md) exposes narrow tools over the same core. The
+[conformance checks](conformance.md) describe verified behavior and remaining differences.
+
 An operating control plane for managing the full development lifecycle with AI. This is not a course or a link catalog: the product defines artifacts, roles, gates and checks that make bypassing verification, security, privacy, legal and human oversight visible, and that require evidence.
 
 ## English summary

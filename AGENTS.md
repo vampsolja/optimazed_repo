@@ -5,6 +5,7 @@
 - `src/sdlc/` is the source CLI (entry `src/sdlc/cli.py`); in-checkout invocation is `PYTHONPATH=src python3 -m sdlc ...`, installed is `sdlc ...`. Source `check` uses `PYTHONPATH=src python3 -m sdlc check --all`. The wheel bundles the canonical `docs/sdlc/task.schema.json` and `docs/sdlc/templates/`; edit those files directly.
 - Source `check --all` scans the checkout's `examples/` and `work/`; installed `check --all` scans only `work/` relative to the caller. Test packaging with the installed wheel in a clean temporary project as in [Quality CI](.github/workflows/quality.yml).
 - A valid task with open gates returns `3` from `status` and `1` from `check`. `examples/sdlc-demo/` is the completed reference task for a passing check.
+- `sdlc agents --target <project>` installs the shared instruction templates; it preserves different existing files unless `--force` is supplied.
 - `plugins/opencode/` is a separate local OpenCode V2 plugin. Keep gate logic in the CLI. Run `node tests/opencode_plugin_smoke.mjs` with the installed `sdlc` on `PATH`; it stubs OpenCode registration and permissions, so no model or credentials are needed.
 
 ## Verification

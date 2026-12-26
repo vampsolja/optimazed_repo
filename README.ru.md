@@ -70,6 +70,9 @@ sdlc status work/input-validation
 
 В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `PYTHONPATH=src python3 -m sdlc ...`.
 
+В этой рабочей ветке также доступны [локальный MCP-сервер](docs/ru/sdlc/mcp.md), общие шаблоны для агентов
+и [проверки совместимости](docs/ru/sdlc/conformance.md). Их документированные ограничения пока сохраняются.
+
 ## Что внутри
 
 - [AI SDLC Control Plane](docs/ru/sdlc/README.md) — полный цикл с gates, шаблонами артефактов, CLI и примером.

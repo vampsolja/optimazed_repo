@@ -66,6 +66,9 @@ A fresh task has open gates. Fill `work/input-validation/task-contract.md`, reco
 
 From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `PYTHONPATH=src python3 -m sdlc ...`.
 
+This development branch also includes a [local MCP server](docs/sdlc/mcp.md), shared agent templates, and
+[conformance checks](docs/sdlc/conformance.md). Their documented limitations remain part of the work in progress.
+
 ### Connect to OpenCode
 
 The local OpenCode plugin (`plugins/opencode/index.js`) exposes `sdlc_init`, `sdlc_status`, and `sdlc_check` to agents.
