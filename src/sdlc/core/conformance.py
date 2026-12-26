@@ -101,17 +101,21 @@ def run_case(case: str) -> dict:
                                           "command": shlex.join(command), "exit_code": executed.returncode}),
                 ("sdlc_check", {"task_dir": "work/conformance"}),
             ]
-            messages = [{"jsonrpc": "2.0", "id": index, "method": "tools/call",
+            messages = [{"jsonrpc": "2.0", "id": 0, "method": "initialize",
+                         "params": {"protocolVersion": "2025-03-26", "capabilities": {},
+                                    "clientInfo": {"name": "sdlc-conformance", "version": "1"}}},
+                        {"jsonrpc": "2.0", "method": "notifications/initialized"}]
+            messages += [{"jsonrpc": "2.0", "id": index, "method": "tools/call",
                          "params": {"name": name, "arguments": arguments}}
                         for index, (name, arguments) in enumerate(calls, 1)]
             process = subprocess.run([sys.executable, "-m", "sdlc.mcp.server"], cwd=root, env=env,
                                      input="".join(json.dumps(message) + "\n" for message in messages),
                                      capture_output=True, text=True, check=True)
             responses = [json.loads(line) for line in process.stdout.splitlines()]
-            if len(responses) != len(calls) or any(item.get("result", {}).get("isError") for item in responses):
+            if len(responses) != len(calls) + 1 or any(item.get("result", {}).get("isError") for item in responses):
                 raise ValueError(f"MCP case failed: {responses}")
-            evidence = responses[1]["result"]["structuredContent"]["data"]
-            checked = responses[2]["result"]["structuredContent"]["data"][0]
+            evidence = responses[2]["result"]["structuredContent"]["data"]
+            checked = responses[3]["result"]["structuredContent"]["data"][0]
             source = "caller-reported"
         manifest = json.loads((task / "task.json").read_text())
         record = json.loads(Path(evidence["path"]).read_text())
