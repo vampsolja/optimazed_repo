@@ -56,5 +56,8 @@ class McpToolsTests(unittest.TestCase):
                 self.assertTrue(Path(evidence["result"]["structuredContent"]["data"]["path"]).is_file())
                 record = Path(evidence["result"]["structuredContent"]["data"]["path"])
                 self.assertEqual(json.loads(record.read_text())["source"], "caller-reported")
+                invalid = call("sdlc_evidence_record", {"task_dir": "work/sdlc-demo", "label": "test",
+                                                         "revision": "rev", "command": "tests", "exit_code": -1})
+                self.assertTrue(invalid["result"]["isError"])
             finally:
                 os.chdir(previous)

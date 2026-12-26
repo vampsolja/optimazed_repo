@@ -17,7 +17,7 @@ def tool_definitions() -> dict:
                                                  "owner": text, "risk": {"enum": ["low", "medium", "high"]}}),
         "sdlc_evidence_record": ("Record a caller-reported test result; does not execute the test",
                                  {"task_dir": text, "label": text, "revision": text,
-                                  "command": text, "exit_code": {"type": "integer"}}),
+                                  "command": text, "exit_code": {"type": "integer", "minimum": 0, "maximum": 255}}),
     }
     return {name: {"name": name, "description": description,
                    "inputSchema": {"type": "object", "properties": properties,
@@ -49,7 +49,7 @@ def call_tool(name: str, arguments: dict) -> dict:
     for key, rule in schema["properties"].items():
         value = arguments[key]
         if ((rule.get("type") == "string" and (not isinstance(value, str) or not value.strip()))
-                or (rule.get("type") == "integer" and type(value) is not int)
+                or (rule.get("type") == "integer" and (type(value) is not int or not 0 <= value <= 255))
                 or ("enum" in rule and value not in rule["enum"])):
             raise ValueError(f"invalid argument: {key}")
     if name == "sdlc_task_create":
