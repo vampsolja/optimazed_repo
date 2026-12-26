@@ -36,6 +36,24 @@ GATE_LOCK_TIMEOUT_SECONDS = 5.0
 GATE_LOCK_POLL_SECONDS = 0.05
 
 
+def write_evidence(task_dir: Path, payload: dict) -> Path:
+    """Atomically store an already validated evidence record."""
+    record = task_dir / f"{payload['kind']}-evidence-{uuid4().hex}.json"
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=task_dir, prefix=".evidence-", suffix=".tmp", delete=False
+        ) as handle:
+            temp_path = Path(handle.name)
+            json.dump(payload, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        temp_path.replace(record)
+        return record
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+
 def cmd_evidence(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
     errors, _, _ = validate_task(task_dir)
@@ -51,7 +69,6 @@ def cmd_evidence(args: argparse.Namespace) -> int:
         return 1
 
     exit_code = 0
-    temp_path = None
     try:
         if kind == "test":
             label = args.label.strip()
@@ -77,21 +94,10 @@ def cmd_evidence(args: argparse.Namespace) -> int:
             "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
             **details,
         }
-        record = task_dir / f"{kind}-evidence-{uuid4().hex}.json"
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=task_dir, prefix=".evidence-", suffix=".tmp", delete=False
-        ) as handle:
-            temp_path = Path(handle.name)
-            json.dump(payload, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
-        temp_path.replace(record)
+        record = write_evidence(task_dir, payload)
     except (OSError, ValueError) as error:
         print(f"Cannot record evidence: {error}", file=sys.stderr)
         return 1
-    finally:
-        if temp_path is not None:
-            temp_path.unlink(missing_ok=True)
-
     if args.json:
         print(json.dumps({"path": str(record), "kind": kind, "revision": revision, "exit_code": exit_code},
                          ensure_ascii=False, indent=2))

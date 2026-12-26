@@ -36,6 +36,19 @@ def serve(read, write, tools: dict) -> None:
                 }}
             elif method == "tools/list":
                 response = {"jsonrpc": "2.0", "id": request_id, "result": {"tools": list(tools.values())}}
+            elif method == "tools/call":
+                from sdlc.mcp.tools import call_tool
+
+                params = request.get("params")
+                try:
+                    if not isinstance(params, dict) or params.get("name") not in tools:
+                        raise ValueError("unknown tool")
+                    value = call_tool(params["name"], params.get("arguments", {}))
+                    result = {"content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False)}],
+                              "structuredContent": value}
+                except (OSError, TypeError, ValueError, TimeoutError) as error:
+                    result = {"content": [{"type": "text", "text": str(error)}], "isError": True}
+                response = {"jsonrpc": "2.0", "id": request_id, "result": result}
             elif method == "ping":
                 response = {"jsonrpc": "2.0", "id": request_id, "result": {}}
             else:
@@ -46,7 +59,9 @@ def serve(read, write, tools: dict) -> None:
 
 
 def main(argv=None) -> int:
-    serve(sys.stdin.buffer, sys.stdout.buffer, {})
+    from sdlc.mcp.tools import tool_definitions
+
+    serve(sys.stdin.buffer, sys.stdout.buffer, tool_definitions())
     return 0
 
 
