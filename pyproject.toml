@@ -26,9 +26,10 @@ dev = [
 
 [project.scripts]
 sdlc = "sdlc:main"
+sdlc-mcp = "sdlc.mcp.server:main"
 
 [tool.setuptools]
-packages = ["sdlc", "sdlc.core", "sdlc.adapters", "optimazed_sdlc_resources"]
+packages = ["sdlc", "sdlc.core", "sdlc.adapters", "sdlc.mcp", "optimazed_sdlc_resources"]
 package-dir = { "" = "src", optimazed_sdlc_resources = "docs/sdlc" }
 include-package-data = false
 

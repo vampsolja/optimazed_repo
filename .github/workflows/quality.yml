@@ -75,6 +75,7 @@ jobs:
           cd "$(mktemp -d)"
           sdlc --version
           python3 -c 'from sdlc.adapters import opencode'
+          python3 -c 'from sdlc.mcp import server'
           sdlc init ci-smoke --title "Packaging smoke" --owner ci > init.txt
           grep -Fx "Check: sdlc check work/ci-smoke" init.txt
           test -f work/ci-smoke/task-contract.md
