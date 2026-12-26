@@ -83,7 +83,8 @@ def write_receipt(
     output = receipt_path(task, item["assignment"])
     output.parent.mkdir(exist_ok=True)
     data = {key: item[key] for key in ("version", "task_id", "gate", "role", "revision", "attempt", "assignment")}
-    data.update(harness=harness, model=model, exit_code=exit_code, report=report, revision_proof=revision_proof)
+    data.update(harness=harness, model=model, exit_code=exit_code, report=report, revision_proof=revision_proof,
+                cost_estimate_source="not-reported")
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, prefix=".cycle-", delete=False) as file:
         temporary = Path(file.name)
         try:

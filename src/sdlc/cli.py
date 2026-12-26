@@ -232,9 +232,15 @@ def cmd_agents(args: argparse.Namespace) -> int:
 
 
 def cmd_conformance(args: argparse.Namespace) -> int:
-    from sdlc.core.conformance import compare_results, run_case
+    from sdlc.core.conformance import compare_results, run_case, run_negative
 
     try:
+        if args.case.startswith("negative-"):
+            result = run_negative(args.case.removeprefix("negative-"))
+            partial = result.get("parity") is False or result.get("mcp") == "unsupported"
+            print(json.dumps({"case": args.case, "status": "partial" if partial else "passed", "result": result},
+                             ensure_ascii=False))
+            return 2 if partial else 0
         expected = run_case("cli")
         actual = run_case(args.case)
         differences = compare_results(expected, actual)
