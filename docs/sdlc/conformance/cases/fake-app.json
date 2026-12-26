@@ -1,0 +1,1 @@
+{"app":"fake-app","mode":"command","create":"shared-task","execute":"shared-check","verify":"gates-and-evidence","runner":"@python","args":["-c","import json,sys; print(json.load(sys.stdin)['role'])"]}

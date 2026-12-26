@@ -34,7 +34,7 @@ package-dir = { "" = "src", optimazed_sdlc_resources = "docs/sdlc" }
 include-package-data = false
 
 [tool.setuptools.package-data]
-optimazed_sdlc_resources = ["task.schema.json", "templates/*.md", "templates/skills/*/*.md"]
+optimazed_sdlc_resources = ["task.schema.json", "templates/*.md", "templates/skills/*/*.md", "conformance/cases/*.json"]
 
 [tool.setuptools.dynamic]
 version = { attr = "sdlc.cli.__version__" }

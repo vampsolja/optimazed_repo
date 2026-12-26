@@ -1,0 +1,124 @@
+"""Run the same local task through supported integration surfaces."""
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+def compare_results(expected: dict, actual: dict) -> list[str]:
+    return [key for key in ("contract", "gates", "check", "evidence")
+            if key not in expected or key not in actual or expected[key] != actual[key]]
+
+
+def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
+    git = shutil.which("git")
+    if not git or os.name != "posix":
+        raise FileNotFoundError("fake-app requires Git and POSIX")
+    runner = sys.executable if config["runner"] == "@python" else config["runner"]
+    if not shutil.which(runner):
+        raise FileNotFoundError(f"application executable not found: {runner}")
+    def execute(*args):
+        return subprocess.run([git, "-C", str(root), "-c", "core.hooksPath=/dev/null", *args],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    execute("init", "--quiet")
+    (root / ".gitignore").write_text("/work/\n/.sdlc-runtime/\n")
+    route = {"version": 1, "roles": {"planner": {"adapter": "command", "model": "fixture",
+             "runner": runner, "args": config["args"]}}}
+    config_path = root / "routes.json"
+    config_path.write_text(json.dumps(route))
+    execute("add", ".gitignore", "routes.json")
+    execute("-c", "user.name=SDLC", "-c", "user.email=sdlc@example.invalid", "commit", "--quiet", "-m", "fixture")
+    revision = execute("rev-parse", "HEAD")
+    scheduled = run("cycle", "schedule", "--root", root / "work", "--config", config_path, "--revision", revision)
+    if scheduled.get("action") != "dispatched" or scheduled.get("adapter") != "command":
+        raise ValueError(f"command adapter was not dispatched: {scheduled}")
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        receipts = list((task / ".sdlc-cycle").glob("receipt-*.json"))
+        if receipts:
+            receipt = json.loads(receipts[0].read_text())
+            if receipt.get("exit_code") != 0 or receipt.get("report") != "planner":
+                raise ValueError(f"unexpected command adapter receipt: {receipt}")
+            return receipt
+        time.sleep(0.02)
+    raise TimeoutError("command adapter did not produce a receipt")
+
+
+def run_case(case: str) -> dict:
+    from sdlc import cli
+
+    case_path = Path(case) if case.endswith(".json") else cli.RESOURCE_DIR / "conformance" / "cases" / f"{case}.json"
+    if not case_path.is_file():
+        raise FileNotFoundError(f"no configured conformance case for {case}")
+    config = json.loads(case_path.read_text())
+    if (not isinstance(config, dict) or config.get("mode") not in {"cli", "mcp", "command"}
+            or any(config.get(key) != expected for key, expected in (
+                ("create", "shared-task"), ("execute", "shared-check"), ("verify", "gates-and-evidence")))):
+        raise ValueError("invalid conformance case")
+    mode = config["mode"]
+    if mode == "command" and (not isinstance(config.get("runner"), str) or not config["runner"]
+                              or not isinstance(config.get("args"), list)
+                              or not all(isinstance(arg, str) for arg in config["args"])):
+        raise ValueError("invalid command case runner or args")
+    if mode == "command" and config["runner"] != "@python" and not shutil.which(config["runner"]):
+        raise FileNotFoundError(f"application executable not found: {config['runner']}")
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, (str(cli.PACKAGE_DIR.parent),
+                                                                       os.environ.get("PYTHONPATH", ""))))}
+    with tempfile.TemporaryDirectory(prefix="sdlc-conformance-") as directory:
+        root = Path(directory)
+        task = root / "work" / "conformance"
+        command = [sys.executable, "-c", "assert 2 + 2 == 4"]
+        receipt = None
+        if mode in {"cli", "command"}:
+            def run(*args, accepted=(0,)):
+                result = subprocess.run([sys.executable, "-m", "sdlc", *map(str, args)], cwd=root, env=env,
+                                        capture_output=True, text=True, check=False)
+                if result.returncode not in accepted:
+                    raise ValueError(f"CLI failed: {result.stderr}")
+                return json.loads(result.stdout)
+
+            run("init", "conformance", "--title", "Conformance", "--owner", "owner", "--risk", "low",
+                "--output", task, "--json")
+            if mode == "command":
+                receipt = run_fake_assignment(root, task, run, config)
+            evidence = run("evidence", "test", "--json", "--label", "smoke", "--revision", "rev", task,
+                           "--", *command)
+            checked = run("check", task, "--json", accepted=(1,))[0]
+            source = "executed"
+        else:
+            executed = subprocess.run(command, cwd=root, capture_output=True, check=False)
+            calls = [
+                ("sdlc_task_create", {"work_dir": "work", "id": "conformance", "title": "Conformance",
+                                      "owner": "owner", "risk": "low"}),
+                ("sdlc_evidence_record", {"task_dir": "work/conformance", "label": "smoke", "revision": "rev",
+                                          "command": shlex.join(command), "exit_code": executed.returncode}),
+                ("sdlc_check", {"task_dir": "work/conformance"}),
+            ]
+            messages = [{"jsonrpc": "2.0", "id": index, "method": "tools/call",
+                         "params": {"name": name, "arguments": arguments}}
+                        for index, (name, arguments) in enumerate(calls, 1)]
+            process = subprocess.run([sys.executable, "-m", "sdlc.mcp.server"], cwd=root, env=env,
+                                     input="".join(json.dumps(message) + "\n" for message in messages),
+                                     capture_output=True, text=True, check=True)
+            responses = [json.loads(line) for line in process.stdout.splitlines()]
+            if len(responses) != len(calls) or any(item.get("result", {}).get("isError") for item in responses):
+                raise ValueError(f"MCP case failed: {responses}")
+            evidence = responses[1]["result"]["structuredContent"]["data"]
+            checked = responses[2]["result"]["structuredContent"]["data"][0]
+            source = "caller-reported"
+        manifest = json.loads((task / "task.json").read_text())
+        record = json.loads(Path(evidence["path"]).read_text())
+        result = {"contract": manifest, "gates": checked["gates"],
+                  "check": {key: checked[key] for key in ("ready", "open_gates", "errors")},
+                  "evidence": {key: record[key] for key in ("kind", "label", "revision", "exit_code")},
+                  "evidence_source": source}
+        if receipt is not None:
+            result["receipt"] = receipt
+        return result

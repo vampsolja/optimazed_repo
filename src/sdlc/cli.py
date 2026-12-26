@@ -231,6 +231,24 @@ def cmd_agents(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_conformance(args: argparse.Namespace) -> int:
+    from sdlc.core.conformance import compare_results, run_case
+
+    try:
+        expected = run_case("cli")
+        actual = run_case(args.case)
+        differences = compare_results(expected, actual)
+    except FileNotFoundError as error:
+        print(f"Skipped: {error}")
+        return 2
+    except (OSError, ValueError, subprocess.SubprocessError, TimeoutError) as error:
+        print(f"Conformance failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps({"case": args.case, "passed": not differences, "differences": differences,
+                      "evidence_source": actual["evidence_source"]}, ensure_ascii=False))
+    return int(bool(differences))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -246,6 +264,10 @@ def build_parser() -> argparse.ArgumentParser:
     agents.add_argument("--target", default=".", help="existing target project directory")
     agents.add_argument("--force", action="store_true", help="replace different existing files")
     agents.set_defaults(func=cmd_agents)
+
+    conformance = subparsers.add_parser("conformance", help="compare an integration with the CLI")
+    conformance.add_argument("case")
+    conformance.set_defaults(func=cmd_conformance)
 
     new_parser = subparsers.add_parser(
         "init",
