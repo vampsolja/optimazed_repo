@@ -47,4 +47,6 @@ class NegativeConformanceTests(unittest.TestCase):
         result = run_negative("resume")
         self.assertEqual(result["receipt"]["exit_code"], 125)
         self.assertEqual(result["action_after_recovery"], "owner")
+        self.assertEqual(result["redispatch_action"], "owner")
+        self.assertEqual(result["scenario"], "interrupted detached dispatch")
         self.assertEqual(result["mcp"], "unsupported")

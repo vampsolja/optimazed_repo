@@ -28,10 +28,8 @@ def serve(read, write, tools: dict) -> None:
             elif "id" not in request:
                 continue
             elif method == "initialize":
-                params = request.get("params") or {}
-                version = params.get("protocolVersion", "2025-03-26") if isinstance(params, dict) else "2025-03-26"
                 response = {"jsonrpc": "2.0", "id": request_id, "result": {
-                    "protocolVersion": version, "capabilities": {"tools": {}},
+                    "protocolVersion": "2025-03-26", "capabilities": {"tools": {}},
                     "serverInfo": {"name": "sdlc", "version": __version__},
                 }}
             elif method == "tools/list":

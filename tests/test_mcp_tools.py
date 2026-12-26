@@ -33,6 +33,9 @@ class McpToolsTests(unittest.TestCase):
 
                 status = call("sdlc_status", {"task_dir": "work/sdlc-demo"})["result"]["structuredContent"]
                 self.assertEqual(status["data"], task_result(task)[0])
+                with patch("sdlc.mcp.tools.acquire_task_lock", side_effect=PermissionError("read-only")):
+                    readonly = call("sdlc_status", {"task_dir": "work/sdlc-demo"})
+                    self.assertFalse(readonly["result"].get("isError", False))
                 checked = call("sdlc_check", {"task_dir": "work/sdlc-demo"})["result"]["structuredContent"]
                 self.assertEqual(checked["data"], [task_result(task)[0]])
                 created = call("sdlc_task_create", {"work_dir": "work", "id": "new-task", "title": "New",
@@ -56,6 +59,14 @@ class McpToolsTests(unittest.TestCase):
                 self.assertTrue(Path(evidence["result"]["structuredContent"]["data"]["path"]).is_file())
                 record = Path(evidence["result"]["structuredContent"]["data"]["path"])
                 self.assertEqual(json.loads(record.read_text())["source"], "caller-reported")
+                from contextlib import redirect_stdout
+
+                from sdlc.cli import main
+
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(main(["review-packet", str(task), "--revision", "rev"]), 0)
+                self.assertEqual(json.loads(output.getvalue())["tests"][0]["source"], "caller-reported")
                 invalid = call("sdlc_evidence_record", {"task_dir": "work/sdlc-demo", "label": "test",
                                                          "revision": "rev", "command": "tests", "exit_code": -1})
                 self.assertTrue(invalid["result"]["isError"])

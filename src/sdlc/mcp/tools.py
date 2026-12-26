@@ -1,5 +1,6 @@
 """Narrow local tools backed by the same core as the CLI."""
 
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -39,6 +40,28 @@ def scoped_path(value: str) -> Path:
     return path
 
 
+def read_task(task: Path) -> tuple[dict, dict | None]:
+    if not task.is_dir():
+        raise ValueError("task directory does not exist")
+    lock = task / ".gate.lock"
+    manifest = task / "task.json"
+    if os.path.lexists(lock):
+        raise TimeoutError("task manifest is locked by another process")
+    def identity():
+        try:
+            stat = manifest.lstat()
+            return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        except FileNotFoundError:
+            return None
+
+    before = identity()
+    result = task_result(task)
+    after = identity()
+    if os.path.lexists(lock) or before != after:
+        raise TimeoutError("task changed while reading")
+    return result
+
+
 def call_tool(name: str, arguments: dict) -> dict:
     definitions = tool_definitions()
     if name not in definitions or not isinstance(arguments, dict):
@@ -61,15 +84,14 @@ def call_tool(name: str, arguments: dict) -> dict:
                                          "next": [f"fill task-contract.md, then update gates in {task / 'task.json'}",
                                                   check_command_hint(str(task))]}}
     task = scoped_path(arguments["task_dir"])
+    if name in {"sdlc_status", "sdlc_check"}:
+        result, _ = read_task(task)
+        return {"shape": "status", "data": result} if name == "sdlc_status" else {"shape": "check", "data": [result]}
     lock = acquire_task_lock(task)
     if lock is None:
         raise ValueError("task directory does not exist or is a symlink")
     try:
         result, manifest = task_result(task)
-        if name == "sdlc_status":
-            return {"shape": "status", "data": result}
-        if name == "sdlc_check":
-            return {"shape": "check", "data": [result]}
         if result["errors"] or manifest is None:
             raise ValueError("Cannot record evidence: " + "; ".join(result["errors"]))
         payload = {"kind": "test", "revision": arguments["revision"].strip(),

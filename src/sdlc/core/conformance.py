@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,8 @@ def compare_results(expected: dict, actual: dict) -> list[str]:
 
 
 def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
+    from sdlc import cli
+
     git = shutil.which("git")
     if not git or os.name != "posix":
         raise FileNotFoundError("fake-app requires Git and POSIX")
@@ -31,8 +34,10 @@ def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
 
     execute("init", "--quiet")
     (root / ".gitignore").write_text("/work/\n/.sdlc-runtime/\n")
+    args = [str(cli.RESOURCE_DIR / "conformance" / "fake_app.py") if arg == "@fixture" else arg
+            for arg in config["args"]]
     route = {"version": 1, "roles": {"planner": {"adapter": "command", "model": "fixture",
-             "runner": runner, "args": config["args"]}}}
+             "runner": runner, "args": args}}}
     config_path = root / "routes.json"
     config_path.write_text(json.dumps(route))
     execute("add", ".gitignore", "routes.json")
@@ -90,10 +95,16 @@ def run_case(case: str) -> dict:
                 "--output", task, "--json")
             if mode == "command":
                 receipt = run_fake_assignment(root, task, run, config)
-            evidence = run("evidence", "test", "--json", "--label", "smoke", "--revision", "rev", task,
-                           "--", *command)
+                task = root / "work" / "app" / "conformance"
+                records = list(task.glob("test-evidence-*.json"))
+                if not (task / "task.json").is_file() or len(records) != 1:
+                    raise ValueError("application did not create the task and one evidence record")
+                evidence = {"path": str(records[0])}
+            else:
+                evidence = run("evidence", "test", "--json", "--label", "smoke", "--revision", "rev", task,
+                               "--", *command)
             checked = run("check", task, "--json", accepted=(1,))[0]
-            source = "executed"
+            source = "app-reported" if mode == "command" else "executed"
         else:
             executed = subprocess.run(command, cwd=root, capture_output=True, check=False)
             calls = [
@@ -135,8 +146,10 @@ def run_negative(case: str) -> dict:
     from sdlc import cli
 
     definition = cli.RESOURCE_DIR / "conformance" / "cases" / f"negative-{case}.json"
-    if not definition.is_file() or json.loads(definition.read_text()).get("case") != case:
-        raise ValueError(f"unknown negative case: {case}")
+    if not definition.is_file():
+        raise FileNotFoundError(f"unknown negative case: {case}")
+    if json.loads(definition.read_text()).get("case") != case:
+        raise ValueError(f"invalid negative case: {case}")
     if case == "cost":
         result = run_case("fake-app")
         receipt = result["receipt"]
@@ -203,28 +216,51 @@ def run_negative(case: str) -> dict:
             raise FileNotFoundError("recovery scenario requires POSIX")
         item = cli_call("cycle", "next", task, "--revision", "rev")
         marker = root / ".sdlc-runtime" / f"cycle-{item['assignment']}.active"
-        marker.parent.mkdir()
-        processes = []
+        cli_call("cycle", "dispatch", task, "--revision", "rev", "--assignment", item["assignment"],
+                 "--harness", "fixture", "--model", "fixture", "--runner", sys.executable,
+                 "--runner-arg=-c", "--runner-arg=import json,sys,time; json.load(sys.stdin); time.sleep(30)")
+        worker_pid = None
+        runner_pgid = None
+        stopped = set()
         try:
-            for _ in range(2):
-                processes.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"],
-                                                  start_new_session=True))
-            marker.write_text(json.dumps({"version": 1, "worker_pid": processes[0].pid,
-                                          "runner_pgid": processes[1].pid}))
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                state = json.loads(marker.read_text())
+                worker_pid, runner_pgid = state["worker_pid"], state["runner_pgid"]
+                if runner_pgid is not None:
+                    break
+                time.sleep(0.02)
+            if type(worker_pid) is not int or worker_pid <= 1 or type(runner_pgid) is not int or runner_pgid <= 1:
+                raise ValueError("detached worker reported invalid process identities")
+            os.killpg(runner_pgid, signal.SIGKILL)
+            stopped.add((runner_pgid, True))
+            os.kill(worker_pid, signal.SIGKILL)
+            stopped.add((worker_pid, False))
         finally:
-            for process in processes:
-                if process.poll() is None:
-                    process.kill()
-                process.wait(timeout=5)
-        process = subprocess.run([sys.executable, "-m", "sdlc", "cycle", "recover", str(task),
-                                  "--revision", "rev", "--assignment", item["assignment"],
-                                  "--reason", "Interrupted fixture"], cwd=root, env=env,
-                                 capture_output=True, text=True, check=False)
+            for pid, group in ((runner_pgid, True), (worker_pid, False)):
+                if type(pid) is int and pid > 1 and (pid, group) not in stopped:
+                    try:
+                        (os.killpg if group else os.kill)(pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+        deadline = time.monotonic() + 5
+        while True:
+            process = subprocess.run([sys.executable, "-m", "sdlc", "cycle", "recover", str(task),
+                                      "--revision", "rev", "--assignment", item["assignment"],
+                                      "--reason", "Interrupted fixture"], cwd=root, env=env,
+                                     capture_output=True, text=True, check=False)
+            if process.returncode == 0 or time.monotonic() >= deadline:
+                break
+            time.sleep(0.05)
         if process.returncode != 0:
             raise ValueError(f"recovery failed: {process.stderr}")
         after = cli_call("cycle", "next", task, "--revision", "rev")
         receipt = json.loads((task / after["receipt"]).read_text())
         if after["action"] != "owner" or receipt["exit_code"] != 125:
             raise ValueError("interrupted attempt was replayed or not recorded")
+        redispatch = cli_call("cycle", "dispatch", task, "--revision", "rev", "--assignment", item["assignment"],
+                              "--harness", "fixture", "--model", "fixture", "--runner", sys.executable)
+        if redispatch.get("action") != "owner" or marker.exists():
+            raise ValueError("interrupted assignment was dispatched again")
         return {"receipt": receipt, "action_after_recovery": after["action"], "mcp": "unsupported",
-                "scenario": "simulated interrupted worker marker"}
+                "redispatch_action": redispatch["action"], "scenario": "interrupted detached dispatch"}

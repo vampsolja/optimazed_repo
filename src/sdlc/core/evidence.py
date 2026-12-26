@@ -244,7 +244,10 @@ def cmd_review_packet(args: argparse.Namespace) -> int:
         except (OSError, ValueError):
             print(f"Cannot prepare review packet: invalid test evidence in {path.name}.", file=sys.stderr)
             return 1
-        tests.append({key: record[key] for key in ("label", "exit_code", "recorded_at")})
+        summary = {key: record[key] for key in ("label", "exit_code", "recorded_at")}
+        if record.get("source") == "caller-reported":
+            summary["source"] = "caller-reported"
+        tests.append(summary)
 
     print(json.dumps({
         "packet_version": 1,

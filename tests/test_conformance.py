@@ -34,6 +34,7 @@ class ConformanceTests(unittest.TestCase):
         result = run_case("fake-app")
         self.assertEqual(result["receipt"]["exit_code"], 0)
         self.assertEqual(result["receipt"]["report"], "planner")
+        self.assertEqual(result["evidence_source"], "app-reported")
         self.assertEqual(compare_results(run_case("cli"), result), [])
 
     def test_unconfigured_app_is_skipped(self):
@@ -42,6 +43,10 @@ class ConformanceTests(unittest.TestCase):
                                      "PATH": ""}, capture_output=True, check=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"Skipped", result.stdout)
+        negative = subprocess.run([sys.executable, "-m", "sdlc", "conformance", "negative-unknown"],
+                                  env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")},
+                                  capture_output=True, check=False)
+        self.assertEqual(negative.returncode, 2)
 
     def test_external_case_with_missing_executable_is_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -54,3 +59,15 @@ class ConformanceTests(unittest.TestCase):
                                          "PATH": ""}, capture_output=True, check=False)
             self.assertEqual(result.returncode, 2)
             self.assertIn(b"missing-sdlc-app-for-test", result.stdout)
+
+    @unittest.skipUnless(shutil.which("git") and os.name == "posix", "requires Git and POSIX")
+    def test_command_that_only_prints_planner_is_not_conformant(self):
+        with tempfile.TemporaryDirectory() as directory:
+            case = Path(directory) / "dummy.json"
+            case.write_text(json.dumps({"app": "dummy", "mode": "command", "create": "shared-task",
+                                        "execute": "shared-check", "verify": "gates-and-evidence",
+                                        "runner": sys.executable, "args": ["-c", "print('planner')"]}))
+            result = subprocess.run([sys.executable, "-m", "sdlc", "conformance", str(case)],
+                                    env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")},
+                                    capture_output=True, check=False)
+            self.assertEqual(result.returncode, 1, result.stdout)

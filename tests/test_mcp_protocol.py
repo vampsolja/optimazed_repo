@@ -43,3 +43,10 @@ class McpProtocolTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertIsNone(result["id"])
         self.assertEqual(result["error"]["code"], -32600)
+
+    def test_unsupported_version_is_not_echoed(self):
+        output = io.BytesIO()
+        request = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                   "params": {"protocolVersion": "0000-00-00"}}
+        serve(io.BytesIO(serialize(request)), output, {})
+        self.assertEqual(json.loads(output.getvalue())["result"]["protocolVersion"], "2025-03-26")
