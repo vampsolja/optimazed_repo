@@ -219,6 +219,18 @@ def cmd_run_opencode(args: argparse.Namespace) -> int:
         signal.signal(signal.SIGTERM, previous)
 
 
+def cmd_agents(args: argparse.Namespace) -> int:
+    from sdlc.core.agents_scaffold import scaffold
+
+    try:
+        files = scaffold(Path(args.target), args.force)
+    except (OSError, ValueError) as error:
+        print(f"Cannot install agent instructions: {error}", file=sys.stderr)
+        return 1
+    print(f"Installed {len(files)} agent instruction files.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -229,6 +241,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    agents = subparsers.add_parser("agents", help="install shared agent instructions")
+    agents.add_argument("--target", default=".", help="existing target project directory")
+    agents.add_argument("--force", action="store_true", help="replace different existing files")
+    agents.set_defaults(func=cmd_agents)
 
     new_parser = subparsers.add_parser(
         "init",
