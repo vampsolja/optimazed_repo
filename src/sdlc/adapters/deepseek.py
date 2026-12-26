@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import re
 import secrets
 import subprocess
 import sys
@@ -15,18 +14,11 @@ from types import SimpleNamespace
 from sdlc.adapters._gateway import provider_endpoint, start_gateway
 from sdlc.core.cycle import REPORT_LIMIT
 from sdlc.core.worker import check_worker_args, external_command
-from sdlc.core.workspace import UTILITIES, filters, workspace_paths
+from sdlc.core.workspace import UTILITIES, check_hard_links, filters, workspace_paths
 
 SANDBOX = Path("/usr/bin/sandbox-exec")
 SYSTEM_READS = tuple(map(Path, ("/System", "/usr/lib", "/usr/share", "/usr/bin", "/bin", "/private/etc")))
 RUNTIME_TOOLS = (*UTILITIES, "/usr/bin/dirname", "/usr/bin/env", "/usr/bin/readlink", "/usr/bin/uname", "/bin/sleep")
-
-
-# Skip quoted text, escapes, and Bash operators that use an ampersand without
-# backgrounding a command. The captured alternative is an asynchronous list.
-SHELL_BACKGROUND = re.compile(
-    r"""\\[\s\S]|'[^']*'|"(?:\\[\s\S]|[^"\\])*"|&&|[<>|]&|&>>?|(&)"""
-)
 
 
 def profile(root: Path, app: Path, project: Path, task: Path, scopes: tuple[Path, ...],
@@ -57,22 +49,10 @@ def profile(root: Path, app: Path, project: Path, task: Path, scopes: tuple[Path
     )
 
 
-def check_hard_links(scopes: tuple[Path, ...]) -> None:
-    def raise_error(error: OSError) -> None:
-        raise error
-
-    for scope in scopes:
-        for directory, _, files in os.walk(scope, onerror=raise_error):
-            for name in files:
-                path = Path(directory) / name
-                if path.lstat().st_nlink > 1:
-                    raise ValueError(f"writable scope contains a hard link: {path.relative_to(scope)}")
-
-
 def configuration(model: str, port: int, token: str) -> list:
     return [
         {"id": "agent-default-model", "config": {"provider": "sdlc-managed", "model": "managed"}},
-        {"id": "tool-bash", "config": {"enableRunInBackground": False}},
+        {"id": "tool-bash", "disabled": True},
         *({"id": name, "disabled": True} for name in ("session-title-llm", "session-telemetry-otel")),
         {"insert": [{
             "id": "sdlc-provider", "name": "@deepseek-ai/dsh-llm-pi-ai/provider",
@@ -88,30 +68,8 @@ def configuration(model: str, port: int, token: str) -> list:
 
 
 def guard_tool(name: str, arguments: str) -> None:
-    if name not in {"bash", "read", "write", "edit", "glob", "grep"}:
+    if name not in {"read", "write", "edit", "glob", "grep"}:
         raise ValueError("Unsupported managed DeepSeek tool")
-    if name == "bash":
-        params = json.loads(arguments)
-        if not isinstance(params, dict) or params.get("run_in_background", False) is not False:
-            raise ValueError("Managed DeepSeek shell commands must run in the foreground")
-        command = params.get("command")
-        if not isinstance(command, str):
-            raise ValueError("Managed DeepSeek shell requires a command string")
-        if has_background_operator(command):
-            raise ValueError("Managed DeepSeek shell cannot start a background command")
-
-
-def has_background_operator(command: str) -> bool:
-    # A nested Bash, sh, or eval can interpret quoted arguments as shell syntax.
-    if re.search(r"\b(?:bash|sh)\s+-[a-z]*c\b|\beval\s", command):
-        command = command.replace("'", "").replace('"', "")
-    for match in SHELL_BACKGROUND.finditer(command):
-        if match.group(1):
-            return True
-        token = match.group()
-        if token.startswith('"') and "$(" in token and has_background_operator(token[1:-1]):
-            return True
-    return False
 
 
 def validate_route(route: dict) -> None:
@@ -161,9 +119,9 @@ def run(args: argparse.Namespace, item: dict) -> int:
     writable = not item["read_only"] and (
         item["tools_approved"] or policy["level"] in {"act-with-audit", "autonomous"}
     )
-    if writable:
-        check_hard_links(scopes)
     reads = tuple(dict.fromkeys((*scopes, task)))
+    check_hard_links(reads, (project / ".git", project / ".sdlc-runtime", project / ".opencode",
+                            task / ".sdlc-cycle"))
     target = provider_endpoint(args.endpoint, policy)
     deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
     token = secrets.token_urlsafe(32)

@@ -42,6 +42,7 @@ class ManagedDeepSeekTests(unittest.TestCase):
                 sandbox = Path(command[2]).read_text()
                 patch_file = Path(command[command.index("--patch") + 1])
                 profile = json.loads(patch_file.read_text())
+                self.assertIn({"id": "tool-bash", "disabled": True}, profile)
                 provider = profile[-1]["insert"][0]["config"]
                 port = provider["baseURL"].split(":")[-1].split("/")[0]
                 self.assertIn(f'(allow network-outbound (remote tcp "localhost:{port}"))', sandbox)
@@ -71,7 +72,7 @@ class ManagedDeepSeekTests(unittest.TestCase):
                 self.assertEqual(run(args, item), 0)
             self.assertEqual(output.getvalue().count("fixture report"), 2)
 
-    def test_background_shell_is_rejected_after_streamed_arguments_are_reassembled(self):
+    def test_shell_is_rejected_after_streamed_arguments_are_reassembled(self):
         fragments = [
             {"name": "bash", "arguments": '{"command":"pwd",'},
             {"arguments": '"run_in_background":true}'},
@@ -82,20 +83,19 @@ class ManagedDeepSeekTests(unittest.TestCase):
         ]
         response = b"".join(b"data: " + json.dumps(event).encode() + b"\n\n" for event in events)
         response += b"data: [DONE]\n\n"
-        with self.assertRaisesRegex(ValueError, "must run in the foreground"):
+        with self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
             completion_tool_calls(response, "text/event-stream", guard_tool)
         response = response.replace(b"true", b"false")
-        self.assertEqual(completion_tool_calls(response, "text/event-stream", guard_tool), 1)
+        with self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
+            completion_tool_calls(response, "text/event-stream", guard_tool)
         with self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
             guard_tool("job_output", "{}")
 
-    def test_shell_rejects_asynchronous_lists_and_accepts_foreground_operators(self):
-        for command in ("sleep 15 &", "(sleep 15 &)", "bash -c 'sleep 15 &'", 'echo "$(sleep 15 &)"'):
-            with self.subTest(command=command), self.assertRaisesRegex(ValueError, "background command"):
-                guard_tool("bash", json.dumps({"command": command, "run_in_background": False}))
-        for command in ("echo 'A & B'", "echo A && echo B", "cat file 2>&1", "cat file &>log", "cat file |& cat"):
-            with self.subTest(command=command):
+    def test_shell_is_disabled_even_for_nested_or_quoted_commands(self):
+        for command in ("pwd", "sleep 15 &", "bash --noprofile -c 'sleep 15 &'", 'echo "`sleep 15 &`"'):
+            with self.subTest(command=command), self.assertRaisesRegex(ValueError, "Unsupported managed DeepSeek tool"):
                 guard_tool("bash", json.dumps({"command": command}))
+        guard_tool("read", json.dumps({"path": "file"}))
 
     def test_preexisting_hard_links_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

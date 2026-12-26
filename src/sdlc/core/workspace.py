@@ -29,6 +29,21 @@ def workspace_paths(project: Path, task: Path, policy: dict) -> tuple[Path, ...]
     return tuple(roots)
 
 
+def check_hard_links(scopes: tuple[Path, ...], denied_dirs: tuple[Path, ...] = ()) -> None:
+    def raise_error(error: OSError) -> None:
+        raise error
+
+    for scope in scopes:
+        if any(scope.is_relative_to(denied) for denied in denied_dirs):
+            continue
+        for directory, dirs, files in os.walk(scope, onerror=raise_error):
+            dirs[:] = [name for name in dirs if Path(directory) / name not in denied_dirs]
+            for name in files:
+                path = Path(directory) / name
+                if path.lstat().st_nlink > 1:
+                    raise ValueError(f"scope contains a hard link: {path.relative_to(scope)}")
+
+
 def filters(kind: str, paths) -> str:
     return " ".join(f"({kind} {json.dumps(str(path), ensure_ascii=False)})" for path in paths)
 
@@ -38,6 +53,9 @@ class Workspace:
         self, root: Path, project: Path, task: Path, plugin: Path, scopes: tuple[Path, ...], deadline: float,
         protected_dirs: tuple[str, ...] = (), protected_files: tuple[str, ...] = (),
     ):
+        self.denied_dirs = (project / ".git", *(project / name for name in protected_dirs),
+                            project / ".sdlc-runtime", task / ".sdlc-cycle", plugin)
+        check_hard_links(scopes, self.denied_dirs)
         if (task / "task.json").stat().st_nlink != 1:
             raise ValueError("the managed task manifest must not have hard links")
         self.project = project
@@ -52,10 +70,7 @@ class Workspace:
         self.scratch.mkdir()
         self.profile = root / "workspace.sb"
         # Harness adapters pass harness-specific names as project-relative paths.
-        protected = (
-            project / ".git", *(project / name for name in protected_dirs),
-            project / ".sdlc-runtime", task / ".sdlc-cycle", plugin,
-        )
+        protected = self.denied_dirs
         files = (task / "task.json", *(project / name for name in protected_files))
         denied = f"{filters('subpath', protected)} {filters('literal', files)}"
         readable = filters("subpath", ("/System", "/usr/lib", "/usr/share", "/bin", "/usr/bin", *scopes, self.scratch))
@@ -97,6 +112,7 @@ class Workspace:
             pass
 
     def execute(self, request: dict) -> dict:
+        check_hard_links(self.scopes, self.denied_dirs)
         if request.get("operation") == "edit":
             filename = request.get("path")
             content = request.get("text")

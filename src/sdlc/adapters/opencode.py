@@ -25,7 +25,7 @@ from sdlc.adapters._gateway import (
     stop_process,
 )
 from sdlc.core.cycle import REPORT_LIMIT, claim_attempt, receipt_path, require_clean_git, write_receipt
-from sdlc.core.workspace import Workspace, workspace_paths
+from sdlc.core.workspace import Workspace, check_hard_links, workspace_paths
 
 
 def validate_route(route: dict) -> None:
@@ -67,6 +67,9 @@ def run(
     enable_workspace = not read_only and (
         args.approve_tools or policy["level"] in {"act-with-audit", "autonomous"}
     )
+    denied_dirs = (project / ".git", project / ".opencode", project / ".sdlc-runtime",
+                   task.resolve() / ".sdlc-cycle", plugin) if enable_workspace else ()
+    check_hard_links(tuple(dict.fromkeys((*scopes, task.resolve()))), denied_dirs)
     deadline = time.monotonic() + 60 * policy["max_runtime_minutes"]
 
     with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:

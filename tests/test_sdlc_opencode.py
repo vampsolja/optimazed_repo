@@ -1,6 +1,7 @@
 import argparse
 import http.client
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -18,6 +19,53 @@ from sdlc.core.workspace import Workspace, workspace_paths
 
 
 class ManagedOpenCodeTests(unittest.TestCase):
+    def test_workspace_ignores_hard_links_inside_protected_git(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            project = root / "project"
+            task = project / "work" / "test"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text("policy")
+            objects = project / ".git" / "objects"
+            objects.mkdir(parents=True)
+            outside = root / "object"
+            outside.write_text("object")
+            os.link(outside, objects / "object")
+            launch = root / "launch"
+            launch.mkdir()
+            workspace = Workspace(launch, project, task, root / "plugin", (project,), time.monotonic() + 10)
+            try:
+                with patch.object(workspace, "run", return_value={"exit_code": 0}):
+                    result = workspace.execute({"operation": "shell", "command": "true"})
+                self.assertEqual(result["exit_code"], 0)
+            finally:
+                workspace.close()
+
+    def test_workspace_rejects_existing_and_new_hard_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            project = root / "project"
+            task = project / "work" / "test"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text("policy")
+            outside = project / "outside"
+            outside.write_text("protected")
+            launch = root / "launch"
+            launch.mkdir()
+            alias = task / "alias"
+            os.link(outside, alias)
+            with self.assertRaisesRegex(ValueError, "hard link"):
+                Workspace(launch, project, task, root / "plugin", (task,), time.monotonic() + 10)
+            alias.unlink()
+            workspace = Workspace(launch, project, task, root / "plugin", (task,), time.monotonic() + 10)
+            try:
+                os.link(outside, alias)
+                with self.assertRaisesRegex(ValueError, "hard link"):
+                    workspace.execute({"operation": "shell", "command": "cat alias"})
+                self.assertEqual(outside.read_text(), "protected")
+            finally:
+                workspace.close()
+
     def test_managed_launch_uses_scoped_permissions_and_the_current_python(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()

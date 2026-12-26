@@ -295,9 +295,13 @@ sdlc cycle deepseek work/demo-task --revision "$revision" --verify-git \
 For a writable implementation at policy level `approve`, add `--approve-tools`. The macOS sandbox enforces
 filesystem scopes and permits network connections only to the SDLC model gateway. The gateway enforces the
 provider policy, caps distinct model requests and retries, and checks the session tool-call count before
-returning each completion to the harness. Managed shell calls run in the foreground. The gateway rejects Bash
-asynchronous lists before DeepSeek Harness starts the command. DeepSeek Harness uses its bundled headless profile and a fresh home
+returning each completion to the harness. The managed DeepSeek adapter disables Bash; run shell commands and tests
+separately under the operator's control. DeepSeek Harness uses its bundled headless profile and a fresh home
 directory for each assignment, so an existing session or user configuration has no role in the launch.
+
+Managed adapters reject pre-existing hard links in readable scopes, and the OpenCode workspace checks again before
+each operation. These checks do not protect against another local process changing the workspace concurrently;
+use a workspace isolated from untrusted local processes.
 
 The managed OpenCode adapter runs the same assignment on macOS and saves its response as a receipt.
 
