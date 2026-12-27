@@ -20,6 +20,14 @@ class LearningSearchTests(unittest.TestCase):
         self.assertEqual(record_metadata(body.replace("2026-12-28", "2026-02-30"), date.today())[1], "unknown")
         self.assertEqual(record_metadata("```\n" + body + "```\n", date.today()), ("unknown", "unknown"))
 
+    def test_long_fence_does_not_expose_inner_decision(self):
+        body = "````markdown\n```\n## Decision\n- Status: accepted\n- Review date: 2099-01-01\n````\n"
+        self.assertEqual(record_metadata(body, date.today()), ("unknown", "unknown"))
+        body = "~~~~\n~~~\n~~~~ suffix\n## Decision\n- Status: accepted\n~~~~~\n"
+        self.assertEqual(record_metadata(body, date.today()), ("unknown", "unknown"))
+        body += "## Decision\n- Status: proposed\n- Review date: 2099-01-01\n"
+        self.assertEqual(record_metadata(body, date.today()), ("proposed", "scheduled"))
+
     def test_search_reports_matches_and_read_errors_without_following_symlinks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

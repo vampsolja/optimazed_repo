@@ -190,12 +190,14 @@ def without_fenced_code(text: str) -> str:
     fence: str | None = None
     for line in text.splitlines():
         stripped = line.strip()
-        if fence is None and stripped.startswith(("```", "~~~")):
-            fence = stripped[:3]
-            lines.append("")
-            continue
-        if fence is not None:
-            if stripped.startswith(fence):
+        if fence is None:
+            match = re.match(r"^(`{3,}|~{3,})", stripped)
+            if match:
+                fence = match.group(1)
+                lines.append("")
+                continue
+        else:
+            if re.fullmatch(re.escape(fence[0]) + r"{" + str(len(fence)) + r",}[ \t]*", stripped):
                 fence = None
             lines.append("")
             continue
