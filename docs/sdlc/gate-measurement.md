@@ -41,10 +41,45 @@ sdlc init quote-check-path --title "Quote POSIX workspace paths in SDLC init hin
 - Change only the SDLC gated workflow between arms. Do not change the prompt, repository state or evaluation criteria after seeing results.
 - If the model provider does not expose a measurement, record it as `n/a`; do not estimate it as if it were measured.
 
+## Preflight for controlled runs
+
+Complete and retain this preflight before starting the first controlled run:
+
+- Freeze the identical task prompt, evaluation checks, scoring rules and gated
+  task contract, including the distinction between pending gates and validation
+  errors. A completed reference task must pass; `check --all` on a valid task
+  with pending gates may return 1. Final acceptance still requires the full
+  check to pass after the required gates are closed. Do not revise the frozen
+  criteria in response to run results; record any protocol amendment and treat
+  affected attempts as exploratory. Preserve exact prompts for both arms,
+  hashes of hidden checks, commands and expected outcomes. Specify how to score
+  timeouts, refusals, invalid attempts, defects and rework before starting.
+- Capture the executable paths and versions available to both arms, including
+  Python, the harness and the SDLC CLI, and verify the same effective `PATH`,
+  permissions, dependencies, model/provider identity, timeout and network mode.
+  Record the CLI wheel hash and commit rather than relying on a moving branch;
+  disclose any server-side model changes that cannot be verified. The gated
+  arm alone uses the SDLC workflow; installing its CLI must not remove tools
+  available to the baseline.
+- Give each attempt a fresh workspace and isolated local session and cache
+  directories. Record how isolation was checked, including any provider-side
+  cache behavior that cannot be verified. If isolation or environment parity
+  cannot be established, label the attempts exploratory instead of pooling them
+  into a controlled comparison.
+- Arrange an independent evaluator and owner participation before execution.
+  Record elapsed owner review and each actual gate decision; an absent response
+  or an agent's claim of approval is not an owner decision. Keep review and
+  decision records distinct from model execution time. Predefine the stop and
+  resume procedure, and bind each decision and review to its exact snapshot.
+  Freeze the arm order or random seed and evaluator identity; document any
+  limits on blinding. Define non-overlapping execution, active review, rework
+  and waiting intervals before collecting timings, including rejected or
+  unfinished gates.
+
 ## Procedure
 
 1. Freeze the base commit, prompt, hidden tests and scoring rules before the first run. Keep one evaluator for both arms and, where practical, hide the arm label during scoring.
-2. Start a timer before sending the prompt. Stop it when the agent returns its final answer or hits the time limit; record agent wall-clock time.
+2. Start an elapsed-time clock before sending the prompt. Record active agent execution intervals separately, excluding owner review, waiting and separately counted rework; stop the clock at final answer or timeout. If these intervals cannot be separated, disclose the limitation and do not report their sum as comparable end-to-end time.
 3. Run the hidden acceptance checks and the repository's full relevant test suite in a clean environment. Record pass/fail, failed checks and regressions.
 4. Record human review time, defects found in review and time spent on fixes or rework. For the gated arm this includes the owner's gate evaluation and `sdlc gate` decisions.
 5. Export the provider/session token and tool-call data, or record `n/a` for unavailable fields. Store the raw transcript and test log outside the repository if they contain secrets or private data.
@@ -62,13 +97,13 @@ python3 scripts/gate_measurement.py runs.jsonl
 python3 scripts/gate_measurement.py runs.jsonl --json
 ```
 
-The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts, and applies the decision rule to print `gate_benefit`. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
+The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts, and applies the decision rule to print `gate_benefit`. Its total time is the sum of `agent_ms`, `review_ms` and `fix_ms`; record waiting and actual elapsed time separately because the sum does not include them. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
 
 ## Metrics
 
 | Dimension | Fields to record | How to compute |
 |---|---|---|
-| Time | Agent wall-clock, human review, fix/rework, end-to-end | End-to-end = agent + review + fix time. Report each part and total. |
+| Time | Agent wall-clock, active human review, fix/rework, waiting, elapsed time | Record non-overlapping intervals. Report the active-time sum (agent + review + fix), waiting and actual elapsed time separately; disclose unmeasured intervals. |
 | Defects | Acceptance failures, suite regressions, review defects, rework cycles | Defect-free = hidden checks and suite pass with no review defect. Report failure counts and defect-free rate per arm. |
 | Cost | Prompt, completion, reasoning and cache read/write tokens; tool calls; retries; runtime | Sum available token fields per attempt; report money only if the provider reports an exact amount. Otherwise use `n/a` and no prices. |
 
