@@ -90,6 +90,26 @@ containing a space and apostrophe was run through `/bin/sh`. The base exited 2
 before reporting open gates; the fix exited 1 and reported them. This exercises
 one shell case against source checkouts, not the installed-wheel pilot or a model.
 
-No before/after runs have been executed. Executing the protocol requires owner authorization for model or provider runs, quota or budget for the repetitions, and an evaluator to hold out the tests and score review. The offline `sdlc` CLI does not produce model token traces. After runs complete, attach the raw records and update this page, the [roadmap](../ROADMAP.md) and the [pilot](lifecycle-pilot.md).
+**Exploratory observation, 27.12.2026:** one baseline and one gated agent run
+completed with the same free OpenCode model. An independent evaluator ran the
+held-out regression and a POSIX shell check against copies of both outputs; both
+passed. The `test_sdlc.py` suite also passed on Python 3.12: 85 tests for the
+baseline and 89 for the gated output. These counts include the tests added by
+each agent and are not a comparison of coverage or quality.
+
+These are exploratory runs, not a valid measurement pair: Python availability
+on `PATH` differed between the agents, cache isolation was not confirmed, and
+the protocol requires at least three repetitions per arm. In the gated run all
+seven gates remained pending; the claimed reviewer verdict was not supported
+by an observable completed reviewer response. Owner review and decisions were
+not recorded. Agent durations alone therefore cannot establish a benefit or
+overhead, and must not be presented as end-to-end measurements.
+
+No protocol-compliant before/after measurement has been completed. The owner
+authorized exploratory model use; completing the protocol still requires
+controlled repetitions, a held-out evaluator and measured owner review and gate
+decisions. The offline `sdlc` CLI does not produce model token traces. After
+valid runs complete, attach the raw records and update this page, the
+[roadmap](../ROADMAP.md) and the [pilot](lifecycle-pilot.md).
 
 Related material: [evaluation methodology](../agent-engineering/evaluation.md), [lifecycle pilot](lifecycle-pilot.md), [cost harness](../../examples/cost-harness/README.md).

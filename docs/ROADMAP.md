@@ -117,7 +117,7 @@ The goal is to create a practical, verifiable reference on the full ML lifecycle
 ### 10. Evidence and case studies
 
 - [x] Reproducible case study of local quality gate coverage: metrics, limitations and a saved artifact.
-- [ ] Measure the effect of AI SDLC gates on a real task: before/after by time, defects and cost. The reproducible [protocol](sdlc/gate-measurement.md) is ready; execution awaits owner-authorized model runs, quota or budget and an evaluator.
+- [ ] Measure the effect of AI SDLC gates on a real task: before/after by time, defects and cost. The [protocol and exploratory results](sdlc/gate-measurement.md) document two non-comparable probes; controlled repetitions and measured owner review remain necessary.
 
 ### 11. Runnable examples
 
@@ -160,5 +160,5 @@ Reproducibility and security first, then result quality, then cost and speed. Re
 ## Engineering status and open decisions
 
 - **Engineering work:** the offline CLI, test suite, docs checks, site build/audit and packaging checks pass in CI; evidence and explicit owner gate-decision commands are implemented; the gate-measurement protocol is documented.
-- **Owner decisions and resources:** authorize and budget the model runs for the gate measurement; decide any new version, tag or release and publication actions; decide the legal scope. These are not engineering blockers and are not approved by default.
+- **Owner decisions and resources:** participate in and record gate decisions for the measurement; provide any additional run resources needed; decide any new version, tag or release and publication actions; decide the legal scope. These are not engineering blockers and are not approved by default.
 - **External inputs:** obtain specialist legal/compliance review and attract an external reviewer and second maintainer.
