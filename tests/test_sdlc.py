@@ -1184,7 +1184,8 @@ class SdlcTests(unittest.TestCase):
             self.assertEqual(payload["path"], "-task")
             run_env = env.copy()
             run_env.pop("PYTHONPATH", None)
-            result = subprocess.run(payload["next"][1], cwd=directory, env=run_env, shell=True, text=True, capture_output=True)
+            result = subprocess.run(payload["next"][1], cwd=directory, env=run_env, shell=True,
+                                    text=True, capture_output=True, check=False)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn("pending", result.stdout)
             text_result = subprocess.run(base + ["--output=another task"], cwd=directory, env=env,
@@ -1218,7 +1219,7 @@ class SdlcTests(unittest.TestCase):
             payload = json.loads(result.stdout)
             env.pop("PYTHONPATH")
             checked = subprocess.run(payload["next"][1], cwd=caller, env=env, shell=True,
-                                     text=True, capture_output=True)
+                                     text=True, capture_output=True, check=False)
             self.assertEqual(checked.returncode, 1, checked.stderr)
             self.assertIn("pending", checked.stdout)
             self.assertEqual(payload["path"], workspace)
