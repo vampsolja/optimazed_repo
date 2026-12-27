@@ -1168,7 +1168,8 @@ class SdlcTests(unittest.TestCase):
                         arguments = shlex.split(command)
                     except ValueError as error:
                         self.fail(f"Invalid shell command hint: {error}")
-                    self.assertEqual(arguments, [*shlex.split(sdlc.CHECK_COMMAND), expected_path])
+                    prefix = [f"PYTHONPATH={root / 'src'}"] if mode == "json" and not sdlc.INSTALLED else []
+                    self.assertEqual(arguments, [*prefix, *shlex.split(sdlc.CHECK_COMMAND), expected_path])
 
     def test_source_init_hint_from_other_directory(self):
         if sys.platform == "win32" or sdlc.INSTALLED or sdlc.ROOT is None:
@@ -1192,6 +1193,38 @@ class SdlcTests(unittest.TestCase):
                                          text=True, capture_output=True, check=True)
             self.assertNotIn(directory, text_result.stdout)
             self.assertIn("manually", text_result.stdout)
+
+    def test_source_json_hint_from_root_without_installed_package(self):
+        if sys.platform == "win32" or sdlc.INSTALLED or sdlc.ROOT is None:
+            self.skipTest("source POSIX command hint")
+        with tempfile.TemporaryDirectory() as directory:
+            venv = Path(directory) / "venv"
+            subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True)
+            env = os.environ.copy()
+            env["PATH"] = str(venv / "bin") + os.pathsep + env.get("PATH", "")
+            env["PYTHONPATH"] = str(sdlc.ROOT / "src")
+            workspace = Path(directory) / "probe"
+            result = subprocess.run(["python3", "-m", "sdlc", "init", "probe", "--title", "Probe",
+                                     "--owner", "owner", "--output", str(workspace), "--json"],
+                                    cwd=sdlc.ROOT, env=env, text=True, capture_output=True, check=True)
+            hint = json.loads(result.stdout)["next"][1]
+            env.pop("PYTHONPATH")
+            checked = subprocess.run(hint, cwd=sdlc.ROOT, env=env, shell=True,
+                                     text=True, capture_output=True, check=False)
+            self.assertEqual(checked.returncode, 1, checked.stderr)
+            self.assertIn("pending", checked.stdout)
+            self.assertNotIn("No module named", checked.stderr)
+
+            from sdlc.mcp.tools import call_tool
+
+            with tempfile.TemporaryDirectory(dir=sdlc.ROOT) as project_dir:
+                with unittest.mock.patch.object(Path, "cwd", return_value=sdlc.ROOT):
+                    created = call_tool("sdlc_task_create", {"work_dir": project_dir, "id": "mcp-probe",
+                                                            "title": "Probe", "owner": "owner", "risk": "low"})
+                checked = subprocess.run(created["data"]["next"][1], cwd=sdlc.ROOT, env=env, shell=True,
+                                         text=True, capture_output=True, check=False)
+                self.assertEqual(checked.returncode, 1, checked.stderr)
+                self.assertIn("pending", checked.stdout)
 
     def test_check_hint_windows_keeps_unquoted_path(self):
         with unittest.mock.patch("sdlc.core.check.os.name", "nt"):

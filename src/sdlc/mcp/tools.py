@@ -81,7 +81,7 @@ def call_tool(name: str, arguments: dict, routes: dict | None = None) -> dict:
         return {"shape": "init", "data": {"path": str(task), "schema_version": SCHEMA_VERSION,
                                          "files": list(map(str, files)),
                                          "next": [f"fill task-contract.md, then update gates in {task / 'task.json'}",
-                                                  check_command_hint(str(task))]}}
+                                                  check_command_hint(str(task), standalone=True)]}}
     task = scoped_path(arguments["task_dir"])
     if name in {"sdlc_status", "sdlc_check"}:
         result, _ = read_task(task)
