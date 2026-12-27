@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="Snapshot: the main overview — 24.11.2026; the sections on the local proxy — 08.12.2026 and on the prompt package — 09.12.2026; anonymized on 2026-12-11…">
+<title>Overview of practices in coding agent repositories — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="../agent-engineering/agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="../agent-engineering/computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="../agent-engineering/evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="../agent-engineering/harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="../agent-engineering/long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="../agent-engineering/model-routing.html">Model routing and token budget</a></li>
+<li><a href="../agent-engineering/repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="../agent-engineering/research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="../agent-engineering/self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="../agent-engineering/skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="../agent-engineering/skills-design.html">Designing custom skills</a></li>
+<li><a href="../agent-engineering/spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="../agent-engineering/subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="../agent-engineering/workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="repository-patterns.html" class="active">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="../opencode/README.html">OpenCode in this repository</a></li>
+<li><a href="../opencode/skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="../opencode/token-optimization-plan.html">Token and resource optimization in OpenCode</a></li>
+<li><a href="../plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="../plans/remediation-log.html">Remediation log</a></li>
+<li><a href="../plans/remediation.html">Repository remediation plan</a></li>
+<li><a href="../plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="../sdlc/README.html">AI SDLC Control Plane</a></li>
+<li><a href="../sdlc/adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="../sdlc/conformance.html">Integration conformance</a></li>
+<li><a href="../sdlc/gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="../sdlc/lifecycle-pilot.html">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="../sdlc/lifecycle.html">AI development lifecycle</a></li>
+<li><a href="../sdlc/mcp.html">Local MCP integration</a></li>
+<li><a href="../sdlc/roles.html">Roles, skills and autonomy</a></li>
+<li><a href="../sdlc/templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="../sdlc/templates/README.html">Artifact templates</a></li>
+<li><a href="../sdlc/templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="../sdlc/templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="../sdlc/templates/design.html">Design: {{title}}</a></li>
+<li><a href="../sdlc/templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="../sdlc/templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="../sdlc/templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="../sdlc/templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="../sdlc/templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="../sdlc/templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="../sdlc/templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="../sdlc/weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/ecosystem/repository-patterns.html">Русский</a></div>
+<article class="content">
+<h1 id="overview-of-practices-in-coding-agent-repositories">Overview of practices in coding agent repositories</h1>
+<p><strong>Snapshot:</strong> the main overview — 24.11.2026; the sections on the local proxy — 08.12.2026 and on the prompt package — 09.12.2026; anonymized on 2026-12-11 (owner's decision: names and links of third-party repositories removed, conclusions preserved). This is a comparative overview of structure and described mechanisms, not an independent code audit, a security review of a project, or a reproduction of its benchmark. Popularity numbers and savings promises are not used as a quality criterion.</p>
+<h2 id="skills-and-workflows">Skills and workflows</h2>
+<table><tbody>
+<tr><td>Observed pattern</td><td>What can be adopted</td><td>Limitation</td></tr>
+<tr><td>A separate <code>SKILL.md</code> per procedure; heavy details in <code>references/</code>. A rigid loop of discussion → plan → implementation → verification.</td><td>A short entry point, an explicit sequence, intermediate readiness criteria.</td><td>A strong opinion about a mandatory workflow does not suit every task and type of change.</td></tr>
+<tr><td>A catalog of skills by task; <code>scripts/</code>, <code>references/</code>, <code>assets/</code> may sit next to them. A separate skill describes how to create and evaluate skills.</td><td>Do not load all details at once; keep supporting materials separate and add them as needed.</td><td>A large skill easily turns into a long instruction instead of a convenient entry point.</td></tr>
+<tr><td>Skills, agents, references and separate eval cases/fixtures; shared skills can be adapted to hosts.</td><td>Check not only the result but also whether the skill activates correctly on a suitable and on a similar unsuitable request.</td><td>Multiple adapters require watching that the copies do not diverge.</td></tr>
+<tr><td>A large set of skills, agents, hooks, commands, rules and installation scenarios for several hosts.</td><td>Idempotent installation, dry-run, repair/uninstall, explicit compatibility checks.</td><td>Volume and parallel projections increase overhead and the risk of desynchronization.</td></tr>
+</tbody></table>
+<h3 id="conclusions-for-skills">Conclusions for skills</h3>
+<ul>
+<li>Keep one canonical version of each skill; add an adapter only for a real incompatibility.
+</li>
+<li>In the entry point, describe the trigger, the steps, the expected check and the stop conditions.
+</li>
+<li>Load detailed references only for the cases that need them.
+</li>
+<li>Test the skill on positive and negative examples; evaluate separately whether it helps the task after activation.
+</li>
+<li>Do not impose TDD, delegation or a multi-stage process on documentation tasks and simple edits.
+</li>
+</ul>
+<h2 id="tokens-tool-output-and-observability">Tokens, tool output and observability</h2>
+<table><tbody>
+<tr><td>Layer and mechanism</td><td>Useful idea</td><td>Risk/limitation</td></tr>
+<tr><td>CLI usage accounting from local data of coding-agent tools.</td><td>Establish a baseline first; distinguish observability from a real reduction in spend.</td><td>An estimate from local logs does not necessarily match the provider's bill; the accounting itself compresses nothing.</td></tr>
+<tr><td>Hooks and tools around output; the full information is stored locally and is available through search/continuation.</td><td>Retrieving the original output is safer than silently losing data during truncation.</td><td>Hooks change the working path, and local execution does not guarantee a sandbox or a lower total task cost.</td></tr>
+<tr><td>Transformations of text, code and structured output; different integration options, including proxy and MCP.</td><td>Choose the transformation by content type and keep a path to the original.</td><td>A proxy becomes part of the critical path; compatibility, latency, privacy and possible losses must be assessed.</td></tr>
+<tr><td>CLI and hooks; a structured representation of code and command results, limits and a passthrough mode.</td><td>Explicitly mark incomplete/transformed output and return the original when in doubt.</td><td>An AST representation is not equivalent to the source; a filter can hide important diagnostics.</td></tr>
+<tr><td>A local engine with compression, retrieval and restoration of the original.</td><td>Store the source text first; skip the transformation when reliable return is impossible or the gain is doubtful.</td><td>Different modes and README numbers cannot be treated as a single guarantee; check telemetry and network routes separately.</td></tr>
+</tbody></table>
+<h3 id="conclusions-for-context-optimization">Conclusions for context optimization</h3>
+<ol>
+<li>Separate measurement, transformation, filtering and retrieval: these are different mechanisms with different risks.
+</li>
+<li>Do not present smaller output as a lower total cost; verify quality and the number of repeat requests before the task is complete.
+</li>
+<li>Do not lose the original silently: store it locally or skip the transformation.
+</li>
+<li>For compression, set limits, fallback/passthrough and a label that the output is incomplete.
+</li>
+<li>In reports, separate your own measurements, calculated estimates and the claims of the project authors.
+</li>
+</ol>
+<h2 id="mcp-catalogs-and-evaluation-harnesses">MCP catalogs and evaluation harnesses</h2>
+<table><tbody>
+<tr><td>Observed pattern</td><td>What can be adopted</td><td>Limitation</td></tr>
+<tr><td>A catalog with categories, addition rules and automated checks of entries.</td><td>For each entry, store the owner, maintenance status, access scope, date of manual review and known limitations.</td><td>Checking the structure of a list is not a security review of each integration; the catalog update date is not the review date of each entry.</td></tr>
+<tr><td>Reference implementations and examples; outdated entries are marked as archived, sometimes with a named successor.</td><td>Explicitly change the support status and remove outdated instructions from the active path.</td><td>A set of reference servers is not a complete catalog of integrations.</td></tr>
+<tr><td>Isolated task execution and patch checking through a test harness; results and logs are stored separately.</td><td>Pin the version of the suite, of the runtimes and of the tests; cache only when the input data and configuration match.</td><td>Containerization improves reproducibility but requires control of images, resources and network. Tests do not measure every aspect of patch quality.</td></tr>
+<tr><td>Eval cases consist of tests over the workspace state, the transcript and behavior; open criteria may use judge scoring.</td><td>Separate deterministic checks from subjective assessments; verify the specific post-effect of the task.</td><td>An LLM judge is non-deterministic and must complement, not replace, an exact pass/fail.</td></tr>
+</tbody></table>
+<h3 id="conclusions-for-mcp-catalogs-and-eval">Conclusions for MCP catalogs and eval</h3>
+<ul>
+<li>An entry in a catalog means discovery only; it is not a security or quality recommendation.
+</li>
+<li>The update date of the whole catalog does not replace the date and scope of the review of a specific entry.
+</li>
+<li>Eval verification must separate an infrastructure failure from a task failure and keep artifacts for a rerun.
+</li>
+<li>Do not reuse a cache result after the task, patch, image, model or tests have changed.
+</li>
+<li>Test results, agent behavior and judge scores are different signals; do not reduce them to a single metric without labeling.
+</li>
+</ul>
+<h2 id="detailed-review-of-selected-projects">Detailed review of selected projects</h2>
+<p><strong>Snapshot:</strong> 02.12.2026; third-party projects were reviewed by snapshot versions, selected sources, tests and security docs. This is not a complete audit of other products and not a code port. Project names and snapshot versions are not published by the owner's decision; the conclusions are preserved.</p>
+<table><tbody>
+<tr><td>Mechanisms reviewed</td><td>Decision for our project</td></tr>
+<tr><td>Tool design starts with the analyst question, authority, result contract and recovery; it distinguishes the observed from the inferred. The cleanup owner survives a failure, process identity is not reduced to a PID, and cancellation is verified at finalization. The security policy separates untrusted target content from the authority of the host process.</td><td>Applied provenance/status contracts in <a href="../QUALITY.html">QUALITY</a>, bounded lifecycle and cleanup in <a href="../mcp/tool-design.html">MCP tool design</a>. We do not port reverse-engineering of the runtime/tools: that is a different product scope.</td></tr>
+<tr><td>The compression decision is centralized with an explicit passthrough reason; separate tests distinguish a timeout/oversize refusal from a safe passthrough. The compressor stores originals locally for retrieval and uses TTL/limits. The learning mode is dry-run by default, yet an explicit apply changes instructions. Telemetry is opt-out and sends content-free session summaries; local telemetry is a separate opt-in. Security docs warn about plaintext cache, persisted env keys and logs.</td><td>Applied decision/evidence, bounded storage, reversible transformation and measurement on a holdout. We do not port the proxy, plaintext cache, telemetry defaults, auto-learning writes or vendor-specific fail-open exceptions as a universal rule. For any compressor, we first check the data lifecycle and the refusal matrix.</td></tr>
+<tr><td>Relations in the knowledge graph are marked <code>EXTRACTED</code>/<code>INFERRED</code>/<code>AMBIGUOUS</code>; graph load and cache have version/provenance; the learning overlay is stored separately from the structural graph and becomes stale when the code changes. One useful save does not grant preferred status: corroboration from distinct docs is required; the score accounts for recency. URL fetch, graph path, size and metadata pass separate boundaries.</td><td>We use the cheap filename-only <a href="../agent-engineering/repo-map.html">repo map</a> as the first step, without calling it a code graph. The learning record pins independent task IDs and freshness goals; we apply the separation of facts and inferred evidence. A full AST graph requires a measured need and a separate dependency.</td></tr>
+<tr><td>A brief and a ledger are created for each task; one implementer works on one task, the reviewer receives diff+criteria, and important findings go through a bounded fix loop. A skill is evaluated RED without guidance → GREEN with guidance, including negative, ambiguity and pressure scenarios; wording microtests require a no-guidance control and manual review of each flagged reaction. A completion claim requires a fresh command and the actual exit/output.</td><td>Applied <a href="../agent-engineering/subagent-workflow.html">subagent workflow</a>, <a href="../sdlc/templates/README.html">task/review templates</a>, <a href="../agent-engineering/skill-evaluation.html">skill evaluation</a> and the verification gate. We do not import rigid <code>no exceptions</code> rules as universal; repeated model runs are optional, limited by allowance, and results are not simulated.</td></tr>
+<tr><td>Strict intent/preflight gates; schema version and fail-closed for the top level with lenient handling of individual rows; result statuses separate <code>no-results</code> from partial/failure; bounded fanout accounts for rate limits, partial refusal and deterministic order. For relevance, entity grounding and low-signal words are taken into account.</td><td>Applied a single source-status enum and the <a href="../agent-engineering/research-pipeline.html">research pipeline</a>. We do not copy external provider integrations, cookies, browser access, paid backends or the domain heuristics of a specific product.</td></tr>
+<tr><td>Transport, producer, turn runner and session resolver are separated; tenant principal/actor are tied to the storage scope; tests check forbidden imports, cross-tenant reads, concurrency and the fact that only the host layer calls the agent. Capacity and accounting have separate boundaries.</td><td>Applied the principles in <a href="../ai-engineering/agent-gateway-operations.html">agent gateway operations</a> and <a href="../mcp/tool-design.html">MCP tool design</a>. Specific limits, hosted billing and integrations are not ported.</td></tr>
+</tbody></table>
+<h3 id="local-proxy-router-for-coding-harnesses">Local proxy router for coding harnesses</h3>
+<p><strong>Snapshot:</strong> 08.12.2026. Reviewed selected sources, installation scripts, configuration and tests; this is not a complete audit and not a verification of cost claims. The project is a local proxy that brings several provider formats to a single router and runs several coding harnesses. For our project it is valuable not as a dependency but as an example of separating transport, providers and accounting.</p>
+<table><tbody>
+<tr><td>What to study</td><td>Observed mechanism</td><td>Decision for our project</td></tr>
+<tr><td>Protocols</td><td>Conversion of several API formats, streaming, tool use and reasoning; separate provider adapters.</td><td>Take the idea of a narrow transport layer and explicit contracts, not a copy of dozens of integrations.</td></tr>
+<tr><td>Model tiers</td><td>Tier aliases are mapped to provider models; the fallback model has its own reasoning effort.</td><td>Use the same principle in the harness: the tier is chosen at a phase, not on every message. See <a href="../agent-engineering/model-routing.html">model routing</a>.</td></tr>
+<tr><td>Accounting</td><td>Normalization of input/output and cache read/write into a single usage.</td><td>Count the cost of an accepted task and the cache separately; do not add up incomparable categories.</td></tr>
+<tr><td>Diagnostics</td><td>Masking of <code>Authorization</code>, API keys and tokens before writing to the log.</td><td>Treat redaction as a mandatory property of any proxy that sees credentials.</td></tr>
+<tr><td>Storage</td><td>The settings directory gets <code>0700</code> permissions, SQLite and OAuth token files get <code>0600</code>.</td><td>File permissions are necessary but not sufficient: long-term key storage needs a keychain or explicit encryption.</td></tr>
+<tr><td>Admin UI</td><td>Access only from loopback with Host and Origin checks.</td><td>Repeat the loopback boundary for administrative surfaces.</td></tr>
+<tr><td>Installation</td><td>The external binary is verified by SHA-256; the main installer, however, is offered to run unsigned, piping the downloaded script into a shell.</td><td>Verify checksum and signature; do not make such an installation the only path.</td></tr>
+<tr><td>Network and auth</td><td>At the snapshot, <code>HOST</code> defaults to <code>0.0.0.0</code>, proxy auth is disabled, and the default token is fixed. The Admin UI, however, is loopback-only.</td><td>Do not port these defaults. Any local proxy must listen on loopback by default and require a generated token; LAN is explicit opt-in only.</td></tr>
+<tr><td>Subscription access</td><td>Some providers connect via OAuth and go through the proxy; the project claims compliance with provider terms.</td><td>Do not treat this as proven. For production use, only official API keys and explicitly permitted integrations.</td></tr>
+<tr><td>Data</td><td>Session history is stored in SQLite; no retention policies were found in the reviewed layer.</td><td>Define retention, purge and encryption before storing history.</td></tr>
+<tr><td>License</td><td>A copyleft license without the right to embed in closed products.</td><td>Check license obligations before embedding; a fork requires maintenance.</td></tr>
+</tbody></table>
+<p><strong>Conclusion.</strong> The project is useful as a reference architecture for the transport layer, tiers and accounting, but not as a ready safe foundation: its network defaults, subscription OAuth and secret storage contradict our rules. If we build our own local router, we should take the ideas of routing, redaction, file permissions and loopback boundaries, not the default configuration. Claims about reduced spend and "free tokens" are not used as evidence.</p>
+<h3 id="prompt-package-minimal-change-discipline">Prompt package: minimal-change discipline</h3>
+<p><strong>Snapshot:</strong> 09.12.2026. Reviewed the prompt, hooks, skills/commands, tests, benchmark harness and CI; there was no independent reproduction of the benchmark. The project is a package of prompts and lifecycle plumbing that instills in a coding agent the discipline of "the smallest complete change". The core is a single <code>SKILL.md</code> and its compact <code>AGENTS.md</code> copy; the rest are adapters for different harnesses and one-shot commands (review, audit, debt, gain, help).</p>
+<table><tbody>
+<tr><td>Mechanism</td><td>Observed</td><td>What to take</td><td>Limitation</td></tr>
+<tr><td>Change ladder</td><td>Read the task and the affected code first, enumerate callers, tests, fixtures and possible damage. Then stop at the first working option: do not create anything extra → use what exists → stdlib or platform feature → installed dependency → one line → minimum. Separately, it is forbidden to cut validation at a trust boundary, error handling, security and accessibility.</td><td>A compact rule for bounded changes: it reduces over-build but does not replace tests and review.</td><td>A prompt is an advisory instruction, not a permission or safety boundary.</td></tr>
+<tr><td>Verification and debt</td><td>Non-trivial logic (branch, loop, parser, money, security) leaves one small test or assert; a known trade-off is marked <code>shortcut: &lt;limit&gt;, &lt;when to upgrade&gt;</code>; the debt command collects such markers into a ledger.</td><td>Make deferred trade-offs visible and checkable instead of dissolved in the code.</td><td>It works only with comment discipline; a marker does not guarantee that the debt is closed.</td></tr>
+<tr><td>Report</td><td>The answer ends with one or two lines: what was skipped or not verified and what risk remains.</td><td>A cheap way not to pass off confidence as verification.</td><td>The model can describe risk formally; external verification is needed.</td></tr>
+<tr><td>Review and audit</td><td>They read not only the diff but also the affected code with callers; each finding requires a concrete failure scenario; must/should/nice groups; verdict and <code>Not checked</code>; report only, no edits.</td><td>A review format that requires evidence and separates verification from change.</td><td>Quality depends on the model; there is no enforcement.</td></tr>
+<tr><td>Portability</td><td>One canonical prompt and copies for many harnesses; CI checks that copies and versions match; hooks inject the ruleset on every turn.</td><td>A single source of truth plus automated drift checking between adapters.</td><td>Hosts differ: in some, hooks do not work or levels are not preserved; the copies still have to be maintained.</td></tr>
+<tr><td>Benchmark</td><td>Paired interleaved runs, real headless sessions, deterministic hidden checks, blind judges, bootstrap intervals and selftest; limitations are published.</td><td>A methodology that can be reproduced and challenged, not just headline numbers.</td><td>The main run is one harness and one model, an author-run; executable checks exist only for part of the tasks, the rest are assessed by size and completeness; shell is disabled.</td></tr>
+<tr><td>Evidence</td><td>The gain is largest where there is over-build and a native platform feature replaces a custom build; on already minimal code it is a wash; safety parity, not improvement. An independent run in another harness found increased process cost on large forced-completion tasks.</td><td>Measure your own workload and do not transfer percentages from a README.</td><td>Reducing code is not equal to reducing session cost.</td></tr>
+<tr><td>Data</td><td>The ledger and board are stored locally; there is no telemetry; the webhook is enabled explicitly and requires protected transport.</td><td>Local-first metrics and explicit opt-in for export.</td><td>Task and project names, transcripts and cost are sensitive; a webhook is egress.</td></tr>
+<tr><td>License and delivery</td><td>Permissive license; package publication with verifiable provenance; CI actions pinned by commit.</td><td>Verifiable delivery provenance.</td><td>Hooks run a third-party runtime on every prompt; install only after reviewing the plumbing.</td></tr>
+</tbody></table>
+<p><strong>Product maturity.</strong> As an open-source tool the project is already packaged: a package manager, installation through marketplaces, a separate uninstall, a site with legal/privacy, translated READMEs, CI and provenance. For a commercial or enterprise product, something else is missing: there is no <code>SECURITY.md</code> and no disclosure process, although hooks execute a local third-party runtime on every prompt; there is no support policy/SLA and no single feature-parity matrix; ruleset changes go through a single maintainer, and new skills are added only by the author; CI checks one OS and one runtime but does not do lint, typecheck, coverage or an OS/host matrix. Uninstall cleans mode/config/statusline but does not delete the ledger with task names, projects and cost; there is no retention/purge policy for this data. This does not make the project bad, but it means that its honest category is a strong OSS tool for an individual developer, not a ready platform with guarantees.</p>
+<p><strong>Conclusion.</strong> The package is a strong example of prompt discipline and honest benchmark design, but not a model routing system. It reduces code and output where there is over-build; the ruleset injected every turn adds input and may increase the number of tool calls and the cost on large tasks. What is worth taking is the change ladder, the review format, the debt ledger and the measurement methodology; what is not worth doing is treating "less code" as automatic savings or as proof of safety. For the goal of "minimizing tokens and distributing models across actions", the package is useful as a complement to <a href="../agent-engineering/model-routing.html">phase routing</a>, not as a replacement for it. As the "ultimate" AI development tool it does not fit: it covers one layer — the discipline of the coding agent — but not requirements, architecture, data, product eval, sandbox, deployment, observability and governance.</p>
+<h2 id="what-we-apply-in-this-repository">What we apply in this repository</h2>
+<ul>
+<li>We keep short project skills and roles instead of copying large catalogs.
+</li>
+<li>We do not plug in an output compressor without a baseline, a quality check and a path to the original result.
+</li>
+<li>We do not use savings percentages from a third-party project's README as an expected result.
+</li>
+<li>For each future integration test, we fix the exact conditions and acceptance criteria.
+</li>
+<li>We treat evidence provenance and source status as part of the result, not as decoration.
+</li>
+<li>We do not run parallel implementer subagents on overlapping files.
+</li>
+</ul>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

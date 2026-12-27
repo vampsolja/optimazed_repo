@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -52,6 +53,8 @@ def launch_worker(task: Path, item: dict, command: list[str], *, pass_fds: tuple
         while time.monotonic() < deadline:
             code = process.poll()
             if active_path(task, item["assignment"]).is_file() or receipt_path(task, item["assignment"]).is_file():
+                # Keep the child handle alive and reap it when the detached worker exits.
+                threading.Thread(target=process.wait, daemon=True).start()
                 return {"action": "dispatched", "assignment": item["assignment"]}
             if code is not None:
                 diagnostics.seek(0)

@@ -8,10 +8,9 @@ description: Use when deciding whether to ask the human a question mid-task, whe
 ## Core principle
 
 A question to the human costs their whole day; a wrong autonomous decision costs a
-reviewable fix. Default to settling it yourself. The owner has instructed, verbatim
-(2026-12-23): "Каждый раз меня не спрашивай, изучи тему подробно, если не знаешь —
-что-то выучил — сделай из этого скилл." ("Stop asking me every time; study the topic
-in depth; if you don't know it, learn it; and turn what you learned into a skill.")
+reviewable fix. Default to settling it yourself. The owner has instructed (translated from Russian)
+(2026-12-23): "Stop asking me every time; study the topic in depth; if you don't
+know it, learn it; and turn what you learned into a skill."
 
 ## The rule
 

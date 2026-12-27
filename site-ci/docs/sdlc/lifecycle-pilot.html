@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="On 2026-12-16, a clean Git clone used the sdlc 1.0.0 wheel downloaded from Quality CI run 49723547938 to track and assess a small CLI fix. The pilot task…">
+<title>SDLC lifecycle pilot: CLI check hint — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="../agent-engineering/agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="../agent-engineering/computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="../agent-engineering/evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="../agent-engineering/harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="../agent-engineering/long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="../agent-engineering/model-routing.html">Model routing and token budget</a></li>
+<li><a href="../agent-engineering/repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="../agent-engineering/research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="../agent-engineering/self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="../agent-engineering/skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="../agent-engineering/skills-design.html">Designing custom skills</a></li>
+<li><a href="../agent-engineering/spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="../agent-engineering/subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="../agent-engineering/workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="../ecosystem/repository-patterns.html">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="../opencode/README.html">OpenCode in this repository</a></li>
+<li><a href="../opencode/skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="../opencode/token-optimization-plan.html">Token and resource optimization in OpenCode</a></li>
+<li><a href="../plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="../plans/remediation-log.html">Remediation log</a></li>
+<li><a href="../plans/remediation.html">Repository remediation plan</a></li>
+<li><a href="../plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="README.html">AI SDLC Control Plane</a></li>
+<li><a href="adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="conformance.html">Integration conformance</a></li>
+<li><a href="gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="lifecycle-pilot.html" class="active">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="lifecycle.html">AI development lifecycle</a></li>
+<li><a href="mcp.html">Local MCP integration</a></li>
+<li><a href="roles.html">Roles, skills and autonomy</a></li>
+<li><a href="templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="templates/README.html">Artifact templates</a></li>
+<li><a href="templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="templates/design.html">Design: {{title}}</a></li>
+<li><a href="templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/sdlc/lifecycle-pilot.html">Русский</a></div>
+<article class="content">
+<h1 id="sdlc-lifecycle-pilot-cli-check-hint">SDLC lifecycle pilot: CLI check hint</h1>
+<p>On 2026-12-16, a clean Git clone used the <code>sdlc 1.0.0</code> wheel downloaded from Quality CI run <code>49723547938</code> to track and assess a small CLI fix. The pilot task was <code>quote-check-path</code>.</p>
+<table><tbody>
+<tr><td>Stage</td><td>Evidence</td></tr>
+<tr><td>Intake</td><td>The downloaded CLI printed <code>Check: sdlc check work/team backlog/repro-path</code>. The unquoted path was not a single shell argument.</td></tr>
+<tr><td>Design and plan</td><td>Apply POSIX quoting to the path in the text and JSON <code>init</code> command hints. Preserve the default hint, raw JSON path fields, and Windows behavior.</td></tr>
+<tr><td>Implementation</td><td>The new regression failed in both modes before the change. The fix and test stayed in the pilot clone.</td></tr>
+<tr><td>Verification</td><td>318 tests passed. In a separate clean project, the candidate wheel's text and JSON hints reached the correct task through <code>/bin/sh</code>. Both returned <code>1</code> for open gates. The default hint matched exactly.</td></tr>
+<tr><td>Review</td><td>GPT‑6.1 Terra reviewed the supplied change and inspected the test. It reported no confirmed defects and did not independently run tests or check the Git diff.</td></tr>
+<tr><td>Release assessment</td><td>The pre-change wheel created a valid task in a separate clean directory, verifying the rollback baseline. For the pilot task, <code>status</code> returned <code>3</code> and <code>check</code> returned <code>1</code>, with zero validation errors and seven pending gates. The owner has not approved release.</td></tr>
+</tbody></table>
+<h2 id="product-gaps-observed">Product gaps observed</h2>
+<ul>
+<li><strong>Evidence capture:</strong> The plugin initializes workspaces and reports status and checks. Capturing test results and handing a diff to a reviewer still required separate steps.
+</li>
+<li><strong>Release decisions:</strong> The CLI reports open gates, but entry of the owner's decisions remains manual. This pilot recorded evidence without closing gates on the owner's behalf.
+</li>
+<li><strong>Autonomy enforcement:</strong> The workspace contains a policy record. This pilot did not verify runtime enforcement of its budgets or stop conditions.
+</li>
+</ul>
+<h2 id="follow-up-pilot-review-handoff">Follow-up pilot: review handoff</h2>
+<p>On 2026-12-16, a clean Git project tracked the real <code>review-packet</code> CLI change using locally built baseline and candidate wheels. The evidence revision used the SHA-256 of the candidate wheel.</p>
+<table><tbody>
+<tr><td>Stage</td><td>Observed result</td></tr>
+<tr><td>Intake and design</td><td>Defined a read-only export of test outcomes for one revision, with release decisions in the task manifest.</td></tr>
+<tr><td>Verification</td><td>321 tests passed on Python 3.12. The installed CLI recorded two exit-0 results and an expected exit-1 CI probe. The exported packet contained all three outcomes and excluded records for the previous candidate.</td></tr>
+<tr><td>Independent review</td><td>DeepSeek via OpenCode reviewed the CLI and plugin changes. Fixes covered missing-task diagnostics, literal command arguments, and malformed test fields in records for another identifiable revision. A targeted re-review found no confirmed regressions.</td></tr>
+<tr><td>Runtime</td><td>In OpenCode 2.4.5, with a call limit of one, the first status call reached the installed CLI and the second was blocked. OpenCode rejected task creation by edit policy, and the task directory was absent. The final candidate also passed the plugin smoke with concurrent calls.</td></tr>
+<tr><td>Rollback</td><td>Reinstalling the baseline wheel in the same environment removed the candidate command and preserved both the manifest checksum and the task status.</td></tr>
+<tr><td>Release decision</td><td>Blocked. The manifest had zero validation errors and seven pending gates. The owner has yet to review and close the gates.</td></tr>
+</tbody></table>
+<p>The live run exercised the shared read-tool counter in one plugin instance and an explicit OpenCode edit denial. The counter resets when the plugin reloads. General step, retry, network, runtime and kill-switch enforcement remain unverified. The pilot recorded results for the release owner and left the gates pending.</p>
+<h2 id="runtime-follow-up">Runtime follow-up</h2>
+<p>On 2026-12-16, live OpenCode 2.4.5 ran a deterministic local provider. The provider issued tool calls, returned HTTP 503, and delayed response headers. OpenCode and the plugin executed these probes without model tokens.</p>
+<table><tbody>
+<tr><td>Control</td><td>Observed result</td></tr>
+<tr><td>Persisted tool-call limit</td><td>A new standalone process resumed the original session. The first process had used the sole slot, and the second process was blocked at 1/1. The packaging smoke also checked two plugin instances reserving concurrently.</td></tr>
+<tr><td>Agent steps</td><td>With OpenCode's build-agent <code>steps</code> set to 2, the host refused a further tool execution.</td></tr>
+<tr><td>Provider retries</td><td>A tool-enabled provider request returned HTTP 503 and OpenCode retried it. The task manifest set <code>max_retries</code> to 0.</td></tr>
+<tr><td>Timeouts</td><td>A stalled plugin CLI child was terminated at the plugin deadline. A delayed provider produced a header-timeout error. An external 8-second supervisor stopped a live run and its child. The manifest's <code>max_runtime_minutes</code> still needs a production supervisor.</td></tr>
+<tr><td>Network</td><td>A macOS sandbox allowed the local provider. From the plugin's child, a TCP connection to a reachable public address failed with EPERM. An address assigned to the host remained reachable in the preliminary probe.</td></tr>
+<tr><td>Emergency stop</td><td>SIGINT stopped the standalone OpenCode process with exit 130 and the active CLI child exited.</td></tr>
+<tr><td>Release check</td><td>The installed CLI accepted the completed example and returned exit 1 for the active task, with zero validation errors and seven pending gates.</td></tr>
+</tbody></table>
+<p>The release decision remains blocked. The owner must review the seven gates. Full-policy release also needs an enforced provider retry budget and a production launch configuration that applies the agent step and session time limits and the required network policy.</p>
+<h2 id="managed-launch-release-check">Managed launch release check</h2>
+<p>On 2026-12-16, an installed candidate wheel ran <code>sdlc run-opencode</code> against OpenCode 2.4.5 on macOS and a local deterministic provider. The provider generated controlled failures without model tokens.</p>
+<table><tbody>
+<tr><td>Check</td><td>Result</td></tr>
+<tr><td>Steps</td><td>With <code>max_steps=2</code>, the first status call reached the installed CLI and OpenCode blocked the next tool execution.</td></tr>
+<tr><td>Retries</td><td>With <code>max_retries=1</code>, the provider received exactly two failing requests before the terminal budget error. The zero-retry probe reached the provider once.</td></tr>
+<tr><td>Network</td><td>The exact sandbox generated by the installed command denied direct TCP access to the reachable provider port. OpenCode used the authenticated gateway.</td></tr>
+<tr><td>Time and shutdown</td><td>A stalled run reached its one-minute manifest deadline and returned 124 in 60.1 seconds. In a separate run, SIGTERM returned 130, removed the temporary configuration, and closed both local ports.</td></tr>
+<tr><td>Rollback</td><td>Reinstalling the baseline wheel removed the managed command and preserved the task manifest checksum and status.</td></tr>
+<tr><td>Release check</td><td>The reference task passed. The installed candidate returned exit 1 for the active task, with zero validation errors and seven pending gates.</td></tr>
+</tbody></table>
+<p>The managed launch checks passed for the documented macOS profile. The release remains blocked on owner review and the seven gate decisions. No release was published.</p>
+<h2 id="managed-edit-and-shell-pilot">Managed edit and shell pilot</h2>
+<p>On 2026-12-16, an installed candidate wheel used OpenCode 2.4.5 in a separate Git project on macOS. A local deterministic provider requested the tool calls. The actual change fixed title trimming so that interior whitespace was preserved. The shell check failed before the edit and passed afterward.</p>
+<table><tbody>
+<tr><td>Policy</td><td>Observed behavior</td></tr>
+<tr><td>Launch approval</td><td>An <code>approve</code> task exposed the two workspace tools only in the launch with <code>--approve-tools</code>.</td></tr>
+<tr><td>Filesystem</td><td>The edit succeeded inside the declared scope and preserved the file mode. An out-of-scope edit was denied. The shell could neither read nor write an out-of-scope file through a symlink, and it could not write the task manifest.</td></tr>
+<tr><td>Network and execution</td><td>Bash could not connect directly to the reachable provider port or start <code>curl</code>. The workspace process received neither the provider credential nor the OpenCode service password.</td></tr>
+<tr><td>Shared budget</td><td>The sixth managed tool request was blocked at 5/5 after calls to both tools.</td></tr>
+<tr><td>Shutdown and rollback</td><td>SIGTERM stopped and reaped an active sandboxed shell. The previous managed wheel returned the same task status and preserved the manifest checksum.</td></tr>
+<tr><td>Release check</td><td>The reference task passed. The pilot task remained at seven pending gates with zero validation errors.</td></tr>
+</tbody></table>
+<p>A targeted independent review of the workspace sandbox through DeepSeek did not report confirmed defects. The managed profile uses macOS Seatbelt. The pilot exercised its approved utility set and local provider.</p>
+<h2 id="portable-cycle-pilot">Portable cycle pilot</h2>
+<p>On 2026-12-17, a managed OpenCode implementer repaired the Git snapshot proof in the SDLC repository. A fixture reproduced changed tracked content hidden from Git status by index flags. The managed agent wrote the correction, an independent local verifier exercised both flags, and DeepSeek reviewed the patch. The cycle recorded all three receipts against their input revisions and reached the owner release decision.</p>
+<p>The implementation used a deterministic local provider to exercise real OpenCode tool calls without model tokens. DeepSeek independently reviewed the Git status handling. Git's documentation distinguishes assume-unchanged tags from fsmonitor tags, and the regression uses actual Git to check both assume-unchanged and skip-worktree states. The local Quality checks passed. The pilot coordinator's decisions covered the trial workspace, and the release gate stayed open.</p>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

@@ -47,6 +47,32 @@ class AutomateTests(unittest.TestCase):
         self.assertIn("SDLC examples/demo: закрыть gate `release`", items)
         self.assertTrue(any("security/privacy" in item for item in items))
 
+    def test_technology_scan_places_stale_and_ready_records_in_review_queue(self):
+        checks = [{"name": "technology-research", "returncode": 0, "stdout": json.dumps({
+            "records": [
+                {"path": "work/one/technology-research.json", "issues": ["source.checked_on is stale"]},
+                {"path": "work/two/technology-research.json", "issues": []},
+            ], "errors": [],
+        })}]
+        items = automate.collect_human_items(checks)
+        self.assertTrue(any("source.checked_on is stale" in item for item in items))
+        self.assertTrue(any("work/two/technology-research.json" in item and "review" in item for item in items))
+        checks[0]["stdout"] = "truncated"
+        self.assertTrue(any("scan incomplete" in item for item in automate.collect_human_items(checks)))
+
+    def test_watch_results_queue_changes_missing_baselines_and_failures(self):
+        checks = [{"name": "technology-sources", "returncode": 1, "stdout": json.dumps({"sources": [
+            {"id": "changed", "status": "ok", "changed": True},
+            {"id": "new", "status": "ok", "changed": None},
+            {"id": "same", "status": "ok", "changed": False},
+            {"id": "offline", "status": "timeout", "changed": None},
+        ]})}]
+        items = automate.collect_human_items(checks)
+        self.assertTrue(any("changed" in item and "research" in item for item in items))
+        self.assertTrue(any("new" in item and "baseline" in item for item in items))
+        self.assertTrue(any("offline" in item and "timeout" in item for item in items))
+        self.assertFalse(any("source same:" in item for item in items))
+
     def test_render_markdown_contains_sections(self):
         report = {
             "generated_at": "2026-11-30T00:00:00+00:00",

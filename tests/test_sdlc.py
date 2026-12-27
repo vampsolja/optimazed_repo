@@ -1,7 +1,9 @@
 import contextlib
 import io
 import json
+import os
 import shlex
+import subprocess
 import sys
 import tempfile
 import threading
@@ -80,6 +82,20 @@ class SdlcTests(unittest.TestCase):
                     "evidence", "test", "--label", "separator", "--revision", "rev", str(task), "--", "--",
                 ]), 0)
             run.assert_called_once_with(["--"], check=False)
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX byte arguments")
+    def test_evidence_records_non_utf8_command_argument(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            source = str(Path(__file__).resolve().parents[1] / "src")
+            process = subprocess.run([os.fsencode(sys.executable), b"-m", b"sdlc", b"evidence", b"test",
+                                      b"--label", b"bytes", b"--revision", b"rev", os.fsencode(task),
+                                      b"--", os.fsencode(sys.executable), b"-c", b"pass", b"\xff"],
+                                     env={**os.environ, "PYTHONPATH": source}, capture_output=True, check=False)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            record, = task.glob("test-evidence-*.json")
+            payload = json.loads(record.read_text(encoding="utf-8"))
+            self.assertEqual(os.fsencode(payload["command_argv"][-1]), b"\xff")
 
     def test_review_packet_limits_fields_and_filters_tests_by_exact_revision(self):
         with tempfile.TemporaryDirectory() as directory:

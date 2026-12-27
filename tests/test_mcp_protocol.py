@@ -37,6 +37,28 @@ class McpProtocolTests(unittest.TestCase):
         self.assertEqual(responses[3]["error"]["code"], -32601)
         self.assertEqual(responses[4]["error"]["code"], -32600)
 
+    def test_extreme_json_inputs_do_not_stop_server(self):
+        invalid = [b'{"jsonrpc":"2.0","id":' + b'1' * 5000 + b',"method":"ping"}',
+                   b'{"jsonrpc":"2.0","id":1,"method":"ping","params":' + b'[' * 10000
+                   + b'0' + b']' * 10000 + b'}']
+        for message in invalid:
+            with self.subTest(prefix=message[:50]):
+                output = io.BytesIO()
+                serve(io.BytesIO(message + b'\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n'), output, {})
+                responses = [json.loads(line) for line in output.getvalue().splitlines()]
+                self.assertEqual(responses[0]["error"]["code"], -32700)
+                self.assertEqual(responses[1]["id"], 2)
+                self.assertEqual(responses[1]["result"], {})
+
+    def test_surrogate_identifier_does_not_stop_server(self):
+        stream = io.BytesIO(b'{"jsonrpc":"2.0","id":"\\ud800","method":"ping"}\n'
+                            b'{"jsonrpc":"2.0","id":2,"method":"ping"}\n')
+        output = io.BytesIO()
+        serve(stream, output, {})
+        responses = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([response["id"] for response in responses], ["\ud800", 2])
+        self.assertEqual(responses[1]["result"], {})
+
     def test_invalid_identifier_is_rejected(self):
         output = io.BytesIO()
         serve(io.BytesIO(b'{"jsonrpc":"2.0","id":{},"method":"ping"}\n'), output, {})

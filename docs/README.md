@@ -2,11 +2,14 @@
 
 ## Practical guides
 
+[Project development prompt](project-prompt.md) describes the overall objective and technology-learning process.
+
 | Section | Contents | Status |
 |---|---|---|
 | [AI SDLC Control Plane](sdlc/README.md) | Full cycle, gates, artifact templates, CLI and a demo example | Product; verified by `sdlc check` |
 | [Project automation](automation.md) | Weekly checks, summary report and human review queue | Automated; a human makes decisions |
 | [Case study: quality gates](case-studies/quality-gates.md) | Local check coverage on synthetic samples: metrics and limitations | Measured 10.12.2026; recheck the numbers when checks change |
+| [Offline self-learning example](../examples/learning-cycle/README.md) | Research, proposed lesson and source-change detection | Synthetic; human review remains pending |
 | [Offline RAG example](../examples/rag-offline/README.md) | Hybrid retrieval, rerank, access filtering, graph expansion and eval on a synthetic corpus | Example; not a production system |
 | [RAG on a real corpus](../examples/rag-real/README.md) | On-device embeddings, SQLite vectors, BM25, entity graph and eval on the repository documentation | Example; macOS 14+ for the local provider |
 | [Offline agent/eval example](../examples/agent-eval/README.md) | Fake tools, allowlist, step tracing and eval harness | Example; metrics are synthetic |

@@ -1,5 +1,6 @@
 """A local JSON-RPC server over standard input and output."""
 
+import argparse
 import json
 import sys
 
@@ -7,12 +8,12 @@ from sdlc.cli import __version__
 from sdlc.mcp.protocol import ERROR_CODES, parse_message, serialize
 
 
-def serve(read, write, tools: dict) -> None:
+def serve(read, write, tools: dict, routes: dict | None = None) -> None:
     for line in read:
         request_id = None
         try:
             request = parse_message(line)
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             response = {"jsonrpc": "2.0", "id": None, "error": {"code": ERROR_CODES["parse"],
                                                                   "message": "Parse error"}}
         except TypeError:
@@ -41,7 +42,7 @@ def serve(read, write, tools: dict) -> None:
                 try:
                     if not isinstance(params, dict) or params.get("name") not in tools:
                         raise ValueError("unknown tool")
-                    value = call_tool(params["name"], params.get("arguments", {}))
+                    value = call_tool(params["name"], params.get("arguments", {}), routes=routes)
                     result = {"content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False)}],
                               "structuredContent": value}
                 except (OSError, TypeError, ValueError, TimeoutError) as error:
@@ -57,9 +58,16 @@ def serve(read, write, tools: dict) -> None:
 
 
 def main(argv=None) -> int:
+    from pathlib import Path
+
+    from sdlc.core.scheduler import load_routes
     from sdlc.mcp.tools import tool_definitions
 
-    serve(sys.stdin.buffer, sys.stdout.buffer, tool_definitions())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--routes", help="trusted owner-supplied routes file enabling worker tools")
+    args = parser.parse_args(argv)
+    routes = load_routes(Path(args.routes).expanduser()) if args.routes else None
+    serve(sys.stdin.buffer, sys.stdout.buffer, tool_definitions(worker_enabled=routes is not None), routes=routes)
     return 0
 
 

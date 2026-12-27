@@ -131,6 +131,38 @@ def collect_human_items(checks: list[dict]) -> list[str]:
                         items.append(f"SDLC {task.get('path', '?')}: закрыть gate `{gate}`")
                     for error in task.get("errors", []):
                         items.append(f"SDLC {task.get('path', '?')}: {error}")
+        if check["name"] == "technology-research":
+            data = parse_json(check)
+            if not isinstance(data, dict) or not isinstance(data.get("records"), list):
+                items.append("Technology research: scan incomplete; inspect the command output.")
+                continue
+            for record in data["records"]:
+                if not isinstance(record, dict):
+                    continue
+                path = record.get("path", "?")
+                issues = record.get("issues", [])
+                if isinstance(issues, list) and issues:
+                    items.append(f"Technology research {path}: {', '.join(map(str, issues))}")
+                else:
+                    items.append(f"Technology research {path}: review the submitted evidence and decision.")
+            if data.get("errors"):
+                items.append("Technology research: some records could not be scanned; inspect the command output.")
+        if check["name"] == "technology-sources":
+            data = parse_json(check)
+            if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+                items.append("Technology sources: watch incomplete; inspect the command output.")
+                continue
+            for source in data["sources"]:
+                if not isinstance(source, dict):
+                    continue
+                label = source.get("id", "?")
+                status = source.get("status")
+                if status != "ok":
+                    items.append(f"Technology source {label}: probe status {status}; investigate.")
+                elif source.get("changed") is True:
+                    items.append(f"Technology source {label}: content changed; research and review it.")
+                elif source.get("changed") is None:
+                    items.append(f"Technology source {label}: no baseline; review and establish one.")
     items.extend(
         [
             "Проверить findings security/privacy review и принять остаточный риск.",
@@ -265,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--write", nargs="?", const=str(DEFAULT_REPORT), help="write Markdown report")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     parser.add_argument("--timeout", type=positive_int, default=120, help="per-check timeout in seconds")
+    parser.add_argument("--technology-watch", help="opt in to a network source-watch configuration")
+    parser.add_argument("--technology-root", default="work", help="task root for the optional source watch")
     args = parser.parse_args(argv)
     if (ROOT / "src" / "sdlc").is_dir():
         existing = os.environ.get("PYTHONPATH", "")
@@ -274,11 +308,15 @@ def main(argv: list[str] | None = None) -> int:
         run_check("documentation", ["scripts/check_docs.py"], args.timeout),
         run_check("translations", ["scripts/check_translations.py"], args.timeout),
         run_check("sdlc", ["-m", "sdlc", "check", "--all", "--json"], args.timeout),
+        run_check("technology-research", ["-m", "sdlc", "technology", "scan"], args.timeout),
         run_check("secrets", ["scripts/secret_scan.py", "--json"], args.timeout),
         run_check("tests", ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"], args.timeout),
         run_check("repo-map", ["scripts/repo_map.py", "--root", ".", "--json"], args.timeout),
         run_check("inventory", ["scripts/prompt_inventory.py"], args.timeout),
     ]
+    if args.technology_watch:
+        checks.append(run_check("technology-sources", ["-m", "sdlc", "technology", "watch",
+                                 args.technology_watch, "--root", args.technology_root], args.timeout))
     human_items = collect_human_items(checks)
     human_items.extend(
         f"ROADMAP: {item}" for item in collect_roadmap_items(ROOT / "docs" / "ROADMAP.md")

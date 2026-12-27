@@ -70,7 +70,7 @@ sdlc status work/input-validation
 
 В этом репозитории можно проверить [эталонную задачу](examples/ru/sdlc-demo/README.md) командой `sdlc check examples/sdlc-demo`. Для разработки без установки используйте `PYTHONPATH=src python3 -m sdlc ...`.
 
-В этой рабочей ветке также доступны [локальный MCP-сервер](docs/ru/sdlc/mcp.md), общие шаблоны для агентов
+Разрабатываемая версия нацелена на 1.4.0 и включает [локальный MCP-сервер](docs/ru/sdlc/mcp.md), общие шаблоны для агентов
 и [проверки совместимости](docs/ru/sdlc/conformance.md). Их документированные ограничения пока сохраняются.
 
 ## Что внутри
@@ -78,6 +78,7 @@ sdlc status work/input-validation
 - [AI SDLC Control Plane](docs/ru/sdlc/README.md) — полный цикл с gates, шаблонами артефактов, CLI и примером.
 - [Карта документации](docs/ru/README.md) — где искать рекомендации и как читать материалы.
 - [Case study: quality gates](docs/ru/case-studies/quality-gates.md) — что реально ловят локальные проверки, с метриками и ограничениями.
+- [Офлайн-пример самообучения](examples/ru/learning-cycle/README.md) — предложение урока и проверка изменений источника без модели и сети.
 - [План развития](docs/ru/ROADMAP.md) — этапы и критерии публикации preview.
 
 ## Статус и гарантии

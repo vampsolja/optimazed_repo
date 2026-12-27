@@ -37,10 +37,12 @@ Most likely to bite a person using these integrations, with the test that pins e
 Lock the JSON shapes every integration will consume.
 
 **Files:**
+
 - Modify: `src/sdlc/core/check.py`, `src/sdlc/core/evidence.py`, `src/sdlc/cli.py` (add/verify `--json` on `status`, `check`, `gate`, `evidence`, `cycle queue`; no behavior change to text output)
 - Test: `tests/test_cli_json_shapes.py` (new)
 
 **Interfaces:**
+
 - Produces: `SHAPES: dict[str, dict]` constants module `src/sdlc/core/shapes.py` — one literal dict per command output (`status`, `check`, `gate`, `evidence`, `cycle_queue`), consumed by Task 3's MCP tools and Task 5's conformance assertions.
 
 - [ ] **Step 1: Inventory which commands already print JSON and which lack it** (`grep -n '"--json"\|json.dumps' src/sdlc/`); record in the report. No code change yet.
@@ -54,11 +56,13 @@ Lock the JSON shapes every integration will consume.
 JSON-RPC 2.0 over stdio, hand-rolled, zero dependencies.
 
 **Files:**
+
 - Create: `src/sdlc/mcp/__init__.py`, `src/sdlc/mcp/server.py` (framing + dispatch), `src/sdlc/mcp/protocol.py` (JSON-RPC parse/serialize, error codes)
 - Modify: `pyproject.toml` (entry point `sdlc-mcp = "sdlc.mcp.server:main"`), `.github/workflows/quality.yml` (import check `python3 -c 'from sdlc.mcp import server'`)
 - Test: `tests/test_mcp_protocol.py` (new)
 
 **Interfaces:**
+
 - Produces: `sdlc.mcp.protocol.{parse_message(data: bytes) -> dict, serialize(message: dict) -> bytes, ERROR_CODES: dict}`; `sdlc.mcp.server.{serve(read, write, tools: dict), main(argv)}` where `tools` maps tool name → callable(payload: dict) -> dict. Framing: line-delimited JSON (one message per line) — matches how stdio MCP clients and trivial test harnesses both work; if a conformance run in Task 5 shows a client needs Content-Length framing, that becomes a ruled amendment, not a silent change.
 - [ ] **Step 1: Write failing protocol tests** — parse/serialize round-trip, malformed JSON → error code `-32700`, unknown method → `-32601`, batch tolerance rejected explicitly. Expected: FAIL (module missing).
 - [ ] **Step 2: Implement `protocol.py`; rerun.** Expected: PASS.
@@ -71,11 +75,13 @@ JSON-RPC 2.0 over stdio, hand-rolled, zero dependencies.
 Narrow tools: status, task create, check, evidence record. Minimal permissions.
 
 **Files:**
+
 - Create: `src/sdlc/mcp/tools.py`, `src/sdlc/mcp/schemas.py` (input validation per tool)
 - Modify: `src/sdlc/mcp/server.py` (register tools)
 - Test: `tests/test_mcp_tools.py` (new)
 
 **Interfaces:**
+
 - Consumes: Task 1's `SHAPES`; core functions directly: `sdlc.cli` re-exports for `create_task`/`validate_task`/`cmd_check`-equivalent logic — the tool layer must call the same function the CLI dispatches to (grep-verified: no MCP-only reimplementation).
 - Produces: four tools — `sdlc_status(task_dir)`, `sdlc_task_create(work_dir, title, owner, …)` (same args as `sdlc init`), `sdlc_check(task_dir)`, `sdlc_evidence_record(task_dir, label, revision, command, exit_code)`; each returns `{"shape": <SHAPES key>, "data": …}` or a JSON-RPC error with the CLI's own error text. Permission rule: tools accept an explicit `task_dir` and refuse paths outside the process's working directory tree (documented; no allow-list config in this plan).
 - [ ] **Step 1: Write failing tests** — seeded example task; each tool returns exactly the Task 1 shape for the same state; `sdlc_check` returns gate-failure JSON for a task with an open gate (exit-path parity); a tool pointed at a path outside the working tree returns the permission error; a tool called on a task mid-gate (existing lock held) returns the lock error, not a stale result.
@@ -89,11 +95,13 @@ Narrow tools: status, task create, check, evidence record. Minimal permissions.
 One shared instruction surface; apps only add their thin adapter stanza.
 
 **Files:**
+
 - Create: `docs/sdlc/templates/AGENTS.md` (shipped resource), `docs/sdlc/templates/skills/` (two short skills: gate-checking, evidence-recording), `src/sdlc/core/agents_scaffold.py`
 - Modify: `src/sdlc/cli.py` (new subcommand `sdlc agents` copying the templates into a repo, idempotent, refuses to overwrite differing files without `--force`)
 - Test: `tests/test_agents_scaffold.py` (new); shipped-resource parity in Task 7's sweep
 
 **Interfaces:**
+
 - Produces: `sdlc agents [--force] [--target <dir>]` writes `AGENTS.md` + `skills/` copies; template text is the single shared contract (both IDEs and CLI agents read the same file). Template content states the contract in task-contract terms: where tasks live, which commands/mcp tools mutate state, what gate evidence must contain.
 - [ ] **Step 1: Write the failing test** — scaffold into a temp dir twice without `--force` refuses with the overwrite error; with `--force` replaces; idempotent second run (no diff). Expected: FAIL.
 - [ ] **Step 2: Implement template copy logic + `sdlc agents`.**
@@ -106,12 +114,14 @@ One shared instruction surface; apps only add their thin adapter stanza.
 The compatibility test matrix: identical task contract → identical gate result.
 
 **Files:**
+
 - Create: `src/sdlc/core/conformance.py` (runner), `docs/sdlc/conformance.md` + `docs/ru/sdlc/conformance.md`
 - Create: `conformance/cases/*.json` (one case file per app: `cli`, `mcp`, and one command-tier app, e.g. a `claude -p` profile marked `Requires: claude CLI` and skipped when absent)
 - Modify: `src/sdlc/cli.py` (subcommand `sdlc conformance <case>`, exit 0 pass / 1 fail / 2 skipped-app)
 - Test: `tests/test_conformance.py` (new)
 
 **Interfaces:**
+
 - Consumes: Task 3's MCP tools (the `mcp` case drives them over stdio); the command tier (the app case runs a fake or real harness through a `command` route); Task 1's shapes for result comparison.
 - Produces: a case file = `{app, create: …, execute: …, verify: {gate_result, evidence_records}}`; the runner executes the case in a temp project, then compares the recorded evidence records and gate result **by content** against the `cli` case's output for the same seeded task. Cases for apps whose binary is absent report `2` (skip), never fail.
 - [ ] **Step 1: Write the `cli` case and the runner's comparison logic + tests** (cli vs cli = trivially identical; assert the runner detects a deliberately mutated gate result). Expected: FAIL first.
@@ -127,11 +137,13 @@ The compatibility test matrix: identical task contract → identical gate result
 The failure modes the Review Focus names, proven per integration.
 
 **Files:**
+
 - Create: `conformance/cases/negative-*.json` (5 case files: `error`, `resume`, `permissions`, `denial`, `cost`)
 - Modify: `src/sdlc/core/conformance.py` (negative-case execution: assert recorded receipt fields, not just exit codes)
 - Test: `tests/test_conformance_negative.py` (new)
 
 **Interfaces:**
+
 - Consumes: Task 5's runner; existing receipt records (Task 1's prior-plan supervision: `exit_code`, interruption receipts).
 - Produces: five negative cases, each asserting the **same fields exist and are populated for every integration path** (cli and mcp at minimum): `error` (malformed task → same error text and code), `resume` (kill a detached dispatch mid-run → receipt on re-dispatch, no replay), `permissions` (tool invoked outside working tree → same refusal), `denial` (gate denied by owner → same recorded denial record), `cost` (each receipt carries the cost-estimate source field, `n/a` allowed, per the repo's no-invented-savings rule).
 - [ ] **Step 1: Write the five negative cases + runner support + tests** (each case runs the same scenario through cli and mcp and asserts field parity). Expected: FAIL first.
@@ -142,6 +154,7 @@ The failure modes the Review Focus names, proven per integration.
 ### Task 7: Docs, translation sweep, version 1.4.0
 
 **Files:**
+
 - Modify: `docs/sdlc/README.md`, `docs/ru/sdlc/README.md` (link MCP + conformance pages); `README.md`/`README.ru.md` (integration section: one contract, local MCP, thin adapters); `AGENTS.md`/`AGENTS.ru.md` (mention `sdlc agents`); `CHANGELOG.md`/`CHANGELOG.ru.md` (1.4.0); `src/sdlc/cli.py` (`__version__ = "1.4.0"`)
 - Test: `python3 scripts/check_docs.py`, `python3 scripts/check_translations.py`, markdownlint on changed files
 

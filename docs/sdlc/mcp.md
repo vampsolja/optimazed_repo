@@ -6,6 +6,12 @@ listener and runs with the current user's filesystem permissions. It provides `s
 Paths must resolve within the server's working directory. Use only trusted MCP clients: creating tasks and
 recording evidence modify local files.
 
+To enable background tools, the owner starts `sdlc-mcp --routes <trusted-routes.json>` from the project root.
+The server loads routes once at startup; clients cannot supply or change them. `sdlc_cycle_schedule` schedules
+only the project's `work` directory, and `sdlc_cycle_recover` records recovery only after the existing worker
+and runner have stopped. Configured adapters can execute their commands with the owner's permissions: grant
+access only to trusted clients and choose adapters that enforce the task policy. Restart the server to change routes.
+
 Evidence recorded through MCP is caller-reported. The server stores the supplied command and exit code but
 does not execute or authenticate the command. Review packets retain the `caller-reported` source. Read-only
 status and check refuse an existing gate lock and detect manifest changes during the read; they do not lock

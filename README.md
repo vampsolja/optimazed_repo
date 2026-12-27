@@ -66,7 +66,7 @@ A fresh task has open gates. Fill `work/input-validation/task-contract.md`, reco
 
 From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `PYTHONPATH=src python3 -m sdlc ...`.
 
-This development branch also includes a [local MCP server](docs/sdlc/mcp.md), shared agent templates, and
+The development version targets 1.4.0 and includes a [local MCP server](docs/sdlc/mcp.md), shared agent templates, and
 [conformance checks](docs/sdlc/conformance.md). Their documented limitations remain part of the work in progress.
 
 ### Connect to OpenCode
@@ -101,6 +101,7 @@ can follow clean Git commits through the lifecycle.
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
 - [Documentation map](docs/README.md) — where to find guidance and how to read the material.
 - [Case study: quality gates](docs/case-studies/quality-gates.md) — what local checks actually catch, with metrics and limitations.
+- [Offline self-learning example](examples/learning-cycle/README.md) — a proposed lesson and source-change review without a model or network.
 - [Roadmap](docs/ROADMAP.md) — stages and preview publication criteria.
 
 ## Status and guarantees

@@ -1,8 +1,16 @@
 """Stable keys for successful machine-readable command results."""
 
 SHAPES = {
-    "status": {"path": str, "errors": list, "warnings": list, "gates": dict, "open_gates": list, "ready": bool},
-    "check": {"path": str, "errors": list, "warnings": list, "gates": dict, "open_gates": list, "ready": bool},
+    "init": {"path": str, "schema_version": int, "files": list, "next": list},
+    "cycle_recover": {"path": str},
+    "cycle_schedule_wait": {"action": str, "reason": str},
+    "cycle_schedule_idle": {"action": str, "items": list},
+    "cycle_schedule_dispatched": {"action": str, "assignment": str, "task_id": str, "role": str,
+                                  "adapter": str},
+    "status": {"path": str, "errors": list, "warnings": list, "gates": dict, "gate_decisions": dict,
+               "open_gates": list, "ready": bool},
+    "check": {"path": str, "errors": list, "warnings": list, "gates": dict, "gate_decisions": dict,
+              "open_gates": list, "ready": bool},
     "gate": {"path": str, "gate": str, "status": str, "updated_at": str},
     "evidence": {"path": str, "kind": str, "revision": str, "exit_code": int},
     # The queue is an array whose entries vary by action. This describes the

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import io
+import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -65,6 +67,34 @@ class MappingTests(unittest.TestCase):
 
 
 class CheckTests(unittest.TestCase):
+    def test_untracked_canonical_pages_are_checked_but_ignored_files_are_not(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / ".gitignore").write_text("ignored.md\n", encoding="utf-8")
+            (root / "new page.md").write_text("English\n", encoding="utf-8")
+            (root / "ignored.md").write_text("ignored\n", encoding="utf-8")
+            with mock.patch.object(check_translations, "ROOT", root):
+                pages = check_translations.canonical_files()
+            self.assertIn(Path("new page.md"), pages)
+            self.assertNotIn(Path("ignored.md"), pages)
+
+    def test_unstaged_move_uses_existing_files_and_root_relative_translation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            docs = root / "docs"
+            (docs / "ru").mkdir(parents=True)
+            old = docs / "old.md"
+            old.write_text("Old\n", encoding="utf-8")
+            subprocess.run(["git", "add", "docs/old.md"], cwd=root, check=True)
+            old.rename(docs / "new.md")
+            with mock.patch.object(check_translations, "ROOT", root):
+                self.assertEqual(check_translations.canonical_files(), [Path("docs/new.md")])
+                self.assertTrue(any("missing Russian counterpart" in error for error in check_translations.check()))
+                (docs / "ru" / "new.md").write_text("Перевод\n", encoding="utf-8")
+                self.assertEqual(check_translations.check(), [])
+
     def test_check_reports_missing_and_untranslated(self):
         with mock.patch.object(
             check_translations,

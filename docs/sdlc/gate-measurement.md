@@ -78,6 +78,18 @@ Call the result a gate benefit only when the gated arm has no lower defect-free 
 
 ## Current status
 
+**Observation, 27.12.2026:** in temporary archives of the two frozen commits,
+the regression test from the fixed commit failed on the base and passed on the
+fix under Python 3.12. The test was copied into each archive and run with
+`python3 -m unittest discover -s tests -p 'test_sdlc.py' -k test_init_check_hint_preserves_posix_path_argument`.
+This validates that one check distinguishes those revisions; it is not a model
+run, a complete evaluation of the hidden checks, or a measurement of gate effect.
+
+In a separate temporary archive for each revision, an `init` text hint for a path
+containing a space and apostrophe was run through `/bin/sh`. The base exited 2
+before reporting open gates; the fix exited 1 and reported them. This exercises
+one shell case against source checkouts, not the installed-wheel pilot or a model.
+
 No before/after runs have been executed. Executing the protocol requires owner authorization for model or provider runs, quota or budget for the repetitions, and an evaluator to hold out the tests and score review. The offline `sdlc` CLI does not produce model token traces. After runs complete, attach the raw records and update this page, the [roadmap](../ROADMAP.md) and the [pilot](lifecycle-pilot.md).
 
 Related material: [evaluation methodology](../agent-engineering/evaluation.md), [lifecycle pilot](lifecycle-pilot.md), [cost harness](../../examples/cost-harness/README.md).

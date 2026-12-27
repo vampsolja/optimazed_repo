@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="The local MCP integration exposes narrow tools over the same core. The conformance checks describe verified behavior and remaining differences.">
+<title>AI SDLC Control Plane — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="../agent-engineering/agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="../agent-engineering/computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="../agent-engineering/evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="../agent-engineering/harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="../agent-engineering/long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="../agent-engineering/model-routing.html">Model routing and token budget</a></li>
+<li><a href="../agent-engineering/repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="../agent-engineering/research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="../agent-engineering/self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="../agent-engineering/skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="../agent-engineering/skills-design.html">Designing custom skills</a></li>
+<li><a href="../agent-engineering/spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="../agent-engineering/subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="../agent-engineering/workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="../ecosystem/repository-patterns.html">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="../opencode/README.html">OpenCode in this repository</a></li>
+<li><a href="../opencode/skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="../opencode/token-optimization-plan.html">Token and resource optimization in OpenCode</a></li>
+<li><a href="../plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="../plans/remediation-log.html">Remediation log</a></li>
+<li><a href="../plans/remediation.html">Repository remediation plan</a></li>
+<li><a href="../plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="README.html" class="active">AI SDLC Control Plane</a></li>
+<li><a href="adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="conformance.html">Integration conformance</a></li>
+<li><a href="gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="lifecycle-pilot.html">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="lifecycle.html">AI development lifecycle</a></li>
+<li><a href="mcp.html">Local MCP integration</a></li>
+<li><a href="roles.html">Roles, skills and autonomy</a></li>
+<li><a href="templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="templates/README.html">Artifact templates</a></li>
+<li><a href="templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="templates/design.html">Design: {{title}}</a></li>
+<li><a href="templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/sdlc/README.html">Русский</a></div>
+<article class="content">
+<h1 id="ai-sdlc-control-plane">AI SDLC Control Plane</h1>
+<p>The local <a href="mcp.html">MCP integration</a> exposes narrow tools over the same core. The <a href="conformance.html">conformance checks</a> describe verified behavior and remaining differences.</p>
+<p>An operating control plane for managing the full development lifecycle with AI. This is not a course or a link catalog: the product defines artifacts, roles, gates and checks that make bypassing verification, security, privacy, legal and human oversight visible, and that require evidence.</p>
+<h2 id="english-summary">English summary</h2>
+<p>AI SDLC Control Plane is an operating model and a local CLI for keeping AI-assisted software delivery auditable. It defines task artifacts, roles, gates and the evidence each gate requires, so skipped verification, security, privacy, legal and human-oversight checks stay visible.</p>
+<ul>
+<li>Start with <code>sdlc init &lt;task-id&gt;</code> (<code>new</code> is an alias); it creates <code>work/&lt;task-id&gt;/</code> from templates.
+</li>
+<li><code>check</code> validates artifacts and gates, <code>status</code> shows one task, <code>evidence</code> records test/review records, <code>gate</code> records an explicit owner decision, <code>learn</code> records a lesson, <code>migrate</code> upgrades schema v1 to v2.
+</li>
+<li>Exit codes: <code>0</code> success, <code>1</code> validation or operational error, <code>2</code> usage error, <code>3</code> open gates for <code>status</code>.
+</li>
+<li>Read the <a href="lifecycle.html">lifecycle</a>, <a href="weaknesses.html">AI weaknesses and controls</a>, <a href="roles.html">roles</a>, <a href="templates/README.html">templates</a> and <a href="task.schema.json"><code>task.schema.json</code></a>.
+</li>
+<li>Validation is structural: it does not authenticate approvers, prove evidence or sandbox execution, and it does not replace legal, security or domain review.
+</li>
+</ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>AI speeds up generation but systematically errs in planning, verification, security and evaluation of its own output. The product reduces the risks of these weaknesses not with promises but with mandatory artifacts and evidence. The control map is in <a href="weaknesses.html">AI weaknesses</a>; the full process is in the <a href="lifecycle.html">lifecycle</a>.</p>
+<h2 id="quick-start">Quick start</h2>
+<p>Create a task workspace:</p>
+<pre><code>sdlc init demo-task --title "Input value validation" --owner "team-or-person"</code></pre>
+<p>The command creates <code>work/demo-task/</code> with <code>task.json</code> and artifact templates. <code>new</code> remains a compatible alias. The <code>work/</code> directory is not committed. For a separate example in the repository, you can pass <code>--output examples/demo-task</code>; the existing <code>examples/sdlc-demo</code> is already populated and is not recreated.</p>
+<p>Check the state:</p>
+<pre><code>sdlc status work/demo-task</code></pre>
+<p><code>status</code> shows gates and returns <code>0</code> if everything is closed, <code>3</code> for open gates and <code>1</code> for a structural error. After filling in the artifacts and closing the gates, run:</p>
+<pre><code>sdlc check work/demo-task</code></pre>
+<p><code>check</code> validates the required fields of <code>task.json</code>, the presence of artifacts, required sections and gate closure; open gates produce exit 1. <code>check --all</code> in source mode checks <code>examples</code> and <code>work</code>, in installed mode only <code>work</code> — unless <code>--root</code> names other directories. The check is structural: a human or a separate reviewer evaluates whether the evidence is substantive.</p>
+<h2 id="cli-contract">CLI contract</h2>
+<table><tbody>
+<tr><td>Command</td><td>Purpose</td><td>JSON</td></tr>
+<tr><td><code>init &lt;id&gt;</code> (<code>new</code>)</td><td>Create a workspace from templates</td><td><code>--json</code>: <code>path</code>, <code>schema_version</code>, <code>files</code>, <code>next</code></td></tr>
+<tr><td>`check [path\</td><td>--all]`</td><td>Validate artifacts and gates</td><td><code>--json</code>: array of reports</td></tr>
+<tr><td><code>status &lt;path&gt;</code></td><td>Show the gates of one task</td><td><code>--json</code>: an object with the same fields as a <code>check</code> item</td></tr>
+<tr><td><code>evidence test</code> / <code>evidence review</code></td><td>Save test outcomes or an independent review report</td><td>One JSON record per invocation</td></tr>
+<tr><td><code>gate &lt;path&gt; &lt;gate&gt;</code></td><td>Record an explicit owner decision for one gate</td><td><code>--json</code>: <code>path</code>, <code>gate</code>, <code>status</code>, <code>updated_at</code></td></tr>
+<tr><td>`cycle queue\</td><td>next\</td><td>record\</td><td>run`</td><td>Prepare a portable handoff, record a result or run the OpenCode adapter</td><td><code>next</code> prints JSON</td></tr>
+<tr><td><code>review-packet</code></td><td>Collect recorded test outcomes for an exact revision</td><td>Versioned JSON on stdout</td></tr>
+<tr><td><code>learn &lt;path&gt;</code></td><td>Create a learning record</td><td><code>--json</code>: <code>path</code>, <code>task</code>, <code>created</code></td></tr>
+<tr><td><code>migrate &lt;path&gt;</code></td><td>Upgrade schema v1 to v2</td><td><code>--json</code>: <code>path</code>, <code>schema_version</code>, <code>migrated</code>, <code>autonomy_created</code>, <code>release_blocked</code></td></tr>
+</tbody></table>
+<p>Exit codes: <code>0</code> — success; <code>1</code> — validation or execution error; <code>2</code> — usage error (for example, a path was not passed); <code>3</code> — open gates for <code>status</code>. With <code>--json</code>, only a JSON document is printed to stdout, and diagnostics stay on stderr. The <code>path</code> and <code>files</code> fields contain the path as it was passed or constructed and are suitable for automation.</p>
+<p>Task creation uses exclusive file creation and refuses collisions, including symlinks. On failure it removes only completed files whose identity and bytes still match this invocation, and removes a newly created workspace only if it is empty. Pre-existing directories, <code>.DS_Store</code>, unrelated additions, edited or replaced files, and uncertain partial writes are preserved. Review any retained partial workspace before retrying; this is not protection against hostile concurrent filesystem mutation.</p>
+<h2 id="what-is-included">What is included</h2>
+<ul>
+<li><a href="lifecycle.html">Lifecycle</a> — stages, entry/exit criteria, artifacts and gates.
+</li>
+<li><a href="weaknesses.html">AI weaknesses and controls</a> — which risks the product reduces and what evidence it requires.
+</li>
+<li><a href="roles.html">Roles and skills</a> — who makes the decision and which procedures they use.
+</li>
+<li><a href="adapters.html">Harness adapters and starter profiles</a> — the two adapter tiers, the managed adapter protocol, the command-profile schema and starter one-shot profiles for headless harnesses.
+</li>
+<li><a href="gate-measurement.html">Gate measurement</a> — reproducible before/after protocol for time, defects and resource cost on a real task.
+</li>
+<li><a href="templates/README.html">Templates</a> — task contract, context pack, design, system card, autonomy plan, risk register, eval plan, release checklist, decision log and optional task/review/learning/incident records.
+</li>
+<li><a href="task.schema.json"><code>task.schema.json</code></a> — JSON Schema for <code>task.json</code>; structural validation is performed by the <code>sdlc</code> CLI.
+</li>
+<li><a href="../../examples/sdlc-demo/README.html">Example</a> — a synthetic task with pass and waived gates, showing the boundary of evidence.
+</li>
+<li><code>sdlc</code> — workspace creation, status, gate checking, evidence and gate-decision recording, schema migration and learning record.
+</li>
+<li><code>scripts/gate_measurement.py</code> — offline validation and aggregation of paired baseline/gated measurement records for <a href="gate-measurement.html">gate measurement</a>.
+</li>
+</ul>
+<h2 id="task-model">Task model</h2>
+<p>Each task is a separate directory:</p>
+<pre><code>work/&lt;task-id&gt;/
+├── task.json
+├── task-contract.md
+├── context-pack.md
+├── design.md
+├── system-card.md
+├── autonomy-plan.md
+├── risk-register.md
+├── eval-plan.md
+├── release-checklist.md
+└── decision-log.md</code></pre>
+<p><code>task.json</code> stores the identifier, owner, risk, autonomy level, budgets and gate statuses. Its structure is described in <a href="task.schema.json"><code>task.schema.json</code></a> (JSON Schema 2020-12): <code>sdlc check</code> validates types, required fields, enum values, ranges and the prohibition of extra properties, and then applies semantic rules that the schema cannot express (evidence hints, release gate order, approval for high risk). <code>autonomy-plan.md</code> defines allowed actions, scope, approvals, stop conditions and the kill switch. The CLI validates the policy structure and the presence of an approver/evidence before a high-risk release, but it does not authenticate the approver, verify the reliability of evidence, create a sandbox or enforce runtime tools/budgets. A reviewer must verify approval through a trusted channel, and the runtime must enforce the policy. For schema v1, the <code>sdlc migrate &lt;task-dir&gt;</code> command is available; the default is <code>approve</code> (for high risk, <code>suggest</code>). <code>learning-record.md</code> is created by the <code>learn</code> command; <code>incident-report.md</code> is added on an incident.</p>
+<h2 id="automation">Automation</h2>
+<p>A consolidated report on documentation, gates, sources, tests and the repo map is assembled by <code>python3 scripts/automate.py --write reports/status.md</code>; CI does this weekly. A human works through the <code>Human review queue</code> and makes decisions. Details: <a href="../automation.html">project automation</a>.</p>
+<h3 id="record-task-evidence">Record task evidence</h3>
+<p>Use the same revision identifier for the tested and reviewed code. The example uses a clean checkout: <code>HEAD</code> does not identify uncommitted changes. If testing a working diff, use an identifier for the exact snapshot instead. Run the test command from the project directory, then send the independent reviewer's report to the task:</p>
+<pre><code>revision=$(git rev-parse HEAD)
+sdlc evidence test --label unit --revision "$revision" work/demo-task -- python3 -m unittest discover -s tests
+sdlc review-packet work/demo-task --revision "$revision" &gt; review-packet.json
+sdlc evidence review work/demo-task --reviewer independent-reviewer --revision "$revision" &lt; review.md</code></pre>
+<p>The test command runs directly with the supplied arguments and retains its normal output streams. SDLC records its exit status and returns that status after writing the record. It records the arguments but does not store the test output. A review report comes from standard input (up to 65,536 characters); its reviewer and revision are supplied by the caller.</p>
+<p>Each invocation writes a separate <code>test-evidence-<em>.json</code> or <code>review-evidence-</em>.json</code> file in the task directory. Test evidence records the command arguments; do not pass secrets in those arguments. Reference the records from <code>eval-plan.md</code> or <code>risk-register.md</code>. The task owner evaluates the evidence and updates gate decisions in <code>task.json</code>. Recording evidence neither authenticates the reviewer nor changes gate status.</p>
+<p>The review packet contains the task ID, revision label, current gate states and matching test labels, timestamps and exit codes. Both successful and failed runs are included. An empty test list means there are no records with that exact label. The caller is responsible for matching the revision label to the code under review. Gate states reflect the current manifest and are independent of the selected revision. Provide the code changes and review criteria separately. Inspect the packet before sharing it because task IDs and test labels can disclose project details.</p>
+<h3 id="record-a-gate-decision">Record a gate decision</h3>
+<p>The owner records each decision explicitly; the CLI does not infer or approve a gate. For example:</p>
+<pre><code>sdlc gate work/demo-task intake --status pass --owner demo-owner --evidence "task-contract.md: criteria"
+sdlc gate work/demo-task implementation --status waived --owner demo-owner \
+  --evidence "decision-log.md: diff/commit" --reason "Demonstration task"</code></pre>
+<p><code>--status</code> is <code>pending</code>, <code>pass</code>, <code>fail</code> or <code>waived</code>. A <code>pass</code> or <code>waived</code> decision needs a non-empty <code>--owner</code> and <code>--evidence</code>; <code>waived</code> also needs <code>--reason</code>. The command validates the resulting task against the schema and gate rules before atomically replacing <code>task.json</code>, updates <code>updated_at</code>, and refuses tasks that already have validation errors. Concurrent gate commands are serialized with a short-lived <code>.gate.lock</code> directory and wait up to five seconds; remove that directory manually if a prior process crashed. The command does not authenticate the owner, edit <code>decision-log.md</code> or other artifacts, or execute tests. Use <code>--json</code> for machine-readable output. The release gate still requires prior gates and, for high risk, recorded human approval evidence.</p>
+<h3 id="opencode-tool-call-limit">OpenCode tool-call limit</h3>
+<p>The OpenCode plugin reads <code>autonomy.max_tool_calls</code> before invoking <code>sdlc_status</code>, <code>sdlc_check</code>, or a managed workspace tool. They share the limit for the same project, task ID, and OpenCode session. Authorization is checked first. Calls reserve a slot before starting the CLI, including calls whose CLI command later fails. Schema v1 tasks without an autonomy section use the compatibility default of 40 calls.</p>
+<p>The project-local <code>.sdlc-runtime/</code> directory stores reservations. The same session keeps its spent slots and lowest recorded limit across plugin restarts. Parallel workers on the same checkout reserve distinct slots. Keep this directory out of version control and restrict agent writes and shell access that could change it. A new task or session has its own budget. Task creation, direct CLI use and other OpenCode tools are outside this counter.</p>
+<p>The plugin limits a CLI subprocess to 15 seconds and forwards cancellation from the host.</p>
+<h3 id="managed-opencode-launch">Managed OpenCode launch</h3>
+<p>Use the installed CLI, bundled plugin directory and an OpenAI-compatible provider on macOS with OpenCode V2. Set the provider base URL in <code>SDLC_MODEL_ENDPOINT</code> and its model ID in <code>SDLC_MODEL_ID</code>. If the upstream requires a bearer token, supply it as <code>SDLC_PROVIDER_API_KEY</code>. The launcher keeps this credential out of the OpenCode environment.</p>
+<pre><code>sdlc run-opencode work/demo-task --plugin ai-sdlc-install/plugins/opencode \
+  --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID" \
+  --prompt "Inspect the task and identify the next gate."</code></pre>
+<p>The launcher creates a private OpenCode configuration and applies the task policy before starting a session. Use this entry point for managed runs. It limits SDLC tools to the assigned task.</p>
+<p>For an <code>approve</code> task, add <code>--approve-tools</code> to approve scoped writes and shell for that launch. The <code>act-with-audit</code> and <code>autonomous</code> policies enable these tools by default. A <code>suggest</code> task stays read-only. Set <code>filesystem_scope</code> to existing project-relative directories or the special value <code>task workspace</code>.</p>
+<ul>
+<li><code>sdlc_edit</code> writes UTF-8 text to a project-relative path in scope and preserves the mode of an existing file.
+</li>
+<li><code>sdlc_shell</code> runs Bash with a restricted set of system utilities such as <code>grep</code>, <code>sed</code>, and <code>diff</code>. Its working
+</li>
+</ul>
+<p>directory defaults to the first approved scope and can be set with a project-relative path.</p>
+<ul>
+<li>Workspace tools run in a separate OS sandbox. Their shared call budget includes denied attempts after tool
+</li>
+</ul>
+<p>authorization. The sandbox blocks direct network access, other tasks' files, writes to the policy manifest, Git metadata, and the budget directory. OpenCode invokes the tools through the gateway.</p>
+<ul>
+<li><code>max_steps</code> sets the OpenCode build agent's step limit. <code>max_runtime_minutes</code> covers startup and the whole run.
+</li>
+</ul>
+<p>At the deadline the launcher terminates both OpenCode processes and returns 124. Interrupting returns 130.</p>
+<ul>
+<li>An authenticated local gateway forwards chat completions to one configured endpoint. It applies <code>max_retries</code>
+</li>
+</ul>
+<p>across failed upstream calls, also caps repeated identical requests, and returns a terminal error when the limit is exhausted. It neither follows redirects nor forwards provider error bodies.</p>
+<ul>
+<li>The OS sandbox limits OpenCode to two local TCP ports for its private service and gateway. With <code>disabled</code>, the
+</li>
+</ul>
+<p>gateway accepts only a provider on <code>127.0.0.1</code>. With <code>allowlisted</code>, the provider origin must appear exactly in <code>network_allowlist</code>. With <code>required</code>, the operator selects the single endpoint. Remote endpoints require HTTPS. Unsupported hosts fail before launching OpenCode.</p>
+<h2 id="agent-handoff-cycle">Agent handoff cycle</h2>
+<p>Use <code>sdlc cycle queue --revision "$revision"</code> to list the next actions for a whole project's <code>work/</code> directory. The queue prints JSON with agent assignments, owner decisions, active attempts, completed tasks and invalid entries. It makes no model calls. Invalid entries produce exit code 1 while leaving other entries visible.</p>
+<p>Use <code>sdlc cycle next</code> to prepare a JSON assignment for the first pending gate. The planner, architect, implementer, verifier and reviewer receive different instructions and artifact references. Failed gates and the release gate require an owner decision. Once a receipt exists for an assignment, the cycle returns it to the owner.</p>
+<pre><code>sdlc cycle next work/demo-task --revision "$revision" &gt; assignment.json</code></pre>
+<p>Pass the assignment to a harness authorized for the project. Its policy fields describe the constraints to enforce. Use the same revision label for test evidence, review and the assignment. After an implementation changes the code, identify the resulting snapshot before recording verification evidence. The CLI uses the label supplied by the caller.</p>
+<pre><code>sdlc cycle record work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --harness "$harness" --model "$model" --exit-code "$exit_code" &lt; report.md</code></pre>
+<p>The CLI writes one receipt per assignment under the task's <code>.sdlc-cycle/</code> directory and rejects duplicates. The receipt names the harness, model, input revision and reported exit code. External harnesses supply their own results. The owner checks the evidence, references the receipt from the appropriate task artifact and records a decision with <code>sdlc gate</code>. Changed manifest state or revision invalidates an earlier assignment for new submissions. The next invocation after a gate decision picks up the next handoff. Use a higher <code>--attempt</code> value explicitly to prepare another run for the same gate and revision.</p>
+<p>On POSIX, <code>sdlc cycle schedule</code> selects the next ready assignment and routes it by role. Give it a trusted local JSON file with a <code>version</code> of <code>1</code> and a <code>roles</code> object. Each role has one explicit route. The supported roles are <code>planner</code>, <code>architect</code>, <code>implementer</code>, <code>verifier</code> and <code>reviewer</code>.</p>
+<pre><code>{
+  "version": 1,
+  "roles": {
+    "planner": {
+      "adapter": "external",
+      "harness": "local-harness",
+      "model": "local-model",
+      "runner": "sdlc-local-adapter",
+      "args": ["--profile", "planner"]
+    },
+    "architect": {
+      "adapter": "opencode",
+      "model": "local-model",
+      "plugin": "ai-sdlc-install/plugins/opencode",
+      "endpoint": "PROVIDER_BASE_URL"
+    }
+  }
+}</code></pre>
+<p>Replace <code>PROVIDER_BASE_URL</code> with the configured provider address. Run from the project root. Relative plugin paths are resolved from the caller. An external runner uses the project root as its working directory. Keep the routing file outside the checkout or track it without credentials. Scheduled adapters verify that the supplied revision is the complete commit ID of clean Git HEAD.</p>
+<pre><code>sdlc cycle schedule --config "$routes" --revision "$revision" --interval 5</code></pre>
+<p>Omit <code>--interval</code> for a single poll. A scheduler starts one assignment at a time per checkout and waits while an assignment is active or interrupted. A worker continues when the scheduler stops. Missing role routes leave those assignments queued. A writable <code>approve</code> implementation requires a separate owner launch with tool approval. Owner decisions advance the queue after the report has been checked. Use <code>--follow-head</code> in place of <code>--revision</code> to stay running across commits. The scheduler waits while the checkout has uncommitted changes and preserves pending owner decisions from earlier commits.</p>
+<p>On POSIX, use <code>sdlc cycle dispatch</code> to run the current assignment through a trusted external adapter. The worker continues after the calling scheduler exits. Use <code>sdlc cycle exec</code> with the same arguments for a foreground run.</p>
+<pre><code>sdlc cycle dispatch work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --harness "$harness" --model "$model" --runner "$adapter"</code></pre>
+<p>The adapter runs from the project root, reads the JSON assignment on stdin and writes a plain-text report to stdout. Use repeated <code>--runner-arg=VALUE</code> options to pass arguments directly to the adapter. The worker applies the manifest's wall-time limit to the adapter process group and records the report and exit code. Choose an adapter that enforces the assignment's filesystem, shell, network, step and retry policy before giving it access to the workspace. The assignment's <code>tools_approved</code> field carries the owner's explicit <code>--approve-tools</code> decision for a writable implementation at policy level <code>approve</code>.</p>
+<p>If the worker crashes, the queue keeps that assignment at <code>wait</code>. Once its worker and adapter process group have stopped, close the interrupted attempt with a receipt before deciding whether to retry.</p>
+<pre><code>sdlc cycle recover work/demo-task --revision "$revision" --assignment "$assignment_id" \
+  --reason "The worker stopped before it could record the report."</code></pre>
+<p>The managed DeepSeek Harness adapter runs on macOS with an isolated headless profile and gateway. Supply the installed app's <code>dsh</code> executable, the provider address and the model ID. To schedule this adapter, set a role's <code>adapter</code> to <code>deepseek</code> and supply <code>launcher</code>, <code>endpoint</code> and <code>model</code> in its route.</p>
+<pre><code>sdlc cycle deepseek work/demo-task --revision "$revision" --verify-git \
+  --launcher "$dsh" --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID"</code></pre>
+<p>For a writable implementation at policy level <code>approve</code>, add <code>--approve-tools</code>. The macOS sandbox enforces filesystem scopes and permits network connections only to the SDLC model gateway. The gateway enforces the provider policy, caps distinct model requests and retries, and checks the session tool-call count before returning each completion to the harness. The managed DeepSeek adapter disables Bash; run shell commands and tests separately under the operator's control. DeepSeek Harness uses its bundled headless profile and a fresh home directory for each assignment, so an existing session or user configuration has no role in the launch.</p>
+<p>Managed adapters reject pre-existing hard links in readable scopes, and the OpenCode workspace checks again before each operation. These checks do not protect against another local process changing the workspace concurrently; use a workspace isolated from untrusted local processes.</p>
+<p>The managed OpenCode adapter runs the same assignment on macOS and saves its response as a receipt.</p>
+<pre><code>sdlc cycle run work/demo-task --revision "$revision" --plugin ai-sdlc-install/plugins/opencode \
+  --endpoint "$SDLC_MODEL_ENDPOINT" --model "$SDLC_MODEL_ID"</code></pre>
+<p>Add <code>--verify-git</code> when the revision is a full Git commit ID. It checks that HEAD matches and the worktree is clean before the launch. Git index flags that hide tracked paths, including sparse-checkout flags, block this check. Read-only runs check the snapshot again before recording the receipt. Receipts record the checks actually performed. A report imported from an external harness carries a caller-supplied revision.</p>
+<p>Managed runs force read-only access for planning, design, verification and review. For implementation, the manifest and the optional <code>--approve-tools</code> flag govern workspace access. An already recorded assignment returns the existing receipt without calling the provider. An active marker yields <code>wait</code> and blocks report import for that attempt. A crash can leave this marker under <code>.sdlc-runtime/</code>. Check that the run has stopped before removing it. CI continues to check owner gate decisions.</p>
+<h2 id="self-learning">Self-learning</h2>
+<p>If a trigger from <a href="../agent-engineering/self-learning.html">agent self-learning</a> fires, create a learning record:</p>
+<pre><code>sdlc learn work/demo-task</code></pre>
+<p>Fill in the trigger, evidence, lesson, target, scope/expiry and verification. A rule becomes part of the project only after human review, especially for <code>AGENTS.md</code> and skills; the effect is measured after activation. One record per task; <code>--force</code> replaces it, so keep the previous version.</p>
+<p>Find records relevant to a later task with <code>sdlc learning-search work "retrieval" --verify</code>. The result is a review queue, not proof that a lesson is approved or current. See <a href="../agent-engineering/self-learning.html#9-how-to-apply-what-has-been-accumulated">agent self-learning</a> for the search limits and review procedure.</p>
+<p>Use <code>sdlc technology init work/demo-task "retrieval"</code> to prepare a technology research record and <code>sdlc technology check work/demo-task</code> to find missing or outdated fields. After the check passes, <code>sdlc technology propose work/demo-task</code> creates a draft learning record without replacing an existing one. A successful check is not evidence verification or approval; the <a href="../agent-engineering/self-learning.html#researching-a-technology">research workflow</a> describes the limits and the handoff to a learning record.</p>
+<p>An explicit <code>sdlc technology probe</code> can compare an allowlisted HTTPS source with a baseline fingerprint. It does not save or verify the source content. See the research workflow for network policy, status and timeout limitations. An explicit <code>sdlc technology inspect</code> returns a bounded untrusted text excerpt for research; it neither verifies the source nor changes project instructions.</p>
+<h2 id="scenario-with-an-agent">Scenario with an agent</h2>
+<ol>
+<li>The agent applies <a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">sdlc-intake</a> and fills in the task contract.
+</li>
+<li>You create the workspace via <code>new</code> or manually and confirm the boundaries and risk.
+</li>
+<li>The agent makes the minimal diff and updates the decision log.
+</li>
+<li>The agent applies <a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">sdlc-verify</a> and fills in the eval plan only with real evidence.
+</li>
+<li>Before release, the agent or a human applies <a href="../../reference/opencode/skills/sdlc-release/SKILL.html">sdlc-release</a>.
+</li>
+<li>For independent verification, use the read-only <a href="../../reference/opencode/agents/sdlc-release-reviewer.html">sdlc-release-reviewer</a>.
+</li>
+</ol>
+<p>The agent does not gain the right to mark a gate <code>pass</code> without evidence. If there is no evidence, the correct result is <code>pending</code> or <code>fail</code>.</p>
+<h2 id="gates">Gates</h2>
+<table><tbody>
+<tr><td>Gate</td><td>When pass</td><td>Minimum evidence</td></tr>
+<tr><td>intake</td><td>Task, users, criteria and non-goals are recorded</td><td>task-contract</td></tr>
+<tr><td>design</td><td>Decision, alternatives, risks and rollback are described</td><td>design, system card</td></tr>
+<tr><td>plan</td><td>Plan, stop conditions and owners are defined</td><td>task-contract</td></tr>
+<tr><td>implementation</td><td>The change is limited and reproducible</td><td>decision-log.md with diff/commit</td></tr>
+<tr><td>verification</td><td>Criteria are verified by tests or eval</td><td>eval-plan</td></tr>
+<tr><td>review</td><td>Risks, security and privacy are checked independently</td><td>risk-register, review notes</td></tr>
+<tr><td>release</td><td>Rollback, monitoring and owner are ready</td><td>release-checklist</td></tr>
+</tbody></table>
+<p>A gate with status <code>pass</code> requires non-empty <code>owner</code> and <code>evidence</code>, and the evidence must reference the expected artifact; for implementation, the evidence is <code>decision-log.md</code> with a diff/commit inside. <code>waived</code> additionally requires a reason. Release cannot be <code>pass</code> while previous gates are not <code>pass</code> or <code>waived</code>. Conformance of evidence to the table is checked structurally; a human evaluates its sufficiency.</p>
+<h2 id="rules">Rules</h2>
+<ul>
+<li>Do not mark a gate <code>pass</code> if the evidence is not reproducible.
+</li>
+<li>Do not replace eval, security review and legal review with a link to this document.
+</li>
+<li>Do not use automatic source updates as confirmation of content.
+</li>
+<li>Do not publish secrets, personal data or local paths in artifacts.
+</li>
+<li>High-risk decisions require human approval and specialist review.
+</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<p>The product helps organize work and makes gaps visible. It does not guarantee model correctness and does not replace a legal opinion, a security audit or domain expertise. The checks do not execute code from the workspace and reject symlink artifacts; they do not confirm the safety of content. Recording evidence or a gate decision does not authenticate the reviewer or owner. If evidence is missing, the correct status is <code>pending</code> or <code>fail</code>, not <code>pass</code>.</p>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

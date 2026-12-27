@@ -11,6 +11,7 @@ Automation runs deterministic checks and assembles a report for a human. It does
 - unit tests;
 - a local repo map;
 - an inventory of prompt/config files;
+- scanning local technology research records for missing or stale fields and queuing them for review;
 - the consolidated `reports/status.md` report.
 
 ## What remains with humans
@@ -42,6 +43,19 @@ The `Project automation` workflow runs weekly and manually:
 - publishes the report to the job summary;
 - uploads `reports/status.md` as an artifact;
 - fails the job if an automated check did not pass.
+
+The research scan only sees the checkout's local `work/` directory. This repository
+ignores `work/`, so the hosted workflow does not see a developer's local tasks;
+run the audit in that workspace or arrange an explicitly authorized data source.
+An incomplete research record is a review item, not an automated check failure;
+an unreadable record fails the scan. Configured local source snapshots are compared
+with their recorded fingerprints. No source is fetched or verified by the scan.
+
+An operator can opt in to network checks with `--technology-watch sources.json`;
+`--technology-root` selects the task root. Changed sources and sources without a
+baseline appear in the human queue; probe failures fail the check. See the
+[source-watch configuration](agent-engineering/self-learning.md#researching-a-technology).
+The default invocation and hosted schedule do not enable this option.
 
 The `Quality` workflow on push and pull request additionally runs unit tests, documentation checks, `markdownlint-cli2` and `scripts/secret_scan.py`. `CodeQL` runs static analysis of Python if code scanning is enabled in the repository; `Dependabot` updates actions and Python dependencies.
 

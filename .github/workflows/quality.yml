@@ -73,9 +73,15 @@ jobs:
       - name: Check installed CLI outside the checkout
         run: |
           cd "$(mktemp -d)"
-          sdlc --version
+          test "$(sdlc --version)" = "sdlc 1.4.0"
           python3 -c 'from sdlc.adapters import opencode'
           python3 -c 'from sdlc.mcp import server'
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | sdlc-mcp > mcp-responses.jsonl
+          python3 -c 'import json; a=[json.loads(line) for line in open("mcp-responses.jsonl")]; assert a[0]["result"]["serverInfo"] == {"name": "sdlc", "version": "1.4.0"}; assert {x["name"] for x in a[1]["result"]["tools"]} == {"sdlc_status", "sdlc_check", "sdlc_task_create", "sdlc_evidence_record"}'
+          sdlc conformance cli
+          sdlc conformance mcp
+          sdlc conformance fake-app
           sdlc init ci-smoke --title "Packaging smoke" --owner ci > init.txt
           grep -Fx "Check: sdlc check work/ci-smoke" init.txt
           test -f work/ci-smoke/task-contract.md
@@ -114,6 +120,7 @@ jobs:
               raise SystemExit("Detached worker did not record a receipt")
           PYTEST
           sdlc evidence test --label packaging --revision smoke work/ci-smoke -- python3 -c 'pass'
+          python3 -c 'import glob,json; [p]=glob.glob("work/ci-smoke/test-evidence-*.json"); e=json.load(open(p)); assert e["command_argv"] == ["python3", "-c", "pass"], e'
           sdlc review-packet work/ci-smoke --revision smoke > packet.json
           python3 -c 'import json; p=json.load(open("packet.json")); [test]=p["tests"]; assert test["exit_code"] == 0 and p["current_gates"]["review"] == "pending"'
           status_code=0
@@ -123,8 +130,17 @@ jobs:
           sdlc check --all --json > result.json || check_code=$?
           test "$check_code" -eq 1
           python3 -c 'import json; [task] = json.load(open("result.json")); assert not task["errors"], task; assert task["open_gates"], task'
+          scoped_code=0
+          sdlc check --all --project-only --json > scoped-result.json || scoped_code=$?
+          test "$scoped_code" -eq 1
+          python3 -c 'import json; [task] = json.load(open("scoped-result.json")); assert not task["errors"] and task["open_gates"], task'
+          ln -s .. work/symlink-check
+          if sdlc check --all --project-only --json > scoped-denied.json; then exit 1; fi
+          test ! -s scoped-denied.json
+          rm work/symlink-check
           sdlc learn work/ci-smoke
           test -f work/ci-smoke/learning-record.md
+          env -u PYTHONPATH python3 "$GITHUB_WORKSPACE/examples/learning-cycle/demo.py"
           cp -R "$GITHUB_WORKSPACE/examples/sdlc-demo" .
           sdlc check sdlc-demo
       - name: Upload verified install bundle

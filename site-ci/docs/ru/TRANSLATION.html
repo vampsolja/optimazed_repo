@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="Английский — канонический язык репозитория. Русский — дополнительный полный перевод.">
+<title>Политика перевода — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../README.ru.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Поиск по документации..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Документация</div>
+<ul>
+<li><a href="MAINTENANCE.html">Поддержка актуальности</a></li>
+<li><a href="POSITIONING.html">Позиционирование продукта</a></li>
+<li><a href="QUALITY.html">Актуальность и качество материалов</a></li>
+<li><a href="README.html">Карта документации</a></li>
+<li><a href="ROADMAP.html">План развития</a></li>
+<li><a href="TRANSLATION.html" class="active">Политика перевода</a></li>
+<li><a href="agent-engineering/agent-to-agent-protocol.html">A2A: взаимодействие агентов</a></li>
+<li><a href="agent-engineering/computer-use-agents.html">Computer use: агенты, управляющие интерфейсом</a></li>
+<li><a href="agent-engineering/evaluation.html">Оценка coding agents на своих задачах</a></li>
+<li><a href="agent-engineering/harnesses-and-costs.html">Coding agents: харнес, стоимость и безопасность</a></li>
+<li><a href="agent-engineering/long-context-and-memory.html">Long context и память агента</a></li>
+<li><a href="agent-engineering/model-routing.html">Маршрутизация моделей и бюджет токенов</a></li>
+<li><a href="agent-engineering/repo-map.html">Repo map: дешёвая карта проекта</a></li>
+<li><a href="agent-engineering/research-pipeline.html">Research pipeline: источники, статус и evidence</a></li>
+<li><a href="agent-engineering/self-learning.html">Самообучение агентов в проекте</a></li>
+<li><a href="agent-engineering/skill-evaluation.html">Поведенческая оценка skills</a></li>
+<li><a href="agent-engineering/skills-design.html">Проектирование custom skills</a></li>
+<li><a href="agent-engineering/spec-driven-development.html">Spec-driven разработка с coding-агентом</a></li>
+<li><a href="agent-engineering/subagent-workflow.html">Subagent workflow: brief, review и fix loop</a></li>
+<li><a href="agent-engineering/workflow.html">Рабочий цикл coding agent</a></li>
+<li><a href="ai-engineering/README.html">Карта AI/ML lifecycle</a></li>
+<li><a href="ai-engineering/agent-gateway-operations.html">Agent gateway: сессии, capacity и metering</a></li>
+<li><a href="ai-engineering/agents-and-orchestration.html">Agents и orchestration в AI-продуктах</a></li>
+<li><a href="ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="ai-engineering/autonomous-agents.html">Автономные агенты: полномочия, лимиты и контроль</a></li>
+<li><a href="ai-engineering/cost-and-efficiency.html">Стоимость и эффективность AI-систем</a></li>
+<li><a href="ai-engineering/data-governance.html">Данные для AI-систем: подготовка и управление</a></li>
+<li><a href="ai-engineering/evaluation.html">Оценка AI-систем</a></li>
+<li><a href="ai-engineering/guardrails-and-red-team.html">Guardrails и red team</a></li>
+<li><a href="ai-engineering/human-oversight.html">Human oversight и UX проверки</a></li>
+<li><a href="ai-engineering/infosec-and-legal.html">InfoSec и legal readiness для AI-систем</a></li>
+<li><a href="ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="ai-engineering/multimodal-systems.html">Мультимодальные AI-системы</a></li>
+<li><a href="ai-engineering/observability.html">Наблюдаемость AI-систем</a></li>
+<li><a href="ai-engineering/predictive-ml.html">Predictive и classical ML</a></li>
+<li><a href="ai-engineering/privacy-and-incidents.html">Privacy и инциденты в AI-системах</a></li>
+<li><a href="ai-engineering/problem-framing-and-model-choice.html">Постановка AI-задачи и выбор модели</a></li>
+<li><a href="ai-engineering/prompting-and-context.html">Prompting и управление контекстом</a></li>
+<li><a href="ai-engineering/rag-systems.html">RAG и retrieval-системы</a></li>
+<li><a href="ai-engineering/risk-management.html">Управление рисками AI-систем</a></li>
+<li><a href="ai-engineering/serving-and-operations.html">Model serving и production-эксплуатация</a></li>
+<li><a href="ai-engineering/small-models-on-device.html">Небольшие модели и on-device inference</a></li>
+<li><a href="ai-engineering/system-card-template.html">System card: шаблон</a></li>
+<li><a href="ai-engineering/training-and-adaptation.html">Обучение и адаптация моделей</a></li>
+<li><a href="automation.html">Автоматизация проекта</a></li>
+<li><a href="case-studies/quality-gates.html">Case study: покрытие локальных quality gates</a></li>
+<li><a href="ecosystem/repository-patterns.html">Обзор практик в репозиториях coding agents</a></li>
+<li><a href="fundamentals/llm-core.html">LLM: практическая база</a></li>
+<li><a href="github/pull_request_template.html">Без названия</a></li>
+<li><a href="mcp/README.html">MCP: выбор и подключение</a></li>
+<li><a href="mcp/tool-design.html">MCP tool design: контракт, lifecycle и evidence</a></li>
+<li><a href="opencode/README.html">OpenCode в этом репозитории</a></li>
+<li><a href="opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+<li><a href="opencode/skills-and-agents.html">Skills и агенты в OpenCode</a></li>
+<li><a href="opencode/token-optimization-plan.html">Оптимизация токенов и ресурсов в OpenCode</a></li>
+<li><a href="plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="plans/remediation-log.html">Журнал ремедиации</a></li>
+<li><a href="plans/remediation.html">План ремедиации репозитория</a></li>
+<li><a href="plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="project-prompt.html">Промт для развития проекта</a></li>
+<li><a href="reference/third-party.html">Сторонние материалы и лицензии</a></li>
+<li><a href="sdlc/README.html">AI SDLC Control Plane</a></li>
+<li><a href="sdlc/adapters.html">Адаптеры harness и стартовые профили</a></li>
+<li><a href="sdlc/conformance.html">Совместимость интеграций</a></li>
+<li><a href="sdlc/gate-measurement.html">Измерение SDLC gates на реальной задаче</a></li>
+<li><a href="sdlc/lifecycle-pilot.html">Пилот SDLC: подсказка для команды `check`</a></li>
+<li><a href="sdlc/lifecycle.html">Жизненный цикл AI-разработки</a></li>
+<li><a href="sdlc/mcp.html">Локальная интеграция MCP</a></li>
+<li><a href="sdlc/roles.html">Роли, skills и автономность</a></li>
+<li><a href="sdlc/templates/AGENTS.html">Инструкции интеграции SDLC</a></li>
+<li><a href="sdlc/templates/README.html">Шаблоны артефактов</a></li>
+<li><a href="sdlc/templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="sdlc/templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="sdlc/templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="sdlc/templates/design.html">Design: {{title}}</a></li>
+<li><a href="sdlc/templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="sdlc/templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="sdlc/templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="sdlc/templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="sdlc/templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="sdlc/templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="sdlc/templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="sdlc/templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="sdlc/templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="sdlc/templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="sdlc/weaknesses.html">Слабости ИИ и контроли</a></li>
+</ul>
+<div class="group">Обзор</div>
+<ul>
+<li><a href="../../README.ru.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.ru.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.ru.html">Как участвовать</a></li>
+<li><a href="../../CODE_OF_CONDUCT.ru.html">Кодекс поведения</a></li>
+<li><a href="../../SECURITY.ru.html">Политика безопасности</a></li>
+<li><a href="../../SUPPORT.ru.html">Поддержка</a></li>
+<li><a href="../../GOVERNANCE.ru.html">Governance</a></li>
+</ul>
+<div class="group">Примеры</div>
+<ul>
+<li><a href="../../examples/ru/agent-eval/README.html">Офлайн agent/eval-пример</a></li>
+<li><a href="../../examples/ru/cost-harness/README.html">Cost harness: tokens, время и retry</a></li>
+<li><a href="../../examples/ru/learning-cycle/README.html">Офлайн-пример самообучения</a></li>
+<li><a href="../../examples/ru/rag-offline/README.html">Офлайн hybrid RAG-пример</a></li>
+<li><a href="../../examples/ru/rag-offline/data/access-policy.html">Закрытый контур</a></li>
+<li><a href="../../examples/ru/rag-offline/data/architecture.html">Архитектура «Ласточки»</a></li>
+<li><a href="../../examples/ru/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/ru/rag-offline/data/limits.html">Ограничения</a></li>
+<li><a href="../../examples/ru/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/ru/rag-real/README.html">RAG на реальном корпусе</a></li>
+<li><a href="../../examples/ru/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/ru/sdlc-demo/autonomy-plan.html">Autonomy plan: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/context-pack.html">Context pack: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/decision-log.html">Decision log: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/design.html">Design: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/eval-plan.html">Eval plan: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/learning-record.html">Learning record: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/release-checklist.html">Release checklist: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/risk-register.html">Risk register: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/system-card.html">System card: Проверка длины входного значения</a></li>
+<li><a href="../../examples/ru/sdlc-demo/task-contract.html">Task contract: Проверка длины входного значения</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../TRANSLATION.html">English</a></div>
+<article class="content">
+<h1 id="политика-перевода">Политика перевода</h1>
+<p>Английский — канонический язык репозитория. Русский — дополнительный полный перевод.</p>
+<h2 id="раскладка">Раскладка</h2>
+<ul>
+<li>Канонический английский: <code>README.md</code>, корневые политики, <code>docs/<strong></code>, <code>examples/</strong></code>, <code>.opencode/<strong></code>, <code>.github/</strong></code>.
+</li>
+<li>Русский: <code>README.ru.md</code>, корневые <code>*.ru.md</code>, <code>docs/ru/<strong></code>, <code>examples/ru/</strong></code>.
+</li>
+<li>Неактивные русские копии skills и agents лежат в <code>docs/ru/opencode/</code>; это справочный материал, OpenCode их не загружает.
+</li>
+</ul>
+<h2 id="правила">Правила</h2>
+<ul>
+<li>Сохраняйте смысл, факты, числа, даты, версии, ID задач и порядок разделов.
+</li>
+<li>Сохраняйте структуру Markdown: заголовки, списки, таблицы, блоки кода, ключи frontmatter, относительные ссылки и якоря.
+</li>
+<li>Не переводите код, CLI-команды, пути, идентификаторы, названия продуктов, аббревиатуры и ключи схем.
+</li>
+<li>Не добавляйте внешние адреса, нумерованные цитаты, цены, рейтинги и модельные таблицы.
+</li>
+<li>Не добавляйте утверждения и примеры, которых нет в источнике.
+</li>
+<li>Переводите значения <code>description</code> во frontmatter. Ключи <code>name</code>, <code>mode</code>, permissions и остальные оставляйте без изменений.
+</li>
+<li>Русские копии остаются на русском; при английском проходе их повторно не переводят.
+</li>
+<li>Если термин неоднозначен, сохраните смысл источника и сообщите о термине, не угадывайте.
+</li>
+</ul>
+<h2 id="навигация-сайта">Навигация сайта</h2>
+<p>Сайт документации включает английскую и русскую главные страницы и журналы изменений. Переключатель языка отображается только тогда, когда соответствующая страница включена в сборку сайта. У справочных страниц без опубликованной пары переключатель отсутствует.</p>
+<p>Заголовок боковой панели ведёт на главную страницу текущего языка по пути относительно текущей страницы. Если русская главная страница не собрана, используется английская.</p>
+<h2 id="проверки-публикации-сайта">Проверки публикации сайта</h2>
+<p>Сайт публикует корневые политики и явно разрешённые справочные страницы навыков, агентов и pull request в формате HTML. Загружаемые лицензии, скрипты, схемы, данные кейсов и формы обращений ограничены списком <code>SITE_ASSETS</code> в <code>scripts/build_site.py</code>. Эти списки не публикуют конфигурацию, workflow, файлы окружения, неразрешённые справочные файлы и исходники с символическими ссылками. Каждая страница ссылается на сгенерированную SVG-иконку и её ICO-запасной вариант в корне сайта, а сборка создаёт <code>robots.txt</code>; иконки не копируются из исходников репозитория. Если передан развёрнутый базовый адрес, сборка также создаёт <code>sitemap.xml</code> с датами <code>lastmod</code> для каждой страницы из истории git (страницы без истории пропускают это поле) и объявляет его в <code>robots.txt</code>.</p>
+<p>Проверенные исходники из скрытых каталогов публикуются в <code>reference/</code>; ссылки переписываются на это публичное пространство путей. Скрытые каталоги целиком в сайт не копируются.</p>
+<p>Сборка автоматически проверяет локальные ссылки HTML, загружаемые файлы, ссылки на скрипты, изображения и стили, а также HTML-якоря. Любая ошибка блокирует успешную сборку. Для независимого повторения офлайн-проверки выполните <code>python3 scripts/check_site.py --site site</code>; проверка не обращается к внешним адресам и не выполняет клиентский поиск.</p>
+<h2 id="безопасность-содержимого-поиска">Безопасность содержимого поиска</h2>
+<p>Поиск использует DOM-элементы и <code>textContent</code> для заголовков, фрагментов, сообщений о загрузке, сбое и отсутствии результатов вместо подстановки строк HTML. Ссылки должны вести на HTML-страницы с протоколом и origin сайта, внутри его корневого пути, без встроенных учётных данных. Некорректные записи индекса игнорируются.</p>
+<p>Индекс загружается не более одного раза на страницу, одновременно выполняется только один запрос. Отклонённый запрос, ошибочный HTTP-статус, некорректный JSON или индекс не в виде массива показывают локализованное сообщение о сбое с кнопкой повтора; ввод текста сам по себе не повторяет запрос, поэтому сбойный сервер не опрашивается. Диагностика не попадает на страницу, а поздний сбой не заполняет очищенный запрос.</p>
+<p>Выполните <code>python3 -m unittest tests.test_search_js -v</code> для запуска исполняемых регрессионных тестов поиска. Они используют установленный Node.js и встроенные модули без сторонней DOM-зависимости; при отсутствии Node.js тесты сообщают о пропуске. Покрытие Python-инструментов не измеряет покрытие JavaScript.</p>
+<h2 id="безопасный-каталог-сборки">Безопасный каталог сборки</h2>
+<p><code>python3 scripts/build_site.py --out site</code> принимает только пути внутри репозитория. Корень репозитория и его предки, пути исходников и рабочих пространств, скрытые пути и пути с символическими ссылками отклоняются. Допускается отсутствующий или пустой каталог; непустой требует корректного манифеста владения <code>.site-build.json</code> с совпадающими хешами сгенерированных файлов и без неизвестных элементов. Передайте развёрнутый базовый адрес через <code>--base-url</code> (или <code>SITE_BASE_URL</code>), чтобы получить абсолютный <code>sitemap.xml</code> и объявить его в <code>robots.txt</code>; без него сборка пропускает sitemap, а не пишет относительные адреса.</p>
+<p>Генератор создаёт страницы и проверяет ссылки во временном промежуточном каталоге до публикации. Проверка отклоняет сломанные локальные ссылки, отсутствующие ресурсы, отсутствующие якоря и повторяющиеся HTML <code>id</code> на странице; повторяющиеся заголовки получают суффиксы <code>-2</code>, <code>-3</code> и далее. Перед публикацией он повторно проверяет владение, заменяет сгенерированные файлы по отдельности и удаляет только проверенные устаревшие файлы и их пустые каталоги. Существующий каталог результата никогда не удаляется рекурсивно. Ошибка генерации или проверки ссылок оставляет предыдущий результат нетронутым.</p>
+<p>Старые сборки без манифеста, изменённый результат и каталоги с пользовательскими файлами автоматически не присваиваются генератору и не очищаются. Сохраните их и выберите новый путь, например <code>python3 scripts/build_site.py --out site/preview</code>. После прерванной публикации следующий запуск откажется продолжать, а не будет автоматически восстанавливать результат. Избегайте одновременных сборок и правок; эти проверки не являются песочницей против враждебного изменения файловой системы.</p>
+<h2 id="создание-отсутствующих-черновиков">Создание отсутствующих черновиков</h2>
+<p>Запустите <code>python3 scripts/create_ru_copies.py</code>, чтобы создать отсутствующие русские страницы из отслеживаемых канонических Markdown-файлов. Скрипт сохраняет существующие файлы и символические ссылки, исключает русские пути и переписывает относительные ссылки вне блоков кода. Его можно запускать из любого рабочего каталога.</p>
+<p>Новые черновики содержат английский исходный текст: переведите и проверьте их перед публикацией. Генератор не обновляет существующие переводы; синхронизируйте их вручную. Затем запустите <code>python3 scripts/check_translations.py</code> и <code>python3 scripts/check_docs.py</code>. Проверка соответствия подтверждает наличие копий, а не качество перевода.</p>
+<h2 id="глоссарий">Глоссарий</h2>
+<table><tbody>
+<tr><td>Русский</td><td>Английский</td></tr>
+<tr><td>задача</td><td>task</td></tr>
+<tr><td>контур</td><td>control plane</td></tr>
+<tr><td>артефакт</td><td>artifact</td></tr>
+<tr><td>доказательство / evidence</td><td>evidence</td></tr>
+<tr><td>проверка</td><td>check / verification (по контексту)</td></tr>
+<tr><td>шлюз / gate</td><td>gate</td></tr>
+<tr><td>критерий готовности</td><td>acceptance criterion</td></tr>
+<tr><td>рабочее пространство</td><td>workspace</td></tr>
+<tr><td>журнал решений</td><td>decision log</td></tr>
+<tr><td>оценка</td><td>evaluation</td></tr>
+<tr><td>измерение</td><td>measurement</td></tr>
+<tr><td>наблюдение</td><td>observation</td></tr>
+<tr><td>ограничение</td><td>limitation</td></tr>
+<tr><td>риск</td><td>risk</td></tr>
+<tr><td>воспроизводимый</td><td>reproducible</td></tr>
+<tr><td>первоисточник</td><td>primary source</td></tr>
+<tr><td>свежесть</td><td>freshness</td></tr>
+<tr><td>достоверность</td><td>reliability</td></tr>
+<tr><td>утверждение</td><td>claim</td></tr>
+<tr><td>руководство</td><td>guide</td></tr>
+<tr><td>навык / skill</td><td>skill</td></tr>
+<tr><td>агент</td><td>agent</td></tr>
+<tr><td>подсказка / prompt</td><td>prompt</td></tr>
+<tr><td>контекст</td><td>context</td></tr>
+<tr><td>повтор / retry</td><td>retry</td></tr>
+<tr><td>стоимость</td><td>cost</td></tr>
+<tr><td>задержка</td><td>latency</td></tr>
+<tr><td>развёртывание</td><td>deployment</td></tr>
+<tr><td>наблюдаемость</td><td>observability</td></tr>
+<tr><td>защитные ограничения / guardrails</td><td>guardrails</td></tr>
+<tr><td>красная команда</td><td>red team</td></tr>
+<tr><td>обучение</td><td>training</td></tr>
+<tr><td>дообучение</td><td>fine-tuning</td></tr>
+<tr><td>выравнивание</td><td>alignment</td></tr>
+<tr><td>рассуждение</td><td>reasoning</td></tr>
+</tbody></table>
+</article>
+<div class="pager">
+<div><span>Предыдущая</span><a href="../../README.ru.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Следующая</span><a href="../../examples/ru/sdlc-demo/task-contract.html">Task contract: Проверка длины входного значения</a></div>
+</div>
+<footer class="site">Статическая документация, собранная scripts/build_site.py. Обновляется при изменении Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Ничего не найдено.";</script>
+<script>var SEARCH_LOADING = "Загрузка поиска..."; var SEARCH_ERROR = "Поиск недоступен. Повторите попытку."; var SEARCH_RETRY = "Повторить поиск";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

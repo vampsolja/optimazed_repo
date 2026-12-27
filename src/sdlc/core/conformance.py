@@ -9,7 +9,23 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def conformance_project():
+    """Retain the workspace if an active detached worker cannot be confirmed stopped."""
+    directory = tempfile.mkdtemp(prefix="sdlc-conformance-")
+    try:
+        yield directory
+    except TimeoutError as error:
+        raise TimeoutError(f"{error}; workspace retained at {directory} for inspection") from error
+    except BaseException:
+        shutil.rmtree(directory)
+        raise
+    else:
+        shutil.rmtree(directory)
 
 
 def compare_results(expected: dict, actual: dict) -> list[str]:
@@ -17,7 +33,7 @@ def compare_results(expected: dict, actual: dict) -> list[str]:
             if key not in expected or key not in actual or expected[key] != actual[key]]
 
 
-def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
+def run_fake_assignment(root: Path, task: Path, run, config: dict, via_mcp: bool = False) -> dict:
     from sdlc import cli
 
     git = shutil.which("git")
@@ -32,6 +48,10 @@ def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
         return subprocess.run([git, "-C", str(root), "-c", "core.hooksPath=/dev/null", *args],
                               capture_output=True, text=True, check=True, env=git_env).stdout.strip()
 
+    manifest_path = task / "task.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["autonomy"]["max_runtime_minutes"] = 1
+    manifest_path.write_text(json.dumps(manifest))
     execute("init", "--quiet")
     (root / ".gitignore").write_text("/work/\n/.sdlc-runtime/\n")
     args = [str(cli.RESOURCE_DIR / "conformance" / "fake_app.py") if arg == "@fixture" else arg
@@ -43,10 +63,21 @@ def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
     execute("add", ".gitignore", "routes.json")
     execute("-c", "user.name=SDLC", "-c", "user.email=sdlc@example.invalid", "commit", "--quiet", "-m", "fixture")
     revision = execute("rev-parse", "HEAD")
-    scheduled = run("cycle", "schedule", "--root", root / "work", "--config", config_path, "--revision", revision)
+    if via_mcp:
+        message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                   "params": {"name": "sdlc_cycle_schedule", "arguments": {"revision": revision}}}
+        process = subprocess.run([sys.executable, "-m", "sdlc.mcp.server", "--routes", str(config_path)],
+                                 cwd=root, input=json.dumps(message) + "\n", text=True, capture_output=True, check=True,
+                                 env={**os.environ, "PYTHONPATH": str(cli.PACKAGE_DIR.parent)})
+        response = json.loads(process.stdout)["result"]
+        if response.get("isError"):
+            raise ValueError(f"MCP scheduling failed: {response}")
+        scheduled = response["structuredContent"]["data"]
+    else:
+        scheduled = run("cycle", "schedule", "--root", root / "work", "--config", config_path, "--revision", revision)
     if scheduled.get("action") != "dispatched" or scheduled.get("adapter") != "command":
         raise ValueError(f"command adapter was not dispatched: {scheduled}")
-    deadline = time.monotonic() + 15
+    deadline = time.monotonic() + 75
     while time.monotonic() < deadline:
         receipts = list((task / ".sdlc-cycle").glob("receipt-*.json"))
         if receipts:
@@ -58,7 +89,7 @@ def run_fake_assignment(root: Path, task: Path, run, config: dict) -> dict:
     raise TimeoutError("command adapter did not produce a receipt")
 
 
-def run_case(case: str) -> dict:
+def run_case(case: str, *, schedule_via_mcp: bool = False, test_command: list[str] | None = None) -> dict:
     from sdlc import cli
 
     case_path = Path(case) if case.endswith(".json") else cli.RESOURCE_DIR / "conformance" / "cases" / f"{case}.json"
@@ -78,23 +109,30 @@ def run_case(case: str) -> dict:
         raise FileNotFoundError(f"application executable not found: {config['runner']}")
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, (str(cli.PACKAGE_DIR.parent),
                                                                        os.environ.get("PYTHONPATH", ""))))}
-    with tempfile.TemporaryDirectory(prefix="sdlc-conformance-") as directory:
+    with conformance_project() as directory:
         root = Path(directory)
         task = root / "work" / "conformance"
-        command = [sys.executable, "-c", "assert 2 + 2 == 4"]
+        command = test_command if test_command is not None else [sys.executable, "-c", "assert 2 + 2 == 4"]
+        if not command or not all(isinstance(part, str) and part for part in command):
+            raise ValueError("invalid test command")
+        if mode == "command" and test_command is not None:
+            raise ValueError("custom test command is unavailable for application cases")
         receipt = None
         if mode in {"cli", "command"}:
-            def run(*args, accepted=(0,)):
+            def run(*args, accepted=(0,), match_exit_field=False):
                 result = subprocess.run([sys.executable, "-m", "sdlc", *map(str, args)], cwd=root, env=env,
                                         capture_output=True, text=True, check=False)
                 if result.returncode not in accepted:
                     raise ValueError(f"CLI failed: {result.stderr}")
-                return json.loads(result.stdout)
+                payload = json.loads(result.stdout)
+                if match_exit_field and payload.get("exit_code") != result.returncode:
+                    raise ValueError("CLI exit code does not match recorded evidence")
+                return payload
 
             run("init", "conformance", "--title", "Conformance", "--owner", "owner", "--risk", "low",
                 "--output", task, "--json")
             if mode == "command":
-                receipt = run_fake_assignment(root, task, run, config)
+                receipt = run_fake_assignment(root, task, run, config, via_mcp=schedule_via_mcp)
                 task = root / "work" / "app" / "conformance"
                 records = list(task.glob("test-evidence-*.json"))
                 if not (task / "task.json").is_file() or len(records) != 1:
@@ -102,16 +140,19 @@ def run_case(case: str) -> dict:
                 evidence = {"path": str(records[0])}
             else:
                 evidence = run("evidence", "test", "--json", "--label", "smoke", "--revision", "rev", task,
-                               "--", *command)
+                               "--", *command, accepted=tuple(range(256)), match_exit_field=True)
             checked = run("check", task, "--json", accepted=(1,))[0]
             source = "app-reported" if mode == "command" else "executed"
         else:
+            from sdlc.core.evidence import normalize_exit_code
+
             executed = subprocess.run(command, cwd=root, capture_output=True, check=False)
+            exit_code = normalize_exit_code(executed.returncode)
             calls = [
                 ("sdlc_task_create", {"work_dir": "work", "id": "conformance", "title": "Conformance",
                                       "owner": "owner", "risk": "low"}),
                 ("sdlc_evidence_record", {"task_dir": "work/conformance", "label": "smoke", "revision": "rev",
-                                          "command": shlex.join(command), "exit_code": executed.returncode}),
+                                          "command": shlex.join(command), "exit_code": exit_code}),
                 ("sdlc_check", {"task_dir": "work/conformance"}),
             ]
             messages = [{"jsonrpc": "2.0", "id": 0, "method": "initialize",
@@ -132,16 +173,23 @@ def run_case(case: str) -> dict:
             source = "caller-reported"
         manifest = json.loads((task / "task.json").read_text())
         record = json.loads(Path(evidence["path"]).read_text())
+        if source == "caller-reported":
+            recorded_command = shlex.split(record["command"])
+        else:
+            recorded_command = record.get("command_argv")
+        if not isinstance(recorded_command, list) or not all(isinstance(part, str) for part in recorded_command):
+            raise ValueError("evidence does not contain a valid test command")
         result = {"contract": manifest, "gates": checked["gates"],
                   "check": {key: checked[key] for key in ("ready", "open_gates", "errors")},
-                  "evidence": {key: record[key] for key in ("kind", "label", "revision", "exit_code")},
+                  "evidence": {key: record[key] for key in ("kind", "label", "revision", "exit_code")}
+                  | {"command_argv": recorded_command},
                   "evidence_source": source}
         if receipt is not None:
             result["receipt"] = receipt
         return result
 
 
-def run_negative(case: str) -> dict:
+def run_negative(case: str, *, _recovery_via_mcp: bool = True, _compare: bool = True) -> dict:
     """Exercise failures without treating unavailable capabilities as parity."""
     from sdlc import cli
 
@@ -150,12 +198,21 @@ def run_negative(case: str) -> dict:
         raise FileNotFoundError(f"unknown negative case: {case}")
     if json.loads(definition.read_text()).get("case") != case:
         raise ValueError(f"invalid negative case: {case}")
+    if case == "resume" and _compare:
+        cli_result = run_negative(case, _recovery_via_mcp=False, _compare=False)
+        mcp_result = run_negative(case, _recovery_via_mcp=True, _compare=False)
+        fields = ("task_id", "gate", "role", "attempt", "harness", "model", "exit_code", "report",
+                  "revision_proof", "cost_estimate_source")
+        if any(cli_result["receipt"][key] != mcp_result["receipt"][key] for key in fields):
+            raise ValueError("recovery receipts differ")
+        return mcp_result | {"cli_receipt": cli_result["receipt"], "parity": True}
     if case == "cost":
         result = run_case("fake-app")
         receipt = result["receipt"]
-        if receipt.get("cost_estimate_source") != "not-reported":
+        mcp_receipt = run_case("fake-app", schedule_via_mcp=True)["receipt"]
+        if receipt.get("cost_estimate_source") != "not-reported" or mcp_receipt.get("cost_estimate_source") != "not-reported":
             raise ValueError("unexpected cost source")
-        return {"receipt": receipt, "mcp": "unsupported"}
+        return {"receipt": receipt, "mcp_receipt": mcp_receipt, "parity": True}
     if case not in {"error", "permissions", "denial", "resume"}:
         raise ValueError(f"unknown negative case: {case}")
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, (str(cli.PACKAGE_DIR.parent),
@@ -175,12 +232,15 @@ def run_negative(case: str) -> dict:
                 raise ValueError("CLI returned no JSON")
             return json.loads(process.stdout)
 
-        def mcp_call(name, arguments):
+        def mcp_call(name, arguments, routes_path=None):
             messages = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}},
                         {"jsonrpc": "2.0", "method": "notifications/initialized"},
                         {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                          "params": {"name": name, "arguments": arguments}}]
-            process = subprocess.run([sys.executable, "-m", "sdlc.mcp.server"], cwd=root, env=env,
+            server = [sys.executable, "-m", "sdlc.mcp.server"]
+            if routes_path is not None:
+                server += ["--routes", str(routes_path)]
+            process = subprocess.run(server, cwd=root, env=env,
                                      input="".join(json.dumps(message) + "\n" for message in messages),
                                      capture_output=True, text=True, check=True)
             return json.loads(process.stdout.splitlines()[-1])["result"]
@@ -192,9 +252,25 @@ def run_negative(case: str) -> dict:
             shutil.copytree(task, outside)
             status = cli_call("status", outside, "--json", accepted=(3,))
             denied = mcp_call("sdlc_status", {"task_dir": str(outside)})
+            checks = {}
+            for command, tool in (("status", "sdlc_status"), ("check", "sdlc_check")):
+                restricted = subprocess.run([sys.executable, "-m", "sdlc", command, str(outside),
+                                             "--project-only", "--json"], cwd=root, env=env,
+                                            capture_output=True, text=True, check=False)
+                mcp_denied = mcp_call(tool, {"task_dir": str(outside)})
+                inside = cli_call(command, task, "--project-only", "--json", accepted=(1, 3))
+                mcp_inside = mcp_call(tool, {"task_dir": str(task)})
+                if (restricted.returncode != 1 or "outside the working directory" not in restricted.stderr
+                        or not mcp_denied.get("isError") or mcp_inside.get("isError")):
+                    raise ValueError(f"unexpected {command} permission behavior")
+                actual = mcp_inside["structuredContent"]["data"]
+                if inside != actual:
+                    raise ValueError(f"{command} results differ for a permitted task")
+                checks[command] = {"outside_denied": True, "inside_matches": True}
             if not status["open_gates"] or not denied.get("isError"):
-                raise ValueError("unexpected outside-path behavior")
-            return {"cli": {"allowed": True}, "mcp": {"denied": True}, "parity": False}
+                raise ValueError("unexpected default outside-path behavior")
+            return {"cli": {"allowed": True}, "cli_project_only": {"denied": True},
+                    "mcp": {"denied": True}, "restricted_checks": checks, "parity": False}
         if case == "error":
             (task / "task.json").write_text("not json")
             status = cli_call("check", task, "--json", accepted=(1,))[0]
@@ -207,18 +283,45 @@ def run_negative(case: str) -> dict:
                      "--reason", "criteria not met", "--json")
             status = cli_call("status", task, "--json", accepted=(3,))
             other = mcp_call("sdlc_status", {"task_dir": str(task)})["structuredContent"]["data"]
-            decision = json.loads((task / "task.json").read_text())["gates"]["intake"]
-            if status["gates"]["intake"] != "fail" or status["gates"] != other["gates"]:
+            decision = status["gate_decisions"]["intake"]
+            other_decision = other["gate_decisions"]["intake"]
+            if decision.get("status") != "fail" or decision != other_decision:
                 raise ValueError("owner denial differs")
-            return {"cli": {"status": status["gates"]["intake"]}, "mcp": {"status": other["gates"]["intake"]},
-                    "recorded_decision": decision, "parity": False}
+            return {"cli": decision, "mcp": other_decision, "recorded_decision": decision, "parity": True}
         if os.name != "posix":
             raise FileNotFoundError("recovery scenario requires POSIX")
-        item = cli_call("cycle", "next", task, "--revision", "rev")
+        git = shutil.which("git")
+        if not git:
+            raise FileNotFoundError("recovery scenario requires Git")
+        git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        git_env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+        def git_call(*args):
+            return subprocess.run([git, "-C", str(root), "-c", "core.hooksPath=/dev/null", *args],
+                                  env=git_env, capture_output=True, text=True, check=True).stdout.strip()
+
+        git_call("init", "--quiet")
+        (root / ".gitignore").write_text("/work/\n/.sdlc-runtime/\n")
+        routes_path = root / "trusted-routes.json"
+        routes_path.write_text(json.dumps({"version": 1, "roles": {"planner": {
+            "adapter": "command", "model": "fixture", "runner": sys.executable,
+            "args": ["-c", "import json,sys,time; json.load(sys.stdin); time.sleep(30)"]}}}))
+        git_call("add", ".gitignore", "trusted-routes.json")
+        git_call("-c", "user.name=SDLC", "-c", "user.email=sdlc@example.invalid",
+                 "commit", "--quiet", "-m", "fixture")
+        revision = git_call("rev-parse", "HEAD")
+        item = cli_call("cycle", "next", task, "--revision", revision)
         marker = root / ".sdlc-runtime" / f"cycle-{item['assignment']}.active"
-        cli_call("cycle", "dispatch", task, "--revision", "rev", "--assignment", item["assignment"],
-                 "--harness", "fixture", "--model", "fixture", "--runner", sys.executable,
-                 "--runner-arg=-c", "--runner-arg=import json,sys,time; json.load(sys.stdin); time.sleep(30)")
+        if _recovery_via_mcp:
+            response = mcp_call("sdlc_cycle_schedule", {"revision": revision}, routes_path)
+            if response.get("isError"):
+                raise ValueError(f"MCP scheduling failed: {response}")
+            dispatched = response["structuredContent"]["data"]
+        else:
+            dispatched = cli_call("cycle", "schedule", "--root", root / "work", "--config", routes_path,
+                                  "--revision", revision)
+        if dispatched.get("action") != "dispatched":
+            raise ValueError(f"fixture was not dispatched: {dispatched}")
         worker_pid = None
         runner_pgid = None
         stopped = set()
@@ -245,22 +348,44 @@ def run_negative(case: str) -> dict:
                         pass
         deadline = time.monotonic() + 5
         while True:
-            process = subprocess.run([sys.executable, "-m", "sdlc", "cycle", "recover", str(task),
-                                      "--revision", "rev", "--assignment", item["assignment"],
-                                      "--reason", "Interrupted fixture"], cwd=root, env=env,
-                                     capture_output=True, text=True, check=False)
-            if process.returncode == 0 or time.monotonic() >= deadline:
+            if _recovery_via_mcp:
+                recovered = mcp_call("sdlc_cycle_recover", {"task_dir": str(task), "revision": revision,
+                                      "assignment": item["assignment"], "reason": "Interrupted fixture",
+                                      "attempt": 1}, routes_path)
+            else:
+                process = subprocess.run([sys.executable, "-m", "sdlc", "cycle", "recover", str(task),
+                                          "--revision", revision, "--assignment", item["assignment"],
+                                          "--reason", "Interrupted fixture"], cwd=root, env=env,
+                                         capture_output=True, text=True, check=False)
+                recovered = {"isError": process.returncode != 0, "error": process.stderr}
+            if not recovered.get("isError") or time.monotonic() >= deadline:
                 break
             time.sleep(0.05)
-        if process.returncode != 0:
-            raise ValueError(f"recovery failed: {process.stderr}")
-        after = cli_call("cycle", "next", task, "--revision", "rev")
+        if recovered.get("isError"):
+            raise ValueError(f"recovery failed: {recovered}")
+        if _recovery_via_mcp:
+            from sdlc.core.shapes import SHAPES
+
+            data = recovered.get("structuredContent", {})
+            if (data.get("shape") != "cycle_recover" or set(data.get("data", {})) != set(SHAPES["cycle_recover"])
+                    or not isinstance(data["data"]["path"], str)):
+                raise ValueError("invalid MCP recovery result shape")
+        after = cli_call("cycle", "next", task, "--revision", revision)
         receipt = json.loads((task / after["receipt"]).read_text())
         if after["action"] != "owner" or receipt["exit_code"] != 125:
             raise ValueError("interrupted attempt was replayed or not recorded")
-        redispatch = cli_call("cycle", "dispatch", task, "--revision", "rev", "--assignment", item["assignment"],
-                              "--harness", "fixture", "--model", "fixture", "--runner", sys.executable)
-        if redispatch.get("action") != "owner" or marker.exists():
-            raise ValueError("interrupted assignment was dispatched again")
-        return {"receipt": receipt, "action_after_recovery": after["action"], "mcp": "unsupported",
-                "redispatch_action": redispatch["action"], "scenario": "interrupted detached dispatch"}
+        if _recovery_via_mcp:
+            response = mcp_call("sdlc_cycle_schedule", {"revision": revision}, routes_path)
+            if response.get("isError"):
+                raise ValueError(f"MCP rescheduling failed: {response}")
+            redispatch = response["structuredContent"]["data"]
+        else:
+            redispatch = cli_call("cycle", "schedule", "--root", root / "work", "--config", routes_path,
+                                  "--revision", revision)
+        if (redispatch.get("action") != "idle" or marker.exists()
+                or not any(entry.get("action") == "owner" for entry in redispatch.get("items", []))):
+            raise ValueError("interrupted assignment was dispatched again or owner handoff was lost")
+
+        return {"receipt": receipt, "action_after_recovery": after["action"], "mcp": "recovered",
+                "redispatch_action": redispatch["action"], "scenario": "interrupted detached dispatch",
+                "parity": False}

@@ -112,10 +112,11 @@ sdlc evidence review work/demo-task --reviewer independent-reviewer --revision "
 ```
 
 The test command runs directly with the supplied arguments and retains its normal output streams. SDLC records its exit
-status and returns that status after writing the record. It does not store the test arguments or output. A review report
+status and returns that status after writing the record. It records the arguments but does not store the test output. A review report
 comes from standard input (up to 65,536 characters); its reviewer and revision are supplied by the caller.
 
-Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.json` file in the task directory. Reference
+Each invocation writes a separate `test-evidence-*.json` or `review-evidence-*.json` file in the task directory.
+Test evidence records the command arguments; do not pass secrets in those arguments. Reference
 the records from `eval-plan.md` or `risk-register.md`. The task owner evaluates the evidence and updates gate decisions in
 `task.json`. Recording evidence neither authenticates the reviewer nor changes gate status.
 
@@ -332,6 +333,25 @@ sdlc learn work/demo-task
 ```
 
 Fill in the trigger, evidence, lesson, target, scope/expiry and verification. A rule becomes part of the project only after human review, especially for `AGENTS.md` and skills; the effect is measured after activation. One record per task; `--force` replaces it, so keep the previous version.
+
+Find records relevant to a later task with `sdlc learning-search work "retrieval" --verify`.
+The result is a review queue, not proof that a lesson is approved or current. See
+[agent self-learning](../agent-engineering/self-learning.md#9-how-to-apply-what-has-been-accumulated)
+for the search limits and review procedure.
+
+Use `sdlc technology init work/demo-task "retrieval"` to prepare a technology
+research record and `sdlc technology check work/demo-task` to find missing or
+outdated fields. After the check passes, `sdlc technology propose work/demo-task`
+creates a draft learning record without replacing an existing one. A successful
+check is not evidence verification or approval;
+the [research workflow](../agent-engineering/self-learning.md#researching-a-technology)
+describes the limits and the handoff to a learning record.
+
+An explicit `sdlc technology probe` can compare an allowlisted HTTPS source with
+a baseline fingerprint. It does not save or verify the source content. See the
+research workflow for network policy, status and timeout limitations.
+An explicit `sdlc technology inspect` returns a bounded untrusted text excerpt
+for research; it neither verifies the source nor changes project instructions.
 
 ## Scenario with an agent
 

@@ -1,15 +1,14 @@
 """Narrow local tools backed by the same core as the CLI."""
 
-import os
 from datetime import UTC, datetime
-from pathlib import Path
 
-from sdlc.core.check import check_command_hint, task_result
+from sdlc.core.check import check_command_hint, read_task, task_result
 from sdlc.core.evidence import acquire_task_lock, write_evidence
+from sdlc.core.paths import scoped_path
 from sdlc.core.task import SCHEMA_VERSION, create_task
 
 
-def tool_definitions() -> dict:
+def tool_definitions(worker_enabled: bool = False) -> dict:
     text = {"type": "string", "minLength": 1}
     specs = {
         "sdlc_status": ("Get task status", {"task_dir": text}),
@@ -20,50 +19,23 @@ def tool_definitions() -> dict:
                                  {"task_dir": text, "label": text, "revision": text,
                                   "command": text, "exit_code": {"type": "integer", "minimum": 0, "maximum": 255}}),
     }
+    if worker_enabled:
+        specs.update({
+            "sdlc_cycle_schedule": ("Schedule a task using owner-configured routes", {"revision": text}),
+            "sdlc_cycle_recover": ("Recover a stopped worker", {"task_dir": text, "revision": text,
+                                                                 "assignment": text, "reason": text,
+                                                                 "attempt": {"type": "integer", "minimum": 1}}),
+        })
     return {name: {"name": name, "description": description,
                    "inputSchema": {"type": "object", "properties": properties,
                                    "required": list(properties), "additionalProperties": False}}
             for name, (description, properties) in specs.items()}
 
 
-def scoped_path(value: str) -> Path:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("path must be a non-empty string")
-    root = Path.cwd().resolve()
-    path = Path(value).expanduser()
-    path = path if path.is_absolute() else root / path
-    if path.is_symlink():
-        raise ValueError("path must not be a symlink")
-    path = path.resolve()
-    if not path.is_relative_to(root):
-        raise PermissionError("path is outside the working directory")
-    return path
 
 
-def read_task(task: Path) -> tuple[dict, dict | None]:
-    if not task.is_dir():
-        raise ValueError("task directory does not exist")
-    lock = task / ".gate.lock"
-    manifest = task / "task.json"
-    if os.path.lexists(lock):
-        raise TimeoutError("task manifest is locked by another process")
-    def identity():
-        try:
-            stat = manifest.lstat()
-            return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
-        except FileNotFoundError:
-            return None
-
-    before = identity()
-    result = task_result(task)
-    after = identity()
-    if os.path.lexists(lock) or before != after:
-        raise TimeoutError("task changed while reading")
-    return result
-
-
-def call_tool(name: str, arguments: dict) -> dict:
-    definitions = tool_definitions()
+def call_tool(name: str, arguments: dict, routes: dict | None = None) -> dict:
+    definitions = tool_definitions(worker_enabled=routes is not None)
     if name not in definitions or not isinstance(arguments, dict):
         raise ValueError("unknown tool or invalid arguments")
     schema = definitions[name]["inputSchema"]
@@ -72,9 +44,36 @@ def call_tool(name: str, arguments: dict) -> dict:
     for key, rule in schema["properties"].items():
         value = arguments[key]
         if ((rule.get("type") == "string" and (not isinstance(value, str) or not value.strip()))
-                or (rule.get("type") == "integer" and (type(value) is not int or not 0 <= value <= 255))
+                or (rule.get("type") == "integer" and
+                    (type(value) is not int or value < rule.get("minimum", 0)
+                     or ("maximum" in rule and value > rule["maximum"])))
                 or ("enum" in rule and value not in rule["enum"])):
             raise ValueError(f"invalid argument: {key}")
+    if name == "sdlc_cycle_schedule":
+        from sdlc.core.evidence import cycle_queue_items
+        from sdlc.core.scheduler import schedule
+
+        if routes is None:
+            raise PermissionError("worker routes are not configured")
+        root = scoped_path("work")
+        result = schedule(root, routes, lambda revision: cycle_queue_items(root, revision), arguments["revision"].strip())
+        return {"shape": "cycle_schedule", "data": result}
+    if name == "sdlc_cycle_recover":
+        from types import SimpleNamespace
+
+        from sdlc.core.evidence import cycle_item
+        from sdlc.core.worker import recover
+
+        task = scoped_path(arguments["task_dir"])
+        if task.parent != scoped_path("work"):
+            raise PermissionError("recovery requires a task directly under project work")
+        result, manifest = read_task(task)
+        if result["errors"] or manifest is None:
+            raise ValueError("invalid task")
+        item = cycle_item(task, arguments["revision"].strip(), arguments["attempt"], result, manifest)
+        args = SimpleNamespace(assignment=arguments["assignment"], reason=arguments["reason"])
+        receipt = recover(task, item, args)
+        return {"shape": "cycle_recover", "data": {"path": str(receipt)}}
     if name == "sdlc_task_create":
         root = scoped_path(arguments["work_dir"])
         task = scoped_path(str(root / arguments["id"]))

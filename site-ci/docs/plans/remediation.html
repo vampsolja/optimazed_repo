@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="Created: 2026-12-09 Mode: one task per run, one PR per task. Process owner: agent-assisted; human decisions are recorded in the &quot;Human decision&quot; column…">
+<title>Repository remediation plan — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="../agent-engineering/agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="../agent-engineering/computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="../agent-engineering/evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="../agent-engineering/harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="../agent-engineering/long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="../agent-engineering/model-routing.html">Model routing and token budget</a></li>
+<li><a href="../agent-engineering/repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="../agent-engineering/research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="../agent-engineering/self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="../agent-engineering/skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="../agent-engineering/skills-design.html">Designing custom skills</a></li>
+<li><a href="../agent-engineering/spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="../agent-engineering/subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="../agent-engineering/workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="../ecosystem/repository-patterns.html">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="../opencode/README.html">OpenCode in this repository</a></li>
+<li><a href="../opencode/skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="../opencode/token-optimization-plan.html">Token and resource optimization in OpenCode</a></li>
+<li><a href="release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="remediation-log.html">Remediation log</a></li>
+<li><a href="remediation.html" class="active">Repository remediation plan</a></li>
+<li><a href="self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="../sdlc/README.html">AI SDLC Control Plane</a></li>
+<li><a href="../sdlc/adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="../sdlc/conformance.html">Integration conformance</a></li>
+<li><a href="../sdlc/gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="../sdlc/lifecycle-pilot.html">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="../sdlc/lifecycle.html">AI development lifecycle</a></li>
+<li><a href="../sdlc/mcp.html">Local MCP integration</a></li>
+<li><a href="../sdlc/roles.html">Roles, skills and autonomy</a></li>
+<li><a href="../sdlc/templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="../sdlc/templates/README.html">Artifact templates</a></li>
+<li><a href="../sdlc/templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="../sdlc/templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="../sdlc/templates/design.html">Design: {{title}}</a></li>
+<li><a href="../sdlc/templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="../sdlc/templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="../sdlc/templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="../sdlc/templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="../sdlc/templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="../sdlc/templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="../sdlc/templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="../sdlc/weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/plans/remediation.html">Русский</a></div>
+<article class="content">
+<h1 id="repository-remediation-plan">Repository remediation plan</h1>
+<p><strong>Created:</strong> 2026-12-09 <strong>Mode:</strong> one task per run, one PR per task. <strong>Process owner:</strong> agent-assisted; human decisions are recorded in the "Human decision" column. <strong>Source of rules:</strong> <code>AGENTS.md</code>, <code>docs/QUALITY.md</code>, <code>docs/MAINTENANCE.md</code>, <code>docs/ROADMAP.md</code>.</p>
+<h2 id="how-to-use">How to use</h2>
+<ol>
+<li><code>STATUS</code> — show the table without changes.
+</li>
+<li><code>NEXT</code> — execute the task with the lowest ID whose <code>status: todo</code> and whose dependencies are all <code>done</code> or <code>waived</code>.
+</li>
+<li><code>Txx</code> — execute a specific task.
+</li>
+<li><code>AUDIT</code> — update the baseline and facts without fixes.
+</li>
+<li>One run — one task. Do not start the next task.
+</li>
+</ol>
+<p>Statuses: <code>todo</code>, <code>in_progress</code>, <code>blocked</code>, <code>done</code>, <code>waived</code>.</p>
+<ul>
+<li><code>waived</code> requires a reason, owner, date and residual risk.
+</li>
+<li><code>blocked</code> requires what we are waiting for and who will unblock it.
+</li>
+<li><code>done</code> is set only after checks and evidence are recorded.
+</li>
+<li>Newly found gaps are added as <code>T31+</code> but are not fixed in the current run.
+</li>
+</ul>
+<h2 id="baseline-as-of-2026-12-09">Baseline as of 2026-12-09</h2>
+<p>Checked in the repository root:</p>
+<table><tbody>
+<tr><td>Check</td><td>Result</td></tr>
+<tr><td><code>git ls-files</code></td><td>131 tracked files</td></tr>
+<tr><td>Documents in <code>docs/</code></td><td>62 Markdown files, about 37k words</td></tr>
+<tr><td><code>python3 scripts/check_docs.py</code></td><td>PASS, 96 Markdown files</td></tr>
+<tr><td><code>python3 -m unittest discover -s tests -p 'test_*.py'</code></td><td>PASS, 92 tests</td></tr>
+<tr><td><code>python3 scripts/sdlc.py check --all</code></td><td>PASS, 1 task, gates pass/waived</td></tr>
+<tr><td><code>python3 scripts/automate.py</code></td><td>PASS after T02</td></tr>
+<tr><td>Git tags</td><td>none</td></tr>
+<tr><td>History</td><td>35 commits, single main author, plus bot</td></tr>
+<tr><td><code>pyproject.toml</code>, <code>SECURITY</code>, <code>CONTRIBUTING</code>, <code>CHANGELOG</code></td><td>missing; <code>LICENSE</code> added in <code>T01</code></td></tr>
+</tbody></table>
+<p>Checked on 2026-12-09 and added to the baseline: <code>google-genai</code>, <code>huggingface-transformers</code>, <code>langchain</code>, <code>vllm</code>.</p>
+<p>Known gaps: no runnable examples and no measured effect; trend coverage is uneven (A2A, computer use, voice/realtime, SLM/on-device, GraphRAG/vector DB, synthetic data, EU AI Act/GDPR/ISO 42001 and others); no docs site and no English version; bus factor is one.</p>
+<h2 id="task-registry">Task registry</h2>
+<table><tbody>
+<tr><td>ID</td><td>P</td><td>Task</td><td>Depends on</td><td>Status</td><td>Owner</td><td>Updated</td><td>Acceptance criterion</td><td>Human decision</td><td>Evidence</td></tr>
+<tr><td>T00</td><td>P0</td><td>Remediation registry and baseline</td><td>—</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td>Registry and log created; <code>check_docs</code> pass</td><td>—</td><td><code>docs/plans/remediation.md</code>, <code>docs/plans/remediation-log.md</code></td></tr>
+<tr><td>T01</td><td>P0</td><td>License</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td><code>LICENSE</code>, <code>NOTICE</code>/third-party, section in README; <code>check_docs</code> pass</td><td>MIT (chosen 2026-12-09)</td><td><code>LICENSE</code>, <code>docs/reference/third-party.md</code>, README</td></tr>
+<tr><td>T02</td><td>P0</td><td>Green reference review</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td>4 sources checked; baseline updated; <code>automate.py</code> PASS</td><td>Review confirmed; advisory not required</td><td>historical record; the source registry was removed 2026-12-11 (T32)</td></tr>
+<tr><td>T03</td><td>P0</td><td>Packaging and version</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td><code>pyproject.toml</code>, entry point, <code>--version</code>, <code>CHANGELOG.md</code>; tests pass</td><td>No dev deps: stdlib only, setuptools backend</td><td><code>pyproject.toml</code>, <code>CHANGELOG.md</code>, CI job <code>packaging</code>, <code>automate.py</code> PASS</td></tr>
+<tr><td>T04</td><td>P0</td><td>Product scaffolding</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td>CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates, SUPPORT, GOVERNANCE</td><td>—</td><td>root documents, <code>.github/ISSUE_TEMPLATE/</code>, README</td></tr>
+<tr><td>T05</td><td>P0</td><td>README and positioning</td><td>T01, T03, T04</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td>README answers 5 questions; demo; ROADMAP updated</td><td>Preview 0.1.0 (chosen 2026-12-09)</td><td><code>README.md</code>, <code>docs/ROADMAP.md</code></td></tr>
+<tr><td>T06</td><td>P0</td><td>Legal/compliance map</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-09</td><td>EU AI Act/GDPR/ISO 42001 questions in the tracker; no conclusions; release limitation</td><td>Questions prepared; counsel answers remain an open dependency of the release</td><td><code>docs/ai-engineering/legal-review-tracker.md</code>, <code>docs/MAINTENANCE.md</code>, <code>docs/README.md</code></td></tr>
+<tr><td>T07</td><td>P1</td><td>Citation policy</td><td>T05</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>Decision on <code>AGENTS.md:4</code>; citations registry or inline links; QUALITY updated</td><td>ID registry without external links (chosen 2026-12-10)</td><td><code>AGENTS.md</code>, <code>docs/QUALITY.md</code>, <code>docs/QUALITY.md</code>, <code>docs/agent-engineering/research-pipeline.md</code></td></tr>
+<tr><td>T08</td><td>P1</td><td>Expand sources</td><td>T02, T07</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>+10–15 primary sources; sync; review log; reference green</td><td>13 sources approved (2026-12-10)</td><td>materials incorporated into the guides; registry removed 2026-12-11 (T32)</td></tr>
+<tr><td>T09</td><td>P1</td><td>Supply chain</td><td>T03, T04</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>actions by SHA, Dependabot, CodeQL, secret scan, pin <code>@latest</code>, offline docs; CI green</td><td>Full set approved: CodeQL, Dependabot, local secret scan (2026-12-10)</td><td><code>.github/workflows/*</code> (SHA pins), <code>codeql.yml</code>, <code>dependabot.yml</code>, <code>scripts/secret_scan.py</code>, <code>tests/test_secret_scan.py</code></td></tr>
+<tr><td>T10</td><td>P1</td><td>Python quality</td><td>T03</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>ruff, mypy/pyright, coverage, CI; violations fixed</td><td>venv-only: <code>.venv</code> with Python 3.12.16 (owner's decision)</td><td><code>pyproject.toml</code> (ruff config, dev extra), <code>pyrightconfig.json</code>, <code>scripts/coverage_report.py</code>, steps in <code>quality.yml</code></td></tr>
+<tr><td>T11</td><td>P1</td><td>Docs lint/link check</td><td>T03</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>markdownlint + external link check; CI; no false positives</td><td>—</td><td><code>.markdownlint-cli2.yaml</code>, <code>quality.yml</code> (lint step), formatted <code>remediation-log.md</code></td></tr>
+<tr><td>T12</td><td>P1</td><td>Evidence/case study</td><td>T02, T05</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>reproducible before/after; metrics; limitations; tracked</td><td>—</td><td><code>docs/case-studies/quality-gates.md</code>, <code>quality-gates.json</code>, <code>scripts/case_study_quality.py</code></td></tr>
+<tr><td>T13</td><td>P1</td><td>RAG example</td><td>T03, T12</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>offline runnable RAG + tests + README + synthetic data</td><td>—</td><td><code>examples/rag-offline/</code>, <code>tests/test_rag_example.py</code></td></tr>
+<tr><td>T14</td><td>P1</td><td>Agent/eval example</td><td>T03, T12</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>runnable agent + fake tools + eval harness + tests</td><td>—</td><td><code>examples/agent-eval/</code>, <code>tests/test_agent_eval.py</code></td></tr>
+<tr><td>T15</td><td>P1</td><td>Cost harness</td><td>T12</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>script measures tokens/time/retries; tests; no prices</td><td>—</td><td><code>examples/cost-harness/</code>, <code>tests/test_cost_harness.py</code></td></tr>
+<tr><td>T16</td><td>P2</td><td>Deepen RAG</td><td>T13</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>vector DB/hybrid/rerank/GraphRAG; eval; security</td><td>Scope: toy hybrid/rerank/graph; real DB/GraphRAG → T31</td><td><code>examples/rag-offline/</code> (hybrid, eval, access), <code>tests/test_rag_example.py</code>, <code>tests/test_rag_eval.py</code></td></tr>
+<tr><td>T17</td><td>P2</td><td>Deepen training</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>PEFT/LoRA/DPO/RLHF/synthetic/distill/speculative; no prices</td><td>—</td><td><code>docs/ai-engineering/training-and-adaptation.md</code>, <code>huggingface-peft</code>, <code>huggingface-trl</code></td></tr>
+<tr><td>T18</td><td>P2</td><td>Deepen multimodal</td><td>T00</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>generation/understanding, voice/realtime, eval, privacy, limits</td><td>—</td><td><code>docs/ai-engineering/multimodal-systems.md</code></td></tr>
+<tr><td>T19</td><td>P2</td><td>Trends: A2A + computer use</td><td>T07, T08</td><td>done</td><td>agent-assisted</td><td>2026-12-10</td><td>2 docs; sources; navigation</td><td>—</td><td><code>docs/agent-engineering/agent-to-agent-protocol.md</code>, <code>computer-use-agents.md</code>, <code>google-computer-use</code></td></tr>
+<tr><td>T20</td><td>P2</td><td>Trends: SLM/on-device + long context/memory</td><td>T07, T08</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>2 docs; sources; navigation</td><td>—</td><td><code>small-models-on-device.md</code>, <code>long-context-and-memory.md</code>, <code>ollama</code>, <code>onnxruntime</code></td></tr>
+<tr><td>T21</td><td>P2</td><td>Trends: observability + guardrails/red team</td><td>T07, T08</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>2 docs; sources; navigation</td><td>—</td><td><code>observability.md</code>, <code>guardrails-and-red-team.md</code>, <code>opentelemetry-genai</code>, <code>owasp-genai</code></td></tr>
+<tr><td>T22</td><td>P2</td><td>Trends: spec-driven + AI product UX</td><td>T07, T08</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>2 docs; sources; navigation</td><td>—</td><td><code>spec-driven-development.md</code>, <code>ai-product-ux.md</code>, <code>spec-kit</code>, <code>microsoft-hax</code></td></tr>
+<tr><td>T23</td><td>P2</td><td>Docs site</td><td>T05, T11</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>Docs site: build + search + nav; CI build; deploy</td><td>MkDocs replaced by the stdlib generator <code>scripts/build_site.py</code> (PyPI unavailable); deploy permitted by the owner</td><td><code>scripts/build_site.py</code>, <code>.github/workflows/docs-site.yml</code>, Pages enabled (workflow build)</td></tr>
+<tr><td>T24</td><td>P2</td><td>English</td><td>T05, T07</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>EN summary + README; scope note; links</td><td>Scope: EN summary in <code>README.en.md</code>, the deep guides remain Russian (owner's decision 2026-12-11)</td><td><code>README.en.md</code>, links in <code>README.md</code>, a line in <code>docs/MAINTENANCE.md</code></td></tr>
+<tr><td>T25</td><td>P2</td><td>JSON Schema</td><td>T03</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td><code>task.schema.json</code>; <code>sdlc</code> validation; tests; migration</td><td>—</td><td><code>docs/sdlc/task.schema.json</code>, <code>scripts/sdlc.py</code>, 6 schema tests</td></tr>
+<tr><td>T26</td><td>P2</td><td>CLI UX</td><td>T03</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td><code>--version</code>, <code>init</code>, help, exit codes, JSON consistency; tests</td><td>—</td><td><code>scripts/sdlc.py</code>, <code>docs/sdlc/README.md</code>, 7 CLI tests</td></tr>
+<tr><td>T27</td><td>P2</td><td>Governance/bus factor</td><td>T04</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>GOVERNANCE, maintainers, labels, good-first-issues, review</td><td>The owner assigned self-review instead of an external reviewer</td><td><code>docs/plans/self-review-1.0.0.md</code>, labels <code>quality-gates</code>/<code>docs-site</code>, issues #2 and #3, updated <code>GOVERNANCE.md</code></td></tr>
+<tr><td>T28</td><td>P2</td><td>Product decision</td><td>T05</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>positioning doc: methodology vs CLI vs SaaS</td><td>Positioning: methodology + CLI (owner's decision 2026-12-11)</td><td><code>docs/POSITIONING.md</code></td></tr>
+<tr><td>T29</td><td>P0</td><td>Release v0.1.0-preview</td><td>T01–T06</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>full P0 audit, CHANGELOG, release notes, tag; all checks pass</td><td>Permission for tag/release received 2026-12-11</td><td><code>docs/plans/release-audit-0.1.0-preview.md</code>, tag <code>v0.1.0-preview</code>, GitHub release, CHANGELOG <code>[0.1.0-preview]</code></td></tr>
+<tr><td>T30</td><td>P2</td><td>Release v1.0.0</td><td>all P1/P2</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>full audit, all checks, docs site, evidence, tag</td><td>Permission for release received 2026-12-11</td><td>tag <code>v1.0.0</code> on <code>145c9ae</code>, GitHub release, <code>CHANGELOG.md</code> <code>[1.0.0]</code>, Pages deploy</td></tr>
+<tr><td>T31</td><td>P2</td><td>Real vector DB/GraphRAG</td><td>T16</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>real embeddings/vector DB, entity graph, eval on a real corpus</td><td>Apple on-device provider; remote — by key</td><td><code>examples/rag-real/</code>, <code>tests/test_rag_real.py</code>, eval of 14 questions</td></tr>
+<tr><td>T32</td><td>P1</td><td>Remove links to third-party repositories and fingerprints</td><td>T08, T22</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>remove the source registry, fingerprints, mentions of third-party repositories; keep the conclusions</td><td>Owner's decision 2026-12-11: repositories and fingerprints are not mentioned, the meaning is preserved</td><td><code>docs/QUALITY.md</code>, <code>docs/ecosystem/repository-patterns.md</code>, <code>docs/reference/</code> (except third-party), registry scripts and workflow removed</td></tr>
+<tr><td>T33</td><td>P2</td><td>Raise the coverage threshold</td><td>T10</td><td>done</td><td>agent-assisted</td><td>2026-12-11</td><td>tests for tooling and examples; threshold 85%</td><td>closed good-first-issue #2</td><td><code>scripts/coverage_report.py --min 85</code>, actual 89.8%, CI <code>quality.yml</code></td></tr>
+<tr><td>T34</td><td>P2</td><td>English summary in the SDLC README</td><td>T24</td><td>done</td><td>agent-assisted</td><td>2026-12-12</td><td>10–15 lines, links to artifacts, CLI contract; lint and check_docs pass</td><td>closed good-first-issue #3</td><td><code>docs/sdlc/README.md</code> (English summary section), issue #3</td></tr>
+<tr><td>T35</td><td>P1</td><td>Reliability and freshness check</td><td>T07, T10</td><td>done</td><td>agent-assisted</td><td>2026-12-12</td><td>skill and read-only agent; 14-day window; stale blocks release; lint and check_docs pass</td><td>owner's decision 2026-12-12</td><td><code>.opencode/skills/claim-freshness/</code>, <code>.opencode/agents/freshness-reviewer.md</code>, <code>docs/QUALITY.md</code></td></tr>
+<tr><td>T36</td><td>P0</td><td>English-canonical migration</td><td>T24, T35</td><td>done</td><td>agent-assisted</td><td>2026-12-12</td><td>All canonical Markdown in English; complete Russian copies; parity and Cyrillic-leak checks in CI; docs site language switch</td><td>owner's decision 2026-12-12: English is canonical, Russian is a maintained secondary translation</td><td><code>docs/TRANSLATION.md</code>, <code>scripts/check_translations.py</code>, <code>tests/test_check_translations.py</code>, <code>docs/ru/**</code>, <code>*.ru.md</code>, <code>examples/ru/**</code>, <code>build_site.py</code></td></tr>
+<tr><td>T37</td><td>P1</td><td>Safe translation scaffolding</td><td>T36</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Existing translations preserved; no recursive Russian copies; checked Git invocation; regression tests and idempotence verification</td><td>Repository improvement request</td><td><code>scripts/create_ru_copies.py</code>, <code>tests/test_create_ru_copies.py</code>, <code>docs/TRANSLATION.md</code></td></tr>
+<tr><td>T38</td><td>P1</td><td>Repair bilingual site language switches</td><td>T36, T37</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Canonical mappings round-trip; Russian root pages built; no language switches to missing pages; bilingual integration test</td><td>Repository improvement request</td><td><code>scripts/check_translations.py</code>, <code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code>, <code>tests/test_check_translations.py</code></td></tr>
+<tr><td>T39</td><td>P1</td><td>Audit rendered links and repair sidebar home navigation</td><td>T38</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Audit generated internal targets and anchors; fix the highest-impact cause; language-aware relative home links and regression test</td><td>Repository improvement request</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code>, <code>docs/plans/remediation-log.md</code></td></tr>
+<tr><td>T40</td><td>P1</td><td>Resolve remaining rendered content and asset links</td><td>T39</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Resolve 80 missing content/asset link occurrences; publish only intended documentation and assets; preserve secret exclusions; add regression coverage</td><td>Found in T39 audit</td><td>Explicit publication allowlists; symlink exclusion; nested search paths; build-time link/anchor gate; <code>scripts/check_site.py</code>, regression tests</td></tr>
+<tr><td>T41</td><td>P0</td><td>Prevent destructive site output handling</td><td>T40</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>No recursive deletion of existing output; source/external/symlink/unknown/modified paths refused; staged validation and safe rebuild tests</td><td>Repository safety improvement request</td><td><code>scripts/site_output.py</code>, <code>scripts/build_site.py</code>, <code>tests/test_site_output.py</code>, <code>tests/test_build_site.py</code>, <code>docs/TRANSLATION.md</code></td></tr>
+<tr><td>T42</td><td>P0</td><td>Audit and constrain remaining cleanup paths</td><td>T41</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>SDLC rollback preserves unrelated/modified/replaced files; exclusive writes refuse collisions; scratch allocation failures clean only owned temporary directories; regression tests</td><td>Repository safety improvement request</td><td><code>scripts/sdlc.py</code>, <code>scripts/case_study_quality.py</code>, <code>tests/test_sdlc.py</code>, <code>tests/test_case_study.py</code>, <code>docs/sdlc/README.md</code></td></tr>
+<tr><td>T43</td><td>P0</td><td>Prevent search-result HTML injection</td><td>T40</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Safe DOM text rendering; confined result URLs; malicious-content regressions; real-browser verification of injection prevention and nested search</td><td>Repository security improvement request</td><td><code>scripts/build_site.py</code>, <code>tests/search_dom_test.cjs</code>, <code>tests/test_search_js.py</code>, <code>docs/TRANSLATION.md</code></td></tr>
+<tr><td>T44</td><td>P1</td><td>Handle search index loading failures and retry</td><td>T43</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Loading and localized failure states with explicit retry; HTTP status checked before parsing; rejected requests, invalid JSON, and malformed index shapes handled; in-flight loads shared; no unhandled rejections; Node and real-browser recovery evidence</td><td>Search review found unhandled failures</td><td><code>scripts/build_site.py</code>, <code>tests/search_dom_test.cjs</code>, <code>tests/test_search_js.py</code>, <code>docs/TRANSLATION.md</code></td></tr>
+<tr><td>T45</td><td>P2</td><td>Make generated heading IDs unique and audited</td><td>T44</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Duplicate headings receive <code>-2</code>, <code>-3</code>, … suffixes; site audit rejects repeated IDs and anchor names; changelog pages dropped from three repeated IDs each to zero; regression tests</td><td>Site audit found duplicate IDs</td><td><code>scripts/build_site.py</code>, <code>scripts/check_site.py</code>, <code>tests/test_build_site.py</code>, <code>tests/test_check_site.py</code>, <code>docs/TRANSLATION.md</code></td></tr>
+<tr><td>T46</td><td>P1</td><td>Fit the published site to phone and tablet widths</td><td>T45</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Compact mobile padding and stacked pager; flex <code>main</code> can shrink and inline code wraps; 1024px horizontal overflow removed; verified at 320–1280px across content-heavy pages; CSS regression assertions</td><td>Published layout review at narrow widths</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code></td></tr>
+<tr><td>T47</td><td>P1</td><td>Cover task-schema and CLI error paths</td><td>T46</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Tests for <code>$ref</code> resolution and failures, <code>uniqueItems</code>, <code>maxLength</code>, <code>maximum</code>, boolean/null/tuple types, <code>additionalProperties</code> schemas, symlinked/non-object schemas, semantic rules, artifact errors, and CLI failures; non-object refs no longer raise; nested uniqueness distinguishes booleans from numbers; sdlc coverage 84.8% → 96.9%</td><td>Least-covered module review</td><td><code>scripts/sdlc.py</code>, <code>tests/test_sdlc.py</code></td></tr>
+<tr><td>T48</td><td>P2</td><td>Add site meta descriptions and color-independent content links</td><td>T47</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>every page gets a bounded plain-text <code>meta description</code> from its first prose paragraph, with placeholder templates replaced by a localized fallback; content links are underlined, so color is not the only distinction; Lighthouse 1.0 accessibility/best-practices/SEO on five sampled pages</td><td>Lighthouse audit of the built site</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code></td></tr>
+<tr><td>T49</td><td>P2</td><td>Serve robots.txt and a favicon without 404s</td><td>T48</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>the build emits <code>robots.txt</code> and an inline SVG favicon at the site root, and every page links the icon with a depth-correct path; HTTP checks return 200 with <code>text/plain</code> and <code>image/svg+xml</code>; audit 250 pages, 33,654 references, 0 errors</td><td>HTTP 404s in the delivered build log</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code></td></tr>
+<tr><td>T50</td><td>P2</td><td>Add a sitemap and an ICO favicon fallback</td><td>T49</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td><code>--base-url</code>/<code>SITE_BASE_URL</code> emits an absolute <code>sitemap.xml</code> for all 250 pages and declares it in <code>robots.txt</code>; a generated 32×32 ICO fallback is linked and served; HTTP 200 for robots, sitemap, ICO, and SVG; 4 new regressions; workflow derives the Pages URL</td><td>T49 notes on the missing sitemap and <code>/favicon.ico</code> 404s</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code>, <code>.github/workflows/docs-site.yml</code></td></tr>
+<tr><td>T51</td><td>P2</td><td>Add sitemap lastmod dates from git history</td><td>T50</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>each sitemap entry gets <code>&lt;lastmod&gt;</code> from the newest commit touching its Markdown source, omitting the field when git history is unavailable; <code>check_site.py</code> validates sitemap XML, absolute locs, unique entries, and real ISO dates; all 250 pages dated; CI checks out full history; 7 new regressions</td><td>T50 recorded missing <code>lastmod</code> hints</td><td><code>scripts/build_site.py</code>, <code>scripts/check_site.py</code>, <code>tests/test_build_site.py</code>, <code>tests/test_check_site.py</code>, <code>.github/workflows/docs-site.yml</code></td></tr>
+<tr><td>T52</td><td>P2</td><td>Check sitemap coverage against published HTML</td><td>T51</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Offline audit rejects unexpected or duplicate page URLs and reports omitted HTML pages; regression covers project prefixes and encoded filenames</td><td>T51 audited sitemap structure only</td><td><code>scripts/check_site.py</code>, <code>tests/test_check_site.py</code></td></tr>
+<tr><td>T53</td><td>P2</td><td>Reject a declared but missing sitemap</td><td>T52</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Offline audit fails when <code>robots.txt</code> declares <code>sitemap.xml</code> and the file is absent; previews without a declaration still pass</td><td>T52 returned early if the sitemap was absent</td><td><code>scripts/check_site.py</code>, <code>tests/test_check_site.py</code></td></tr>
+<tr><td>T54</td><td>P2</td><td>Generate both favicon formats from one mark</td><td>T53</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>SVG and ICO use shared geometry and colors; a build regression changes the mark and inspects both generated files</td><td>Separate favicon definitions could drift</td><td><code>scripts/build_site.py</code>, <code>tests/test_build_site.py</code></td></tr>
+<tr><td>T55</td><td>P2</td><td>Pass the Pages base URL as a shell argument</td><td>T54</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>Build step receives the resolved URL through its environment and passes it as one quoted argument</td><td>Workflow embedded the resolved URL in shell source</td><td><code>.github/workflows/docs-site.yml</code></td></tr>
+<tr><td>T56</td><td>P2</td><td>Validate the Pages base URL before generating crawler files</td><td>T55</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>The build rejects credentials, invalid ports, control characters, and other malformed URL inputs; the workflow resolves the URL within the build step</td><td>Invalid base URLs could reach generated crawler files or the step output</td><td><code>scripts/build_site.py</code>, <code>.github/workflows/docs-site.yml</code></td></tr>
+<tr><td>T57</td><td>P1</td><td>Make the CLI usable outside the source checkout</td><td>T56</td><td>done</td><td>agent-assisted</td><td>2026-12-13</td><td>The wheel includes the schema and templates; installed CLI works in a consumer project's <code>work/</code> directory; CI checks the wheel in a separate workspace</td><td>Editable install was required to find resources</td><td><code>pyproject.toml</code>, <code>scripts/sdlc.py</code>, <code>.github/workflows/quality.yml</code></td></tr>
+</tbody></table>
+<h2 id="decisions-taken">Decisions taken</h2>
+<ul>
+<li><strong>2026-12-09 — T01.</strong> MIT license chosen for code and documentation. Copyright holder: <code>vampsolja</code>.
+</li>
+<li><strong>2026-12-09 — T02.</strong> 4 changed sources checked, baseline updated, advisory not required.
+</li>
+</ul>
+<h2 id="blockers">Blockers</h2>
+<ul>
+<li><strong>T06 — legal review.</strong> Preparing the tracker is not blocked, but the final conclusions are made by a qualified specialist. Until then the status remains <code>pending counsel</code> or <code>not assessed</code>.
+</li>
+<li><strong>Public repository.</strong> The commit history is available to everyone; secrets and personal materials are prohibited in the history.
+</li>
+<li><strong>T23 — docs site.</strong> Access to PyPI (MkDocs and theme) and explicit permission to deploy are required; without them only a local static build after installing dependencies is possible.
+</li>
+<li><strong>Public repository (2026-12-11).</strong> The repository was made public by the owner; secrets and personal materials must not be added to the history.
+</li>
+</ul>
+<h2 id="release-acceptance-criteria">Release acceptance criteria</h2>
+<h3 id="v0-1-0-preview">v0.1.0-preview</h3>
+<ul>
+<li>All P0 closed or waived with an owner and a date.
+</li>
+<li>Audit and release notes: <a href="release-audit-0.1.0-preview.html">release-audit-0.1.0-preview.md</a>.
+</li>
+<li><code>automate.py</code> PASS.
+</li>
+<li>LICENSE, SECURITY, CONTRIBUTING, CHANGELOG present.
+</li>
+<li>README answers 5 questions.
+</li>
+<li>No secrets, local paths or red checks.
+</li>
+<li>Legal review either closed or explicitly limits the release.
+</li>
+</ul>
+<h3 id="v1-0-0">v1.0.0</h3>
+<ul>
+<li>All P1/P2 closed or waived.
+</li>
+<li>CI green, including reference review, lint, types and coverage.
+</li>
+<li>There is a runnable example and a measured case study.
+</li>
+<li>Docs site builds and deploys; English summary is available.
+</li>
+<li>JSON Schema and CLI UX are ready.
+</li>
+<li>Trend gaps are closed or explicitly moved out of scope with an owner.
+</li>
+<li>Review: self-review against the checklist (<a href="self-review-1.0.0.html">self-review-1.0.0</a>); external review is a recommendation for the next major.
+</li>
+</ul>
+<h2 id="task-execution-rules">Task execution rules</h2>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li>Russian language, English API and technical names are preserved.
+</li>
+<li>Internal links are relative; external addresses are not added to Markdown until <code>T07</code>.
+</li>
+<li>No changing prices, ratings, model tables or tariffs.
+</li>
+<li>Claims are labeled according to <code>docs/QUALITY.md</code>.
+</li>
+<li>Fast-changing pages are updated in <code>docs/MAINTENANCE.md</code>.
+</li>
+<li>After edits, <code>python3 scripts/check_docs.py</code> is run.
+</li>
+</ul>
+<h3 id="code">Code</h3>
+<ul>
+<li>The style of the surrounding code is preserved and tests are added.
+</li>
+<li>Narrow checks first, then the full unit test suite.
+</li>
+<li>No new runtime dependencies are added.
+</li>
+<li>Dev dependencies are pinned only, documented, and added after permission.
+</li>
+<li><code>--help</code>, README and CHANGELOG are updated if behavior changes.
+</li>
+</ul>
+<h3 id="ci-and-security">CI and security</h3>
+<ul>
+<li>Minimal <code>permissions</code>.
+</li>
+<li>Actions are pinned by SHA.
+</li>
+<li>Secrets do not get into logs and artifacts.
+</li>
+<li>Network checks are moved to a separate opt-in job; unit tests run offline.
+</li>
+<li>New actions and dependencies require human permission.
+</li>
+</ul>
+<h2 id="log-entry-format">Log entry format</h2>
+<p>After each task, an entry is added to <code>docs/plans/remediation-log.md</code>:</p>
+<pre><code>## YYYY-MM-DD — Txx — done|blocked|waived
+
+What changed:
+- ...
+
+Checks:
+- command -&gt; exit code -&gt; key output
+
+Evidence:
+- ...
+
+Residual risk / limitations:
+- ...
+
+Rollback:
+- ...
+
+Next task:
+- Tyy (do not start in this run)</code></pre>
+<h2 id="next-step">Next step</h2>
+<ul>
+<li><code>T29</code> closed: owner permission received, a full run performed, tag <code>v0.1.0-preview</code> and GitHub release created.
+</li>
+<li>Audit and release notes: <a href="release-audit-0.1.0-preview.html">release-audit-0.1.0-preview.md</a>.
+</li>
+<li><code>T10</code>, <code>T23</code>, <code>T24</code>, <code>T27</code> and <code>T28</code> closed 2026-12-11; decisions recorded in the log.
+</li>
+<li><code>T30</code> closed: all P0/P1/P2 tasks completed, <code>v1.0.0</code> released (tag, GitHub release, docs site).
+</li>
+<li><code>T32</code> closed: the source registry, fingerprints and mentions of third-party repositories removed; conclusions incorporated into the guides, QUALITY policy preserved.
+</li>
+<li><code>T33</code> closed: coverage threshold raised to 85% (actual 89.8%), CI checks it on every run.
+</li>
+<li><code>T34</code> closed: English summary added to <code>docs/sdlc/README.md</code>.
+</li>
+<li><code>T35</code> closed: skill <code>claim-freshness</code> and subagent <code>freshness-reviewer</code> with a 14-day freshness window added.
+</li>
+<li>Tag, GitHub release and publication are prohibited without separate permission.
+</li>
+</ul>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

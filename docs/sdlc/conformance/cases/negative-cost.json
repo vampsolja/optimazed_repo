@@ -1,1 +1,1 @@
-{"case":"cost","interfaces":["command"],"mcp":"unsupported"}
+{"case":"cost","interfaces":["cli","mcp"],"parity":true}

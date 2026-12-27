@@ -40,6 +40,7 @@ from sdlc.core.evidence import (
     cycle_queue_items,
     record_gate_decision,  # noqa: F401
 )
+from sdlc.core.learning import cmd_learning_search, cmd_technology, cmd_technology_fingerprint, cmd_technology_scan
 from sdlc.core.task import (
     ARTIFACTS,  # noqa: F401
     AUTONOMY_LEVELS,  # noqa: F401
@@ -72,7 +73,7 @@ from sdlc.core.task import (
     without_fenced_code,  # noqa: F401
 )
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 _CHECKOUT_ROOT = PACKAGE_DIR.parent.parent
@@ -300,11 +301,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     check_parser.add_argument("--root", action="append", help="root directory to scan; repeatable")
     check_parser.add_argument("--json", action="store_true")
+    check_parser.add_argument("--project-only", action="store_true", help="restrict task paths and scan roots to the current directory")
     check_parser.set_defaults(func=cmd_check)
 
     status_parser = subparsers.add_parser("status", help="show gate status for one task")
     status_parser.add_argument("path")
     status_parser.add_argument("--json", action="store_true", help="print machine-readable result")
+    status_parser.add_argument("--project-only", action="store_true", help="reject task paths outside the current directory")
     status_parser.set_defaults(func=cmd_status)
 
     gate_parser = subparsers.add_parser("gate", help="record an explicit owner decision for one gate")
@@ -435,6 +438,48 @@ def build_parser() -> argparse.ArgumentParser:
     )
     learn_parser.set_defaults(func=cmd_learn)
 
+    learning_search = subparsers.add_parser("learning-search", help="find learning records for review")
+    learning_search.add_argument("root", help="directory containing task workspaces")
+    learning_search.add_argument("query", help="case-insensitive literal search text")
+    learning_search.add_argument("--verify", action="store_true", help="check local research linkage and freshness")
+    learning_search.set_defaults(func=cmd_learning_search)
+
+    technology = subparsers.add_parser("technology", help="prepare a technology research record")
+    technology_actions = technology.add_subparsers(dest="technology_action", required=True)
+    technology_init = technology_actions.add_parser("init", help="create a research record")
+    technology_init.add_argument("path")
+    technology_init.add_argument("topic")
+    technology_init.set_defaults(func=cmd_technology)
+    technology_check = technology_actions.add_parser("check", help="check readiness for human review")
+    technology_check.add_argument("path")
+    technology_check.set_defaults(func=cmd_technology)
+    technology_propose = technology_actions.add_parser("propose", help="create a learning proposal for review")
+    technology_propose.add_argument("path")
+    technology_propose.set_defaults(func=cmd_technology)
+    technology_scan = technology_actions.add_parser("scan", help="find research records needing review")
+    technology_scan.add_argument("--root", help="directory containing task workspaces; defaults to work")
+    technology_scan.set_defaults(func=cmd_technology_scan)
+    technology_fingerprint = technology_actions.add_parser("fingerprint", help="fingerprint a local source snapshot")
+    technology_fingerprint.add_argument("path")
+    technology_fingerprint.set_defaults(func=cmd_technology_fingerprint)
+    from sdlc.adapters.technology_source import cmd_technology_inspect, cmd_technology_probe, cmd_technology_watch
+
+    technology_probe = technology_actions.add_parser("probe", help="probe an explicitly allowlisted HTTPS source")
+    technology_probe.add_argument("path")
+    technology_probe.add_argument("url")
+    technology_probe.add_argument("--baseline", help="compare with a lowercase SHA-256 digest")
+    technology_probe.set_defaults(func=cmd_technology_probe)
+    technology_inspect = technology_actions.add_parser("inspect", help="read an untrusted source excerpt")
+    technology_inspect.add_argument("path")
+    technology_inspect.add_argument("url")
+    technology_inspect.add_argument("--offset", type=int, default=0, help="byte offset in the UTF-8 response")
+    technology_inspect.add_argument("--expect", help="expected lowercase SHA-256; required after the first page")
+    technology_inspect.set_defaults(func=cmd_technology_inspect)
+    technology_watch = technology_actions.add_parser("watch", help="probe an explicitly configured source set")
+    technology_watch.add_argument("config", help="JSON configuration file")
+    technology_watch.add_argument("--root", default="work", help="directory containing task workspaces")
+    technology_watch.set_defaults(func=cmd_technology_watch)
+
     migrate_parser = subparsers.add_parser("migrate", help="migrate a legacy task workspace")
     migrate_parser.add_argument("path")
     migrate_parser.add_argument("--json", action="store_true", help="print machine-readable result")
@@ -446,6 +491,19 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command in {"status", "check"} and args.project_only:
+        from sdlc.core.paths import scoped_path
+
+        if args.command == "check" and args.all:
+            return args.func(args)
+        if args.command == "check" and (args.root or not args.path):
+            print("--project-only requires a task path or --all.", file=sys.stderr)
+            return 2
+        try:
+            args.path = str(scoped_path(args.path))
+        except (OSError, ValueError) as error:
+            print(f"Task path rejected: {error}", file=sys.stderr)
+            return 1
     return args.func(args)
 
 

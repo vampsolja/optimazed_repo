@@ -14,13 +14,16 @@ The question sets below cover the EU AI Act, GDPR and ISO/IEC 42001 as review ar
 
 ## Current project scope
 
-Confirmed facts about the repository as of 09.12.2026:
+Repository observations checked on 27.12.2026, limited to the current checkout:
 
-- the product is documentation and a local `sdlc` CLI in preview status `0.1.0`;
-- the CLI makes no network calls and has no runtime dependencies; external materials are not mirrored;
-- task examples in `examples/` and `work/` are created from synthetic data;
-- third-party materials are not mirrored; their licenses are listed in the [inventory](../reference/third-party.md);
-- the repository owner is a single natural person; there is no external reviewer.
+- the product includes documentation and a local `sdlc` CLI; the README describes release `1.3.0` and development work targeting `1.4.0`;
+- the core CLI supports offline use without runtime dependencies; optional managed integrations and explicitly enabled technology-source commands can make network requests;
+- bundled examples use synthetic data in some scenarios; user-created `work/` tasks may contain real data;
+- the [third-party inventory](../reference/third-party.md) records material and licenses for review.
+
+The release limitation below still refers to preview, while the README describes
+an existing release. The owner and specialist must resolve this mismatch; this
+observation is not approval to release or a legal conclusion.
 
 Unknown and requiring an answer from the owner or counsel:
 

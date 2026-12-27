@@ -45,13 +45,18 @@ def write_evidence(task_dir: Path, payload: dict) -> Path:
             mode="w", encoding="utf-8", dir=task_dir, prefix=".evidence-", suffix=".tmp", delete=False
         ) as handle:
             temp_path = Path(handle.name)
-            json.dump(payload, handle, ensure_ascii=False, indent=2)
+            json.dump(payload, handle, ensure_ascii=True, indent=2)
             handle.write("\n")
         temp_path.replace(record)
         return record
     finally:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
+
+
+def normalize_exit_code(return_code: int) -> int:
+    """Represent POSIX signal termination using the usual shell exit convention."""
+    return return_code if return_code >= 0 else 128 - return_code
 
 
 def cmd_evidence(args: argparse.Namespace) -> int:
@@ -78,8 +83,8 @@ def cmd_evidence(args: argparse.Namespace) -> int:
             result = (subprocess.run(command, check=False, stdout=sys.stderr) if args.json
                       else subprocess.run(command, check=False))
             return_code = result.returncode
-            exit_code = return_code if return_code >= 0 else 128 - return_code
-            details = {"label": label, "exit_code": exit_code}
+            exit_code = normalize_exit_code(return_code)
+            details = {"label": label, "exit_code": exit_code, "command_argv": command}
         else:
             reviewer = args.reviewer.strip()
             limit = 65_536

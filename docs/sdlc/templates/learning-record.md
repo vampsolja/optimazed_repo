@@ -18,6 +18,9 @@ What happened and under what conditions. Separate fact from assumption.
 - Command, diff, log, review or measurement:
 - Link to the artifact:
 - Independent task/run IDs:
+- For technology changes: primary source, verification date, version and platform:
+- Source status and limitations:
+- Alternative, including no change:
 
 ## Lesson
 
@@ -41,6 +44,7 @@ Which rule or pattern can be generalized. If it cannot be generalized, record th
 - How to verify the effect:
 - Which tasks to compare:
 - What counts as a regression:
+- Baseline, experiment, acceptance criteria and rollback:
 
 ## Decision
 

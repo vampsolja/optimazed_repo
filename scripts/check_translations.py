@@ -58,13 +58,14 @@ def english_counterpart(path: Path) -> Path | None:
 
 def canonical_files() -> list[Path]:
     output = subprocess.run(
-        ["git", "ls-files", "*.md"], cwd=ROOT, check=True, capture_output=True, text=True
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "*.md"],
+        cwd=ROOT, check=True, capture_output=True, text=True
     ).stdout
-    paths = [Path(line) for line in output.splitlines() if line]
+    paths = [Path(name) for name in output.split("\0") if name]
     return [
         path
         for path in paths
-        if russian_counterpart(path) is not None and path != Path("README.en.md")
+        if (ROOT / path).is_file() and russian_counterpart(path) is not None and path != Path("README.en.md")
     ]
 
 
@@ -73,7 +74,7 @@ def check() -> list[str]:
     for path in canonical_files():
         counterpart = russian_counterpart(path)
         assert counterpart is not None
-        if not counterpart.is_file():
+        if not (ROOT / counterpart).is_file():
             errors.append(f"missing Russian counterpart: {counterpart} (for {path})")
             continue
         if path not in ALLOW_CYRILLIC:

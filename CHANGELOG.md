@@ -4,6 +4,21 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+### Added
+
+- A local stdio MCP server exposes task status, checks, task creation and caller-reported evidence. An owner can enable background scheduling and recovery using trusted routes.
+- Shared agent instructions and a conformance runner compare CLI, MCP and command-adapter scenarios.
+- Optional `--project-only` path checks for `sdlc status` and `sdlc check`, including project-scoped scans.
+- Technology research records, review proposals and learning-record search, with offline freshness and snapshot checks.
+- An opt-in HTTPS source probe restricted by the task's network allowlist; its result is unverified metadata.
+- An opt-in bounded source watch can add changed sources to the automation report's human review queue.
+- An explicit source inspection returns a bounded untrusted UTF-8 excerpt without persisting it.
+
+### Changed
+
+- Test evidence records the executed command arguments. Avoid passing secrets as arguments. Existing evidence without this field remains readable.
+- CLI and MCP status results include gate decisions. The permission conformance case remains partial because their default path boundaries differ.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

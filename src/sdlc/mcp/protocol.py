@@ -14,4 +14,4 @@ def parse_message(data: bytes) -> dict:
 
 
 def serialize(message: dict) -> bytes:
-    return (json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    return (json.dumps(message, ensure_ascii=True, separators=(",", ":")) + "\n").encode("utf-8")

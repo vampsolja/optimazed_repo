@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="A skill is a small loadable process for a repeatable conditional task. It should improve a specific workflow, not be a catalog of general advice or a copy…">
+<title>Designing custom skills — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="model-routing.html">Model routing and token budget</a></li>
+<li><a href="repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="skills-design.html" class="active">Designing custom skills</a></li>
+<li><a href="spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="../ecosystem/repository-patterns.html">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="../opencode/README.html">OpenCode in this repository</a></li>
+<li><a href="../opencode/skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="../opencode/token-optimization-plan.html">Token and resource optimization in OpenCode</a></li>
+<li><a href="../plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="../plans/remediation-log.html">Remediation log</a></li>
+<li><a href="../plans/remediation.html">Repository remediation plan</a></li>
+<li><a href="../plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="../sdlc/README.html">AI SDLC Control Plane</a></li>
+<li><a href="../sdlc/adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="../sdlc/conformance.html">Integration conformance</a></li>
+<li><a href="../sdlc/gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="../sdlc/lifecycle-pilot.html">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="../sdlc/lifecycle.html">AI development lifecycle</a></li>
+<li><a href="../sdlc/mcp.html">Local MCP integration</a></li>
+<li><a href="../sdlc/roles.html">Roles, skills and autonomy</a></li>
+<li><a href="../sdlc/templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="../sdlc/templates/README.html">Artifact templates</a></li>
+<li><a href="../sdlc/templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="../sdlc/templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="../sdlc/templates/design.html">Design: {{title}}</a></li>
+<li><a href="../sdlc/templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="../sdlc/templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="../sdlc/templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="../sdlc/templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="../sdlc/templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="../sdlc/templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="../sdlc/templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="../sdlc/weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/agent-engineering/skills-design.html">Русский</a></div>
+<article class="content">
+<h1 id="designing-custom-skills">Designing custom skills</h1>
+<p>A skill is a small loadable process for a repeatable conditional task. It should improve a specific workflow, not be a catalog of general advice or a copy of system instructions.</p>
+<h2 id="1-find-a-real-repeatable-task">1. Find a real repeatable task</h2>
+<p>Before creating a skill, collect examples of requests and errors:</p>
+<ul>
+<li>when the procedure is needed and what result it should produce;
+</li>
+<li>how the agent performs the task without it;
+</li>
+<li>where repeated manual work or risk appears;
+</li>
+<li>what can be checked automatically;
+</li>
+<li>which similar requests must not activate the procedure.
+</li>
+</ul>
+<p>If a short general rule, a test, or project documentation solves the problem, do not create a skill without proven benefit.</p>
+<h2 id="2-define-the-contract">2. Define the contract</h2>
+<p>In <code>description</code>, briefly define the trigger and task area. In the body, record:</p>
+<ul>
+<li>inputs, preconditions, and boundaries;
+</li>
+<li>sequential actions in observable terms;
+</li>
+<li>the expected output and pass/fail;
+</li>
+<li>how to use the relevant context/tool and what not to read;
+</li>
+<li>stop, clarification, refusal, or escalation conditions;
+</li>
+<li>security, privacy, and authority checks.
+</li>
+</ul>
+<p>Separate mandatory steps from recommendations. Do not describe a tool as available if the project/host does not provide it; do not embed secrets, local paths, or assumptions about the environment.</p>
+<h2 id="3-keep-context-economical">3. Keep context economical</h2>
+<ul>
+<li>Load the full body only for a task the skill fits.
+</li>
+<li>Keep a short entry point in <code>SKILL.md</code>; move large references, examples, and fixtures out and read them only when needed.
+</li>
+<li>Do not duplicate <code>AGENTS.md</code>, other skills, or project documentation; point to one canonical source.
+</li>
+<li>Do not add large examples unless they remove a specific ambiguity.
+</li>
+<li>Account for the fixed cost of metadata, description, and skill tool availability.
+</li>
+</ul>
+<h2 id="4-test-routing-and-quality">4. Test routing and quality</h2>
+<p>Build three sets:</p>
+<ul>
+<li>positive examples where the skill should activate;
+</li>
+<li>negative examples — similar requests where it is not needed;
+</li>
+<li>ambiguous examples where the agent should ask for clarification or refuse.
+</li>
+</ul>
+<p>Examples for this project's custom skills:</p>
+<table><tbody>
+<tr><td>Skill</td><td>Positive</td><td>Negative</td><td>Ambiguous / stop</td></tr>
+<tr><td><code>code-change</code></td><td>"Fix the input validation, add a test, and show the diff"</td><td>"Explain how this function works; change nothing"</td><td>"Fix everything" without behavior or criteria</td></tr>
+<tr><td><code>secure-review</code></td><td>"Review this diff for leaks and authorization bypass, report only"</td><td>"Implement the fix" — that is a code-change task, not review-only</td><td>"Scan all of production" without scope/permissions or with a request for an external action</td></tr>
+<tr><td><code>legal-intake</code></td><td>"Prepare a list of questions for counsel for an AI feature working with these data categories in the specified regions"</td><td>"Explain a term from the document" — does not require compliance intake</td><td>"Confirm that the product complies with the law" — the skill does not issue legal opinions</td></tr>
+<tr><td><code>sdlc-intake</code></td><td>"Analyze a new request, determine risk, criteria, and stop conditions"</td><td>"Explain how this function works" — that is not task intake</td><td>"Do everything" without a user, boundaries, or criteria</td></tr>
+<tr><td><code>sdlc-verify</code></td><td>"Check the diff against the criteria and collect evidence"</td><td>"Implement the fix" — that is a change, not verification</td><td>"Confirm that everything works" without criteria and reproducible checks</td></tr>
+<tr><td><code>sdlc-release</code></td><td>"Assess release readiness by gates and residual risks"</td><td>"Write release notes" — that is not a release gate</td><td>"Approve a high-risk release" without human sign-off</td></tr>
+<tr><td><code>agent-learning</code></td><td>"Capture the lesson from this task and propose a durable change"</td><td>"Save the whole chat" — that is not learning</td><td>"Add a rule forever" without evidence and scope</td></tr>
+<tr><td><code>subagent-review</code></td><td>"Make a brief, independent review, and fix loop for this task"</td><td>"Just run a subagent on everything" — no boundaries or criteria</td><td>"Approve without checking" — the reviewer must see the diff and evidence</td></tr>
+<tr><td><code>graphify-context</code></td><td>"Show the dependency path between these components"</td><td>"Read one known file" — direct reading is simpler</td><td>"Treat an inferred edge as a proven runtime call"</td></tr>
+<tr><td><code>headroom-context</code></td><td>"Compress a long repetitive test log and keep the retrieval hash"</td><td>"Compress the source code that needs editing"</td><td>"Compress security evidence so the original errors are lost"</td></tr>
+</tbody></table>
+<p>Compare the same tasks with and without the skill. Measure activation correctness, pass rate, errors/regressions, full context and tool calls, retries, time, human review, and cost. Account for fixed descriptions/metadata separately from the conditionally loaded body. Prefer provider token telemetry; if only file/character size is available, label it as a proxy, not as saved tokens. For stochastic systems, repeat runs and report the spread.</p>
+<p>The full RED/GREEN protocol, pressure/boundary scenarios, and the rule against exceeding the allowance are described in <a href="skill-evaluation.html">behavioral skill evaluation</a>. A result from a single run must not be presented as statistically reliable.</p>
+<p>Also test the skill under pressure: time shortage, fatigue, sunk cost, a demand to "just finish", and conflict with constraints. A discipline skill should explicitly address typical rationalizations, and a technique skill should address missing information and edge cases. If the skill fails the pressure test, reduce its promises and add stop conditions instead of expanding the text.</p>
+<p>For a rough inventory of local instructions, metadata, on-demand bodies, and agent definitions, use <code>python3 scripts/prompt_inventory.py</code>. It counts source-file characters, not the actual prompt serialization or model tokens.</p>
+<p>Keep a skill only with a repeatable improvement in the result without a safety regression and at an acceptable metadata/activation cost. One successful example or a short file is not a sufficient evaluation.</p>
+<h2 id="5-security-and-maintenance">5. Security and maintenance</h2>
+<ul>
+<li>Treat a skill as an instruction, not a sandbox or permission boundary.
+</li>
+<li>Do not let a skill automatically execute commands, grant access, transfer data, or perform irreversible actions.
+</li>
+<li>Check references to other instructions and sources for prompt injection and outdated claims.
+</li>
+<li>Keep version/API-specific details separate; state the scope and verification date.
+</li>
+<li>Repeat the eval after changing the trigger, workflow, permissions, model/host, or available tools.
+</li>
+<li>Remove unused or duplicate skills; keep test cases for reproducibility.
+</li>
+</ul>
+<h2 id="in-this-repository">In this repository</h2>
+<ul>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html"><code>code-change</code></a> — a safe bounded code-change workflow.
+</li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html"><code>secure-review</code></a> — review of a security-sensitive diff without editing.
+</li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html"><code>legal-intake</code></a> — preparing questions and evidence for qualified counsel, not a legal opinion.
+</li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html"><code>sdlc-intake</code></a> — task contract, risk, and stop conditions.
+</li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html"><code>sdlc-verify</code></a> — independent verification and evidence.
+</li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html"><code>sdlc-release</code></a> — release readiness by gates.
+</li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html"><code>agent-learning</code></a> — turning task experience into a verifiable rule or test.
+</li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html"><code>subagent-review</code></a> — task brief, review package, fix loop, and verification gate.
+</li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html"><code>graphify-context</code></a> — local navigation over relationships and confirmation in source.
+</li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html"><code>headroom-context</code></a> — conditional reversible compression of tool output.
+</li>
+<li><a href="../opencode/skills-and-agents.html">OpenCode skills and agents</a> — placement, selection, and measurement.
+</li>
+</ul>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>

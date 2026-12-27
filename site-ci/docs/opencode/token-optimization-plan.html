@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<meta name="description" content="This guide describes a reproducible approach, not a promise of a specific saving percentage. Configuration changes must be verified on the installed…">
+<title>Token and resource optimization in OpenCode — AI SDLC Control Plane</title>
+<style>:root {
+  --bg: #0f1117; --panel: #161a23; --text: #d7dae2; --muted: #9aa2b1;
+  --accent: #6ea8fe; --border: #262b38; --code-bg: #1c2130;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--accent); text-decoration: none; }
+.content a { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+.layout { display: flex; min-height: 100vh; }
+nav.sidebar { width: 280px; flex: 0 0 280px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; position: sticky; top: 0; height: 100vh; }
+nav.sidebar h1 { font-size: 16px; margin: 0 0 12px; }
+nav.sidebar h1 a { color: var(--text); }
+nav.sidebar .group { margin: 14px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+nav.sidebar ul { list-style: none; margin: 0; padding: 0; }
+nav.sidebar li { margin: 2px 0; }
+nav.sidebar li a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--text); font-size: 13.5px; }
+nav.sidebar li a:hover { background: var(--border); text-decoration: none; }
+nav.sidebar li a.active { background: var(--border); color: var(--accent); }
+main { padding: 28px 40px; max-width: 980px; min-width: 0; }
+#search-box { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13.5px; }
+#search-results { margin-top: 8px; }
+#search-results .hit { padding: 6px 8px; border-radius: 6px; }
+#search-results .hit:hover { background: var(--border); }
+#search-results .hit .snippet { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results .status { display: block; color: var(--muted); font-size: 12.5px; }
+#search-results button { margin-top: 6px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px; cursor: pointer; }
+.content h1 { font-size: 26px; margin: 8px 0 16px; }
+.content h2 { font-size: 20px; margin: 26px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.content h3 { font-size: 17px; margin: 20px 0 8px; }
+.content pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; }
+.content code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+.content pre code { padding: 0; background: none; }
+.content table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; }
+.content td { border: 1px solid var(--border); padding: 6px 10px; font-size: 14px; }
+.content blockquote { border-left: 3px solid var(--accent); margin: 10px 0; padding: 4px 12px; color: var(--muted); }
+.content ul, .content ol { padding-left: 24px; }
+.pager { display: flex; justify-content: space-between; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+.pager .next { text-align: right; }
+.pager span { color: var(--muted); font-size: 13px; display: block; }
+.lang-switch { margin: 0 0 8px; font-size: 13px; text-align: right; }
+footer.site { margin: 30px 0 0; color: var(--muted); font-size: 12.5px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } nav.sidebar { position: static; width: auto; height: auto; } }
+@media (max-width: 640px) {
+  main { padding: 20px 16px; }
+  .pager { flex-direction: column; gap: 12px; }
+  .pager .next { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar">
+<h1><a href="../../index.html">AI SDLC Control Plane</a></h1>
+<input id="search-box" type="search" placeholder="Search documentation..." autocomplete="off">
+<div id="search-results" role="status" aria-live="polite"></div>
+<div class="group">Documentation</div>
+<ul>
+<li><a href="../MAINTENANCE.html">Keeping content current</a></li>
+<li><a href="../POSITIONING.html">Product positioning</a></li>
+<li><a href="../QUALITY.html">Currency and quality of materials</a></li>
+<li><a href="../README.html">Documentation map</a></li>
+<li><a href="../ROADMAP.html">Roadmap</a></li>
+<li><a href="../TRANSLATION.html">Translation policy</a></li>
+<li><a href="../agent-engineering/agent-to-agent-protocol.html">A2A: agent-to-agent interaction</a></li>
+<li><a href="../agent-engineering/computer-use-agents.html">Computer use: agents that control the interface</a></li>
+<li><a href="../agent-engineering/evaluation.html">Evaluating coding agents on your own tasks</a></li>
+<li><a href="../agent-engineering/harnesses-and-costs.html">Coding agents: harness, cost and security</a></li>
+<li><a href="../agent-engineering/long-context-and-memory.html">Long context and agent memory</a></li>
+<li><a href="../agent-engineering/model-routing.html">Model routing and token budget</a></li>
+<li><a href="../agent-engineering/repo-map.html">Repo map: a cheap project map</a></li>
+<li><a href="../agent-engineering/research-pipeline.html">Research pipeline: sources, status, and evidence</a></li>
+<li><a href="../agent-engineering/self-learning.html">Agent self-learning in the project</a></li>
+<li><a href="../agent-engineering/skill-evaluation.html">Behavioral evaluation of skills</a></li>
+<li><a href="../agent-engineering/skills-design.html">Designing custom skills</a></li>
+<li><a href="../agent-engineering/spec-driven-development.html">Spec-driven development with a coding agent</a></li>
+<li><a href="../agent-engineering/subagent-workflow.html">Subagent workflow: brief, review, and fix loop</a></li>
+<li><a href="../agent-engineering/workflow.html">Coding agent workflow</a></li>
+<li><a href="../ai-engineering/README.html">AI/ML lifecycle map</a></li>
+<li><a href="../ai-engineering/agent-gateway-operations.html">Agent gateway: sessions, capacity and metering</a></li>
+<li><a href="../ai-engineering/agents-and-orchestration.html">Agents and orchestration in AI products</a></li>
+<li><a href="../ai-engineering/ai-product-ux.html">AI product UX</a></li>
+<li><a href="../ai-engineering/autonomous-agents.html">Autonomous agents: authority, limits, and control</a></li>
+<li><a href="../ai-engineering/cost-and-efficiency.html">Cost and efficiency of AI systems</a></li>
+<li><a href="../ai-engineering/data-governance.html">Data for AI systems: preparation and governance</a></li>
+<li><a href="../ai-engineering/evaluation.html">Evaluating AI systems</a></li>
+<li><a href="../ai-engineering/guardrails-and-red-team.html">Guardrails and red team</a></li>
+<li><a href="../ai-engineering/human-oversight.html">Human oversight and review UX</a></li>
+<li><a href="../ai-engineering/infosec-and-legal.html">InfoSec and legal readiness for AI systems</a></li>
+<li><a href="../ai-engineering/legal-review-tracker.html">Legal review tracker</a></li>
+<li><a href="../ai-engineering/multimodal-systems.html">Multimodal AI systems</a></li>
+<li><a href="../ai-engineering/observability.html">Observability of AI systems</a></li>
+<li><a href="../ai-engineering/predictive-ml.html">Predictive and classical ML</a></li>
+<li><a href="../ai-engineering/privacy-and-incidents.html">Privacy and incidents in AI systems</a></li>
+<li><a href="../ai-engineering/problem-framing-and-model-choice.html">Framing an AI task and choosing a model</a></li>
+<li><a href="../ai-engineering/prompting-and-context.html">Prompting and context management</a></li>
+<li><a href="../ai-engineering/rag-systems.html">RAG and retrieval systems</a></li>
+<li><a href="../ai-engineering/risk-management.html">Risk management for AI systems</a></li>
+<li><a href="../ai-engineering/serving-and-operations.html">Model serving and production operations</a></li>
+<li><a href="../ai-engineering/small-models-on-device.html">Small models and on-device inference</a></li>
+<li><a href="../ai-engineering/system-card-template.html">System card: template</a></li>
+<li><a href="../ai-engineering/training-and-adaptation.html">Training and adapting models</a></li>
+<li><a href="../automation.html">Project automation</a></li>
+<li><a href="../case-studies/quality-gates.html">Case study: coverage of local quality gates</a></li>
+<li><a href="../ecosystem/repository-patterns.html">Overview of practices in coding agent repositories</a></li>
+<li><a href="../fundamentals/llm-core.html">LLM: practical foundations</a></li>
+<li><a href="../mcp/README.html">MCP: choosing and connecting</a></li>
+<li><a href="../mcp/tool-design.html">MCP tool design: contract, lifecycle and evidence</a></li>
+<li><a href="README.html">OpenCode in this repository</a></li>
+<li><a href="skills-and-agents.html">Skills and agents in OpenCode</a></li>
+<li><a href="token-optimization-plan.html" class="active">Token and resource optimization in OpenCode</a></li>
+<li><a href="../plans/release-audit-0.1.0-preview.html">Release audit: 0.1.0-preview</a></li>
+<li><a href="../plans/remediation-log.html">Remediation log</a></li>
+<li><a href="../plans/remediation.html">Repository remediation plan</a></li>
+<li><a href="../plans/self-review-1.0.0.html">Self-review 1.0.0</a></li>
+<li><a href="../project-prompt.html">Prompt for developing the project</a></li>
+<li><a href="../reference/third-party.html">Third-party materials and licenses</a></li>
+<li><a href="../sdlc/README.html">AI SDLC Control Plane</a></li>
+<li><a href="../sdlc/adapters.html">Harness adapters and starter profiles</a></li>
+<li><a href="../sdlc/conformance.html">Integration conformance</a></li>
+<li><a href="../sdlc/gate-measurement.html">Measuring SDLC gates on a real task</a></li>
+<li><a href="../sdlc/lifecycle-pilot.html">SDLC lifecycle pilot: CLI check hint</a></li>
+<li><a href="../sdlc/lifecycle.html">AI development lifecycle</a></li>
+<li><a href="../sdlc/mcp.html">Local MCP integration</a></li>
+<li><a href="../sdlc/roles.html">Roles, skills and autonomy</a></li>
+<li><a href="../sdlc/templates/AGENTS.html">SDLC integration instructions</a></li>
+<li><a href="../sdlc/templates/README.html">Artifact templates</a></li>
+<li><a href="../sdlc/templates/autonomy-plan.html">Autonomy plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/context-pack.html">Context pack: {{title}}</a></li>
+<li><a href="../sdlc/templates/decision-log.html">Decision log: {{title}}</a></li>
+<li><a href="../sdlc/templates/design.html">Design: {{title}}</a></li>
+<li><a href="../sdlc/templates/eval-plan.html">Eval plan: {{title}}</a></li>
+<li><a href="../sdlc/templates/incident-report.html">Incident report: {{title}}</a></li>
+<li><a href="../sdlc/templates/learning-record.html">Learning record: {{title}}</a></li>
+<li><a href="../sdlc/templates/release-checklist.html">Release checklist: {{title}}</a></li>
+<li><a href="../sdlc/templates/review-package.html">Review package: {{title}}</a></li>
+<li><a href="../sdlc/templates/risk-register.html">Risk register: {{title}}</a></li>
+<li><a href="../sdlc/templates/skill-eval-case.html">Skill eval case: {{skill_id}} / {{case_id}}</a></li>
+<li><a href="../sdlc/templates/system-card.html">System card: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-brief.html">Task brief: {{title}}</a></li>
+<li><a href="../sdlc/templates/task-contract.html">Task contract: {{title}}</a></li>
+<li><a href="../sdlc/weaknesses.html">AI weaknesses and controls</a></li>
+</ul>
+<div class="group">Examples</div>
+<ul>
+<li><a href="../../examples/agent-eval/README.html">Offline agent/eval example</a></li>
+<li><a href="../../examples/cost-harness/README.html">Cost harness: tokens, time and retries</a></li>
+<li><a href="../../examples/learning-cycle/README.html">Offline self-learning example</a></li>
+<li><a href="../../examples/rag-offline/README.html">Offline hybrid RAG example</a></li>
+<li><a href="../../examples/rag-offline/data/access-policy.html">Closed environment</a></li>
+<li><a href="../../examples/rag-offline/data/architecture.html">Swallow architecture</a></li>
+<li><a href="../../examples/rag-offline/data/faq.html">FAQ</a></li>
+<li><a href="../../examples/rag-offline/data/limits.html">Limits</a></li>
+<li><a href="../../examples/rag-offline/data/runbook.html">Runbook</a></li>
+<li><a href="../../examples/rag-real/README.html">RAG on a real corpus</a></li>
+<li><a href="../../examples/sdlc-demo/README.html">SDLC demo</a></li>
+<li><a href="../../examples/sdlc-demo/autonomy-plan.html">Autonomy plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/context-pack.html">Context pack: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/decision-log.html">Decision log: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/design.html">Design: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/eval-plan.html">Eval plan: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/learning-record.html">Learning record: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/release-checklist.html">Release checklist: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/risk-register.html">Risk register: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/system-card.html">System card: Input length validation</a></li>
+<li><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></li>
+</ul>
+<div class="group">Overview</div>
+<ul>
+<li><a href="../../index.html">AI SDLC Control Plane</a></li>
+<li><a href="../../CHANGELOG.html">Changelog</a></li>
+<li><a href="../../CONTRIBUTING.html">How to contribute</a></li>
+<li><a href="../../CODE_OF_CONDUCT.html">Code of conduct</a></li>
+<li><a href="../../SECURITY.html">Security policy</a></li>
+<li><a href="../../SUPPORT.html">Support</a></li>
+<li><a href="../../GOVERNANCE.html">Governance</a></li>
+<li><a href="../../reference/github/pull_request_template.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/code-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/fact-checker.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/freshness-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/knowledge-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/agents/sdlc-release-reviewer.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-efficiency/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/agent-learning/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/claim-freshness/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/code-change/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/fact-verification/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/graphify-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/headroom-context/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/knowledge-curation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/legal-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/mcp-evaluation/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-intake/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-release/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/sdlc-verify/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/secure-review/SKILL.html">Без названия</a></li>
+<li><a href="../../reference/opencode/skills/subagent-review/SKILL.html">Без названия</a></li>
+</ul>
+</nav>
+<main>
+<div class="lang-switch"><a href="../ru/opencode/token-optimization-plan.html">Русский</a></div>
+<article class="content">
+<h1 id="token-and-resource-optimization-in-opencode">Token and resource optimization in OpenCode</h1>
+<p>This guide describes a reproducible approach, not a promise of a specific saving percentage. Configuration changes must be verified on the installed OpenCode version, the chosen provider and real tasks.</p>
+<h2 id="1-task-budgets">1. Task budgets</h2>
+<p>Full consumption consists of several parts:</p>
+<table><tbody>
+<tr><td>Part</td><td>Examples</td><td>What to check</td></tr>
+<tr><td>Constant context</td><td>system rules, tool definitions, MCP, skill list</td><td>what is actually available on each turn and what is unused</td></tr>
+<tr><td>Task context</td><td>instructions, history, code, documentation</td><td>relevance, duplication, length</td></tr>
+<tr><td>Tool output</td><td>commands, tests, search, API responses</td><td>whether it can be filtered or summarized before passing to the model</td></tr>
+<tr><td>Generation and rework</td><td>responses, reasoning, fixes, failed attempts</td><td>full cost up to the accepted result</td></tr>
+</tbody></table>
+<p>Providers show input, output, cache, reasoning and cost differently. Do not add up incomparable categories; keep the raw available metrics and the method used to compute them.</p>
+<h2 id="2-baseline-and-experiment">2. Baseline and experiment</h2>
+<ol>
+<li>Choose typical tasks with a verifiable result.
+</li>
+<li>Record the OpenCode version, model/provider, settings, permissions and available tools.
+</li>
+<li>On the original configuration, measure quality, tokens, cost, time, tool calls and human fixes.
+</li>
+<li>Change only one factor at a time.
+</li>
+<li>Repeat the same tasks under comparable conditions.
+</li>
+<li>Compare the cost of a completed task, quality and time; mark unavailable metrics as <code>n/a</code>.
+</li>
+<li>Roll back the change if it degrades quality or moves cost into additional steps.
+</li>
+</ol>
+<p>Do not set a target saving percentage without an initial measurement. The result depends on the project, model, context size, retries and billing.</p>
+<h2 id="3-context-practices">3. Context practices</h2>
+<ul>
+<li>Start with precise search, then read only the needed files and ranges.
+</li>
+<li>Do not load the full repository, history or large logs without a specific need.
+</li>
+<li>Filter output before passing it to the model; keep the full traceback, errors and lines needed for diagnosis.
+</li>
+<li>Use a batched call for independent operations; do not launch subagents for simple sequential tasks.
+</li>
+<li>Keep shared instructions short; move reference procedures into skills.
+</li>
+<li>Separate unrelated tasks; keep only the decisions and limitations needed for continuation.
+</li>
+<li>Do not disable tests and checks to save tokens.
+</li>
+</ul>
+<h2 id="4-context-compression-without-losing-evidence">4. Context compression without losing evidence</h2>
+<p>Compression is useful only if it preserves limitations, errors and the ability to restore the original. Practices:</p>
+<ul>
+<li>Preserve exact error lines, stack traces, security/legal requirements and verification commands; do not "summarize" them.
+</li>
+<li>Prefer reversible compression: the original must be available via a handle or retrieval tool.
+</li>
+<li>Compress repetitive JSON, logs and large tool outputs first; do not compress code that needs to be edited.
+</li>
+<li>If only the tail of the context changes, keep the unchanged prefix so as not to break the provider cache.
+</li>
+<li>Do not compress user messages and system constraints without explicit permission.
+</li>
+<li>Set a refusal matrix by reason and size: a safe small transient error may use an explicitly marked passthrough; a timeout or oversized input may require refusal because forwarding the original could cause a second failure. Do not make a blanket fail-open without accounting for the client/provider contract.
+</li>
+<li>A compressor failure must not lead to an empty or silently partial prompt. If passthrough is unsafe, return an explainable refusal and preserve the reason.
+</li>
+<li>Measure quality on a holdout and compare with the baseline; for output savings, use a control group, not only a counterfactual estimate.
+</li>
+<li>State the confidence interval and <code>n/a</code> for unavailable metrics; do not transfer someone else's saving percentage to your workload.
+</li>
+<li>If telemetry sends content or session summaries, verify the opt-out, retention and data policy.
+</li>
+</ul>
+<p>Compression that reduces the prompt but loses a requirement or causes rework is not optimization.</p>
+<p>Before connecting a compressor, check not only compression quality but the full data lifecycle: whether the original is retained for retrieval, where cache/logs live, who has access to them, what the retention/deletion and at-rest controls are, whether telemetry is enabled by default and how to disable it. Reversible compression is useful only if a local copy of the source content is permitted by your privacy policy.</p>
+<h2 id="5-opencode-configuration-and-tools">5. OpenCode: configuration and tools</h2>
+<p>Some OpenCode versions may offer a limit on stored tool output and automatic context compaction. The exact fields, allowed values and availability depend on the version; they are not set in the current project configuration. Before use, check the documentation for the installed version and do not copy fields from someone else's config without verification.</p>
+<p>Practical order:</p>
+<ol>
+<li>First measure output and context size, rather than choosing arbitrary limits.
+</li>
+<li>Limit output so that errors and diagnostic data are not lost.
+</li>
+<li>Configure compaction only after it is clear which history is needed for continuation.
+</li>
+<li>Check whether aggressive compaction causes files to be reread and new calls.
+</li>
+<li>Keep project settings separate from global ones; do not commit secrets and personal paths.
+</li>
+</ol>
+<p>For normal tasks, this repository enables only Context7, which the documentation needs; Browser MCP is disabled by default so that its tool descriptions are not passed into every session. The description of choosing and verifying integrations is in <a href="../mcp/README.html"><code>docs/mcp/README.md</code></a>.</p>
+<h2 id="6-skills-and-agents">6. Skills and agents</h2>
+<p>Descriptions of available skills take up context; the full body is loaded on request. Separate agents add calls and reports. Keep roles narrow, responses compact, and remove duplicating procedures. Formats and roles are described in <a href="skills-and-agents.html"><code>skills-and-agents.md</code></a>.</p>
+<h2 id="7-verifying-the-result">7. Verifying the result</h2>
+<p>For a repeatable comparison, use one task set, pass/fail criteria and metrics of full cost, time and fixes. The run record template is in <a href="../agent-engineering/evaluation.html"><code>docs/agent-engineering/evaluation.md</code></a>.</p>
+<h2 id="8-what-not-to-do">8. What not to do</h2>
+<ul>
+<li>Do not connect every MCP and plugin found at once.
+</li>
+<li>Do not treat context length, tool popularity or an advertised compression percentage as proof of efficiency.
+</li>
+<li>Do not send private data to an external service without permission and clear handling terms.
+</li>
+<li>Do not compress code that needs to be edited precisely.
+</li>
+<li>Do not change several parameters between the baseline and the repeated measurement.
+</li>
+<li>Do not count context reduction as a saving if it caused errors, extra calls or more human time.
+</li>
+</ul>
+</article>
+<div class="pager">
+<div><span>Previous</span><a href="../../index.html">AI SDLC Control Plane</a></div>
+<div class="next"><span>Next</span><a href="../../examples/sdlc-demo/task-contract.html">Task contract: Input length validation</a></div>
+</div>
+<footer class="site">Static documentation built by scripts/build_site.py from Markdown.</footer>
+</main>
+</div>
+<script>var SITE_ROOT = "../../"; var SEARCH_EMPTY = "Nothing found.";</script>
+<script>var SEARCH_LOADING = "Loading search..."; var SEARCH_ERROR = "Search is unavailable. Try again."; var SEARCH_RETRY = "Retry search";</script>
+<script src="../../search.js"></script>
+</body>
+</html>
