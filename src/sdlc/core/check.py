@@ -35,7 +35,7 @@ def check_command_hint(path: str) -> str:
     argument = path if os.name == "nt" else shlex.quote(path)
     separator = "-- " if path.startswith("-") else ""
     command = cli.CHECK_COMMAND
-    if os.name != "nt" and not cli.INSTALLED and Path.cwd().resolve() != cli.ROOT.resolve():
+    if os.name != "nt" and not cli.INSTALLED and cli.ROOT is not None and Path.cwd().resolve() != cli.ROOT.resolve():
         command = f"PYTHONPATH={shlex.quote(str(cli.ROOT / 'src'))} {command}"
     return f"{command} {separator}{argument}"
 
@@ -147,7 +147,8 @@ def cmd_new(args: argparse.Namespace) -> int:
     print(f"Created {display(output)} ({len(written)} files)")
     print(f"Next: fill task-contract.md, then update gates in {display(output / 'task.json')}.")
     shown = display(output)
-    if shown.startswith("<external>/") or (not cli.INSTALLED and Path.cwd().resolve() != cli.ROOT.resolve()):
+    if shown.startswith("<external>/") or (not cli.INSTALLED and cli.ROOT is not None
+                                            and Path.cwd().resolve() != cli.ROOT.resolve()):
         print("Check: supply the workspace path and, for a source checkout, the source CLI location manually.")
     else:
         print(f"Check: {check_command_hint(shown)}")

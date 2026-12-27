@@ -1171,7 +1171,7 @@ class SdlcTests(unittest.TestCase):
                     self.assertEqual(arguments, [*shlex.split(sdlc.CHECK_COMMAND), expected_path])
 
     def test_source_init_hint_from_other_directory(self):
-        if sys.platform == "win32" or sdlc.INSTALLED:
+        if sys.platform == "win32" or sdlc.INSTALLED or sdlc.ROOT is None:
             self.skipTest("source POSIX command hint")
         with tempfile.TemporaryDirectory() as directory:
             env = os.environ.copy()
@@ -1198,7 +1198,7 @@ class SdlcTests(unittest.TestCase):
             self.assertTrue(sdlc.check_command_hint("-task with spaces").endswith(" -- -task with spaces"))
 
     def test_source_hint_quotes_checkout_and_workspace_metacharacters(self):
-        if sys.platform == "win32" or sdlc.INSTALLED:
+        if sys.platform == "win32" or sdlc.INSTALLED or sdlc.ROOT is None:
             self.skipTest("source POSIX command hint")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

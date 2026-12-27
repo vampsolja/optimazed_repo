@@ -153,6 +153,17 @@ task state and evidence. The harness executes bounded coding work. The maintaine
 Use the [lifecycle pilot](sdlc/lifecycle-pilot.md) as the prior end-to-end baseline. The next acceptance run should use
 a real change in a consuming project and record its review, release decision, and rollback evidence.
 
+## Next milestones
+
+1. Run the [controlled gate measurement](sdlc/gate-measurement.md) with comparable baseline and gated repetitions,
+   independent evaluation and recorded owner decisions. The exploratory probes are not a completed measurement.
+2. Complete a consuming-project acceptance run, including a maintainer decision and a demonstrated rollback.
+3. Obtain specialist legal/compliance review or an owner decision limiting the materials' scope; recruit an external
+   reviewer and a second maintainer.
+4. Continue evaluating the self-learning workflow with verified sources, experiments and human review before
+   activating any proposed change. The workflow records and checks research; it does not update model weights or
+   automatically adopt conclusions.
+
 ## Priority rule
 
 Reproducibility and security first, then result quality, then cost and speed. Reducing tokens that leads to errors or rework is not considered optimization.
@@ -161,4 +172,4 @@ Reproducibility and security first, then result quality, then cost and speed. Re
 
 - **Engineering work:** the offline CLI, test suite, docs checks, site build/audit and packaging checks pass in CI; evidence and explicit owner gate-decision commands are implemented; the gate-measurement protocol is documented.
 - **Owner decisions and resources:** participate in and record gate decisions for the measurement; provide any additional run resources needed; decide any new version, tag or release and publication actions; decide the legal scope. These are not engineering blockers and are not approved by default.
-- **External inputs:** obtain specialist legal/compliance review and attract an external reviewer and second maintainer.
+- **External inputs:** obtain specialist legal/compliance review if required for the chosen scope, and attract an external reviewer and second maintainer.
