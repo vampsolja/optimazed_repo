@@ -32,6 +32,10 @@ def record(**overrides: object) -> dict[str, object]:
         "suite_regressions": 0,
         "review_defects": 0,
         "rework_cycles": 0,
+        "outcome": "completed",
+        "acceptance_check": "completed",
+        "suite_check": "completed",
+        "review": "completed",
     }
     base.update(overrides)
     return base
@@ -185,6 +189,46 @@ class SummaryTests(unittest.TestCase):
             ["acceptance_failures", "suite_regressions", "review_defects", "rework_cycles"],
         )
         self.assertIsNone(comparison["gate_benefit"])
+
+    def test_incomplete_or_legacy_records_never_yield_benefit(self) -> None:
+        records = paired_records() + [
+            record(run_id="c", pair_id="c", repetition=3),
+            record(run_id="d", pair_id="c", repetition=3, arm="gated"),
+        ]
+        for field, value in (("outcome", "timeout"), ("acceptance_check", "not_run"),
+                             ("suite_check", "unknown"), ("review", "not_run")):
+            changed = [dict(item) for item in records]
+            changed[-1][field] = value
+            summary = gate_measurement.summarize(gate_measurement.parse_records(changed))
+            self.assertIsNone(summary["comparison"]["gate_benefit"])
+            self.assertIsNone(summary["comparison"]["defect_measures_improved"])
+            self.assertEqual(summary["arms"]["gated"]["fully_evaluated"], 2)
+            self.assertEqual(summary["arms"]["gated"]["defect_free"], 2)
+            self.assertIsNone(summary["arms"]["gated"]["defect_free_rate"])
+            self.assertIn("defect_free_rate_delta=n/a", gate_measurement.render(summary))
+        legacy = [dict(item) for item in records]
+        for field in ("outcome", "acceptance_check", "suite_check", "review"):
+            legacy[-1].pop(field)
+        summary = gate_measurement.summarize(gate_measurement.parse_records(legacy))
+        self.assertIsNone(summary["comparison"]["gate_benefit"])
+        self.assertEqual(summary["arms"]["gated"]["defect_free"], 2)
+
+    def test_missing_counts_are_unknown_unless_check_completed(self) -> None:
+        raw = record(acceptance_check="not_run", acceptance_failures=None)
+        parsed = gate_measurement.parse_record(raw, "test")
+        self.assertIsNone(parsed.acceptance_failures)
+        other = record(run_id="pair-1-gated", arm="gated")
+        summary = gate_measurement.summarize(gate_measurement.parse_records([raw, other]))
+        self.assertIsNone(summary["arms"]["baseline"]["acceptance_failures"])
+        self.assertIn("acceptance_failures=n/a", gate_measurement.render(summary))
+        self.assertIsNone(summary["comparison"]["gate_benefit"])
+        raw["acceptance_check"] = "completed"
+        with self.assertRaisesRegex(ValueError, "acceptance_failures"):
+            gate_measurement.parse_record(raw, "test")
+
+    def test_invalid_evaluation_status_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "outcome"):
+            gate_measurement.parse_record(record(outcome="approved"), "test")
 
     def test_summarize_rejects_unpaired_records(self) -> None:
         parsed = gate_measurement.parse_record(record(), "test")
@@ -377,7 +421,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(summary["pairs"], 2)
             self.assertIsNone(summary["comparison"]["gate_benefit"])
             self.assertIn("not verified", summary["comparison"]["validity_note"])
-            self.assertIn("gate_benefit=insufficient or mixed data", text.getvalue())
+            self.assertIn("gate_benefit=insufficient, mixed or incomplete data", text.getvalue())
 
     def test_render_includes_totals_and_ranges_for_all_metrics(self) -> None:
         summary = gate_measurement.summarize(gate_measurement.parse_records(paired_records()))

@@ -65,9 +65,9 @@ class RunRecord:
     agent_ms: float
     review_ms: float
     fix_ms: float
-    acceptance_failures: int
-    suite_regressions: int
-    review_defects: int
+    acceptance_failures: int | None
+    suite_regressions: int | None
+    review_defects: int | None
     rework_cycles: int
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
@@ -76,6 +76,16 @@ class RunRecord:
     reasoning_tokens: int | None = None
     cache_read_tokens: int | None = None
     cache_write_tokens: int | None = None
+    outcome: str = "unknown"
+    acceptance_check: str = "unknown"
+    suite_check: str = "unknown"
+    review: str = "unknown"
+
+    @property
+    def fully_evaluated(self) -> bool:
+        return self.outcome == "completed" and all(
+            status == "completed" for status in (self.acceptance_check, self.suite_check, self.review)
+        )
 
     @property
     def total_ms(self) -> float:
@@ -90,7 +100,8 @@ class RunRecord:
     @property
     def defect_free(self) -> bool:
         return (
-            self.acceptance_failures == 0
+            self.fully_evaluated
+            and self.acceptance_failures == 0
             and self.suite_regressions == 0
             and self.review_defects == 0
         )
@@ -125,6 +136,13 @@ def _non_negative_number(value: object, field: str, where: str) -> float:
     return float(value)
 
 
+def _status(raw: dict, field: str, allowed: tuple[str, ...], where: str) -> str:
+    value = raw.get(field, "unknown")
+    if not isinstance(value, str) or value not in allowed:
+        raise ValueError(f"{where}: {field} must be one of {list(allowed)}")
+    return value
+
+
 def parse_record(raw: object, where: str) -> RunRecord:
     if not isinstance(raw, dict):
         raise TypeError(f"{where}: record must be an object")
@@ -140,6 +158,22 @@ def parse_record(raw: object, where: str) -> RunRecord:
         optional[field] = (
             None if value is None else _non_negative_int(value, field, where)
         )
+    statuses = {
+        "acceptance_check": _status(raw, "acceptance_check", ("completed", "not_run", "unknown"), where),
+        "suite_check": _status(raw, "suite_check", ("completed", "not_run", "unknown"), where),
+        "review": _status(raw, "review", ("completed", "not_run", "unknown"), where),
+    }
+    counts = {}
+    for field, status_field in (("acceptance_failures", "acceptance_check"),
+                                ("suite_regressions", "suite_check"),
+                                ("review_defects", "review")):
+        value = raw[field]
+        if value is None:
+            if statuses[status_field] == "completed":
+                raise ValueError(f"{where}: {field} is required when {status_field} is completed")
+            counts[field] = None
+        else:
+            counts[field] = _non_negative_int(value, field, where)
     return RunRecord(
         run_id=_non_empty_str(raw["run_id"], "run_id", where),
         pair_id=_non_empty_str(raw["pair_id"], "pair_id", where),
@@ -149,14 +183,10 @@ def parse_record(raw: object, where: str) -> RunRecord:
         agent_ms=_non_negative_number(raw["agent_ms"], "agent_ms", where),
         review_ms=_non_negative_number(raw["review_ms"], "review_ms", where),
         fix_ms=_non_negative_number(raw["fix_ms"], "fix_ms", where),
-        acceptance_failures=_non_negative_int(
-            raw["acceptance_failures"], "acceptance_failures", where
-        ),
-        suite_regressions=_non_negative_int(
-            raw["suite_regressions"], "suite_regressions", where
-        ),
-        review_defects=_non_negative_int(raw["review_defects"], "review_defects", where),
+        **counts,
         rework_cycles=_non_negative_int(raw["rework_cycles"], "rework_cycles", where),
+        outcome=_status(raw, "outcome", ("completed", "timeout", "refused", "incomplete", "unknown"), where),
+        **statuses,
         **optional,
     )
 
@@ -259,7 +289,8 @@ def _arm_summary(records: list[RunRecord]) -> dict[str, typing.Any]:
     summary: dict[str, typing.Any] = {
         "n": n,
         "defect_free": defect_free,
-        "defect_free_rate": round(defect_free / n, 4),
+        "fully_evaluated": sum(1 for record in records if record.fully_evaluated),
+        "defect_free_rate": round(defect_free / n, 4) if all(record.fully_evaluated for record in records) else None,
         "time_ms": {
             "agent": _time_stats(record.agent_ms for record in records),
             "review": _time_stats(record.review_ms for record in records),
@@ -272,7 +303,8 @@ def _arm_summary(records: list[RunRecord]) -> dict[str, typing.Any]:
         },
     }
     for field in DEFECT_FIELDS:
-        summary[field] = sum(getattr(record, field) for record in records)
+        values = [getattr(record, field) for record in records]
+        summary[field] = sum(value for value in values if value is not None) if all(value is not None for value in values) else None
     return summary
 
 
@@ -297,12 +329,20 @@ def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
     }
     baseline = arms["baseline"]
     gated = arms["gated"]
-    improved = [
-        field for field in DEFECT_FIELDS if gated[field] < baseline[field]
-    ]
-    rate_delta = round(gated["defect_free_rate"] - baseline["defect_free_rate"], 4)
+    all_evaluated = all(record.fully_evaluated for record in records)
+    improved = (
+        [field for field in DEFECT_FIELDS if gated[field] < baseline[field]]
+        if all_evaluated else None
+    )
+    rate_delta = (
+        round(gated["defect_free_rate"] - baseline["defect_free_rate"], 4)
+        if gated["defect_free_rate"] is not None and baseline["defect_free_rate"] is not None
+        else None
+    )
     task_ids = {record.task_id for record in records}
-    eligible = len(task_ids) == 1 and len(records) >= 6
+    eligible = len(task_ids) == 1 and len(records) >= 6 and all(
+        record.fully_evaluated for record in records
+    )
     return {
         "pairs": len({record.pair_id for record in records}),
         "records": len(records),
@@ -320,6 +360,10 @@ def _stats_text(stats: dict[str, int | float]) -> str:
     return f"median={stats['median']} total={stats['total']} range={stats['min']}..{stats['max']}"
 
 
+def _count_text(value: int | None) -> str:
+    return "n/a" if value is None else str(value)
+
+
 def _optional_text(stats: dict[str, int | float] | None) -> str:
     if stats is None:
         return "n/a"
@@ -334,13 +378,14 @@ def render(summary: dict[str, typing.Any]) -> str:
         data = summary["arms"][arm]
         time = data["time_ms"]
         resources = data["resources"]
+        rate_text = f"{data['defect_free_rate']:.2f}" if data["defect_free_rate"] is not None else "n/a"
         lines.extend(
             [
                 (
-                    f"{arm}: n={data['n']} defect-free={data['defect_free']}/{data['n']} "
-                    f"({data['defect_free_rate']:.2f}) acceptance_failures={data['acceptance_failures']} "
-                    f"suite_regressions={data['suite_regressions']} "
-                    f"review_defects={data['review_defects']} rework_cycles={data['rework_cycles']}"
+                    f"{arm}: n={data['n']} fully-evaluated={data['fully_evaluated']}/{data['n']} known-defect-free={data['defect_free']} "
+                    f"({rate_text}) acceptance_failures={_count_text(data['acceptance_failures'])} "
+                    f"suite_regressions={_count_text(data['suite_regressions'])} "
+                    f"review_defects={_count_text(data['review_defects'])} rework_cycles={data['rework_cycles']}"
                 ),
                 (
                     f"  time_ms: agent={_stats_text(time['agent'])} "
@@ -362,13 +407,16 @@ def render(summary: dict[str, typing.Any]) -> str:
             ]
         )
     comparison = summary["comparison"]
-    improved = ", ".join(comparison["defect_measures_improved"]) or "none"
+    improvements = comparison["defect_measures_improved"]
+    improved = (", ".join(improvements) or "none") if improvements is not None else "n/a"
+    delta = comparison["defect_free_rate_delta"]
+    delta_text = f"{delta:.2f}" if delta is not None else "n/a"
     benefit = comparison["gate_benefit"]
-    benefit_text = "insufficient or mixed data" if benefit is None else ("yes" if benefit else "no")
+    benefit_text = "insufficient, mixed or incomplete data" if benefit is None else ("yes" if benefit else "no")
     lines.extend(
         [
             (
-                f"Comparison: defect_free_rate_delta={comparison['defect_free_rate_delta']:.2f} "
+                f"Comparison: defect_free_rate_delta={delta_text} "
                 f"defect_measures_improved={improved} "
                 f"gate_benefit={benefit_text}"
             ),

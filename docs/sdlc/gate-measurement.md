@@ -90,6 +90,26 @@ Complete and retain this preflight before starting the first controlled run:
 
 Store one JSON object per line. Required fields: `run_id`, `pair_id`, `arm` (`baseline` or `gated`), `task_id`, `repetition` (positive integer), `agent_ms`, `review_ms`, `fix_ms`, `acceptance_failures`, `suite_regressions`, `review_defects`, `rework_cycles`. Resource fields `prompt_tokens`, `completion_tokens`, `tool_calls`, `retries`, `reasoning_tokens`, `cache_read_tokens` and `cache_write_tokens` are nullable optional integers; omit them or set `null` when unavailable, and the aggregate is `n/a`. `total_tokens` is derived when both prompt and completion tokens are available. Extra metadata fields such as `model` or `notes` are allowed.
 
+Record `outcome` as `completed`, `timeout`, `refused`, `incomplete`, or
+`unknown`, and each of `acceptance_check`, `suite_check`, and `review` as
+`completed`, `not_run`, or `unknown`. Use `completed` for the run only when it
+reached the predefined accepted outcome; for the gated arm this includes actual
+owner gate decisions. These are assertions by the recorder, not verified facts.
+Missing status fields in older records default to `unknown`: preserve the originals and
+add statuses only from evidence, never infer completion from zero counts. The
+three defect counts may be `null` when the corresponding check or review was
+not completed or its status is unknown; a completed assessment requires its
+count. An aggregate count is `null` if any contributing count is unknown. Until
+all outcomes and checks in an arm are completed, its defect-free rate is `n/a`;
+the numerical benefit is `null` if any record is incomplete or unknown. Known raw
+count totals remain descriptive and may be incomplete when an assessment was not
+completed. Record observed failures and review defects over the attempt, including those
+found before rework; freeze that counting rule before execution and apply it to
+both arms. Record checks as completed only when their evaluation was performed,
+including a failed check. A run can be accepted after rework while retaining its
+earlier observed defect counts. Record a timeout or refusal without representing
+it as a clean result.
+
 Each `pair_id` must contain exactly one `baseline` and one `gated` record with the same `task_id` and `repetition`; duplicate run ids, arm entries and task/repetition/arm units are rejected. Validate and aggregate the file offline:
 
 ```bash
@@ -97,14 +117,14 @@ python3 scripts/gate_measurement.py runs.jsonl
 python3 scripts/gate_measurement.py runs.jsonl --json
 ```
 
-The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts. It applies the numerical decision rule to `gate_benefit` only for at least three pairs of the same task; smaller or mixed-task datasets produce `null` (`insufficient or mixed data` in text). A numerical result does not establish that runs completed or that preflight and the rest of the protocol were followed; these require separate evidence. Its total time is the sum of `agent_ms`, `review_ms` and `fix_ms`; record waiting and actual elapsed time separately because the sum does not include them. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
+The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts. It applies the numerical decision rule to `gate_benefit` only for at least three pairs of the same task; smaller or mixed-task datasets produce `null` (`insufficient, mixed or incomplete data` in text). A numerical result does not establish that runs completed or that preflight and the rest of the protocol were followed; these require separate evidence. Its total time is the sum of `agent_ms`, `review_ms` and `fix_ms`; record waiting and actual elapsed time separately because the sum does not include them. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
 
 ## Metrics
 
 | Dimension | Fields to record | How to compute |
 |---|---|---|
 | Time | Agent wall-clock, active human review, fix/rework, waiting, elapsed time | Record non-overlapping intervals. Report the active-time sum (agent + review + fix), waiting and actual elapsed time separately; disclose unmeasured intervals. |
-| Defects | Acceptance failures, suite regressions, review defects, rework cycles | Defect-free = hidden checks and suite pass with no review defect. Report failure counts and defect-free rate per arm. |
+| Defects | Acceptance failures, suite regressions, review defects, rework cycles | Defect-free requires a completed accepted run, completed assessments, and zero accumulated acceptance failures, suite regressions and review defects across the attempt. Report failure counts and defect-free rate per arm. |
 | Cost | Prompt, completion, reasoning and cache read/write tokens; tool calls; retries; runtime | Sum available token fields per attempt; report money only if the provider reports an exact amount. Otherwise use `n/a` and no prices. |
 
 ## Decision rule
