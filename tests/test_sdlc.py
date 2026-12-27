@@ -1155,7 +1155,7 @@ class SdlcTests(unittest.TestCase):
                     if mode == "json":
                         args.append("--json")
                     stdout = io.StringIO()
-                    with unittest.mock.patch.object(sdlc, "ROOT", root), contextlib.redirect_stdout(stdout):
+                    with unittest.mock.patch.object(sdlc, "ROOT", root), unittest.mock.patch.object(Path, "cwd", return_value=root), contextlib.redirect_stdout(stdout):
                         self.assertEqual(sdlc.main(args), 0)
                     if mode == "json":
                         command = json.loads(stdout.getvalue())["next"][1]
@@ -1168,6 +1168,32 @@ class SdlcTests(unittest.TestCase):
                     except ValueError as error:
                         self.fail(f"Invalid shell command hint: {error}")
                     self.assertEqual(arguments, [*shlex.split(sdlc.CHECK_COMMAND), expected_path])
+
+    def test_source_init_hint_from_other_directory(self):
+        if sys.platform == "win32" or sdlc.INSTALLED:
+            self.skipTest("source POSIX command hint")
+        with tempfile.TemporaryDirectory() as directory:
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(sdlc.ROOT / "src")
+            env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+            base = [sys.executable, "-m", "sdlc", "init", "demo", "--title", "Demo", "--owner", "owner"]
+            created = subprocess.run(base + ["--output=-task", "--json"], cwd=directory, env=env,
+                                     text=True, capture_output=True, check=True)
+            payload = json.loads(created.stdout)
+            self.assertEqual(payload["path"], "-task")
+            run_env = env.copy()
+            run_env.pop("PYTHONPATH", None)
+            result = subprocess.run(payload["next"][1], cwd=directory, env=run_env, shell=True, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("pending", result.stdout)
+            text_result = subprocess.run(base + ["--output=another task"], cwd=directory, env=env,
+                                         text=True, capture_output=True, check=True)
+            self.assertNotIn(directory, text_result.stdout)
+            self.assertIn("manually", text_result.stdout)
+
+    def test_check_hint_windows_keeps_unquoted_path(self):
+        with unittest.mock.patch("sdlc.core.check.os.name", "nt"):
+            self.assertTrue(sdlc.check_command_hint("-task with spaces").endswith(" -- -task with spaces"))
 
     def test_new_alias_still_creates_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
