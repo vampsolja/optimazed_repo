@@ -184,7 +184,35 @@ class SummaryTests(unittest.TestCase):
             comparison["defect_measures_improved"],
             ["acceptance_failures", "suite_regressions", "review_defects", "rework_cycles"],
         )
-        self.assertTrue(comparison["gate_benefit"])
+        self.assertIsNone(comparison["gate_benefit"])
+
+    def test_summarize_rejects_unpaired_records(self) -> None:
+        parsed = gate_measurement.parse_record(record(), "test")
+        with self.assertRaisesRegex(ValueError, "missing gated"):
+            gate_measurement.summarize([parsed])
+
+    def test_three_pairs_apply_rule_only_for_a_single_task(self) -> None:
+        records = paired_records() + [
+            record(run_id="pair-3-baseline", pair_id="pair-3", repetition=3, acceptance_failures=1),
+            record(run_id="pair-3-gated", pair_id="pair-3", repetition=3, arm="gated"),
+        ]
+        summary = gate_measurement.summarize(gate_measurement.parse_records(records))
+        self.assertTrue(summary["comparison"]["gate_benefit"])
+        self.assertIn("gate_benefit=yes", gate_measurement.render(summary))
+        records[-2]["task_id"] = records[-1]["task_id"] = "another-task"
+        summary = gate_measurement.summarize(gate_measurement.parse_records(records))
+        self.assertIsNone(summary["comparison"]["gate_benefit"])
+
+    def test_three_pairs_can_fail_decision_rule(self) -> None:
+        records = []
+        for repetition in range(1, 4):
+            for arm in ("baseline", "gated"):
+                records.append(record(run_id=f"{repetition}-{arm}", pair_id=str(repetition),
+                                      repetition=repetition, arm=arm,
+                                      review_defects=1 if arm == "gated" else 0))
+        summary = gate_measurement.summarize(gate_measurement.parse_records(records))
+        self.assertFalse(summary["comparison"]["gate_benefit"])
+        self.assertIn("gate_benefit=no", gate_measurement.render(summary))
 
     def test_gate_benefit_compares_unrounded_defect_free_rates(self) -> None:
         baseline = {
@@ -221,7 +249,7 @@ class SummaryTests(unittest.TestCase):
         ]
         # Baseline pair b is defect-free; gated pair b has a review defect.
         summary = gate_measurement.summarize(gate_measurement.parse_records(records))
-        self.assertFalse(summary["comparison"]["gate_benefit"])
+        self.assertIsNone(summary["comparison"]["gate_benefit"])
         self.assertEqual(summary["comparison"]["defect_measures_improved"], [])
 
     def test_single_pair_is_supported(self) -> None:
@@ -232,7 +260,7 @@ class SummaryTests(unittest.TestCase):
         summary = gate_measurement.summarize(gate_measurement.parse_records(records))
         self.assertEqual(summary["pairs"], 1)
         self.assertEqual(summary["arms"]["baseline"]["time_ms"]["total"]["median"], 1300.0)
-        self.assertFalse(summary["comparison"]["gate_benefit"])
+        self.assertIsNone(summary["comparison"]["gate_benefit"])
 
 
 class ValidationTests(unittest.TestCase):
@@ -347,7 +375,9 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(gate_measurement.main([str(path), "--json"]), 0)
             summary = json.loads(payload.getvalue())
             self.assertEqual(summary["pairs"], 2)
-            self.assertTrue(summary["comparison"]["gate_benefit"])
+            self.assertIsNone(summary["comparison"]["gate_benefit"])
+            self.assertIn("not verified", summary["comparison"]["validity_note"])
+            self.assertIn("gate_benefit=insufficient or mixed data", text.getvalue())
 
     def test_render_includes_totals_and_ranges_for_all_metrics(self) -> None:
         summary = gate_measurement.summarize(gate_measurement.parse_records(paired_records()))

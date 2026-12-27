@@ -290,6 +290,7 @@ def _gate_benefit(
 def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
     if not records:
         raise ValueError("no records to summarize")
+    _validate_pairs(records)
     arms = {
         arm: _arm_summary([record for record in records if record.arm == arm])
         for arm in ARMS
@@ -300,6 +301,8 @@ def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
         field for field in DEFECT_FIELDS if gated[field] < baseline[field]
     ]
     rate_delta = round(gated["defect_free_rate"] - baseline["defect_free_rate"], 4)
+    task_ids = {record.task_id for record in records}
+    eligible = len(task_ids) == 1 and len(records) >= 6
     return {
         "pairs": len({record.pair_id for record in records}),
         "records": len(records),
@@ -307,7 +310,8 @@ def summarize(records: list[RunRecord]) -> dict[str, typing.Any]:
         "comparison": {
             "defect_free_rate_delta": rate_delta,
             "defect_measures_improved": improved,
-            "gate_benefit": _gate_benefit(baseline, gated),
+            "gate_benefit": _gate_benefit(baseline, gated) if eligible else None,
+            "validity_note": "Numerical rule only; experiment validity and completion are not verified.",
         },
     }
 
@@ -359,13 +363,16 @@ def render(summary: dict[str, typing.Any]) -> str:
         )
     comparison = summary["comparison"]
     improved = ", ".join(comparison["defect_measures_improved"]) or "none"
+    benefit = comparison["gate_benefit"]
+    benefit_text = "insufficient or mixed data" if benefit is None else ("yes" if benefit else "no")
     lines.extend(
         [
             (
                 f"Comparison: defect_free_rate_delta={comparison['defect_free_rate_delta']:.2f} "
                 f"defect_measures_improved={improved} "
-                f"gate_benefit={'yes' if comparison['gate_benefit'] else 'no'}"
+                f"gate_benefit={benefit_text}"
             ),
+            "Gate benefit is a numerical rule, not verification of experiment validity.",
             "No prices or currency are computed.",
         ]
     )

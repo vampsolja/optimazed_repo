@@ -97,7 +97,7 @@ python3 scripts/gate_measurement.py runs.jsonl
 python3 scripts/gate_measurement.py runs.jsonl --json
 ```
 
-The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts, and applies the decision rule to print `gate_benefit`. Its total time is the sum of `agent_ms`, `review_ms` and `fix_ms`; record waiting and actual elapsed time separately because the sum does not include them. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
+The script reports per-arm medians, ranges and totals for time and resources, defect-free rate and defect counts. It applies the numerical decision rule to `gate_benefit` only for at least three pairs of the same task; smaller or mixed-task datasets produce `null` (`insufficient or mixed data` in text). A numerical result does not establish that runs completed or that preflight and the rest of the protocol were followed; these require separate evidence. Its total time is the sum of `agent_ms`, `review_ms` and `fix_ms`; record waiting and actual elapsed time separately because the sum does not include them. Exit code `0` means valid input; `2` means an invalid argument or record. It computes no prices or currency, and the raw JSONL remains the source for per-attempt inspection.
 
 ## Metrics
 
