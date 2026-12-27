@@ -28,6 +28,7 @@
     ├── agent-efficiency/SKILL.md
     ├── mcp-evaluation/SKILL.md
     ├── code-change/SKILL.md
+    ├── failure-investigation/SKILL.md
     ├── secure-review/SKILL.md
     ├── legal-intake/SKILL.md
     ├── sdlc-intake/SKILL.md
@@ -70,6 +71,7 @@ Skill ID задаётся путём каталога, например `.openco
 - `agent-efficiency` — измерение полной стоимости задачи.
 - `mcp-evaluation` — оценка необходимости, безопасности и overhead MCP.
 - `code-change` — bounded workflow безопасного изменения кода.
+- `failure-investigation` — расследование сбоя по evidence, исправление причины и предотвращение повторения.
 - `secure-review` — read-only анализ security-sensitive diff.
 - `legal-intake` — подготовка проверяемых вопросов юристу без юридических выводов.
 - `sdlc-intake` — превращение запроса в task contract с риском и критериями.

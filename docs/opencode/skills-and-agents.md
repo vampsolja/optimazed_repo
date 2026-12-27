@@ -28,6 +28,7 @@ Do not turn every piece of advice into a skill, and do not create a subagent if 
     ├── agent-efficiency/SKILL.md
     ├── mcp-evaluation/SKILL.md
     ├── code-change/SKILL.md
+    ├── failure-investigation/SKILL.md
     ├── secure-review/SKILL.md
     ├── legal-intake/SKILL.md
     ├── sdlc-intake/SKILL.md
@@ -70,6 +71,7 @@ For each configuration, account for input context, metadata of all available ski
 - `agent-efficiency` — measuring the full cost of a task.
 - `mcp-evaluation` — evaluating the necessity, security and overhead of MCP.
 - `code-change` — a bounded workflow for safe code changes.
+- `failure-investigation` — evidence-based diagnosis, repair and regression prevention for failures.
 - `secure-review` — read-only analysis of a security-sensitive diff.
 - `legal-intake` — preparing verifiable questions for a lawyer without legal conclusions.
 - `sdlc-intake` — turning a request into a task contract with risk and criteria.
