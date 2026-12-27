@@ -3,6 +3,7 @@ import io
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -1194,6 +1195,35 @@ class SdlcTests(unittest.TestCase):
     def test_check_hint_windows_keeps_unquoted_path(self):
         with unittest.mock.patch("sdlc.core.check.os.name", "nt"):
             self.assertTrue(sdlc.check_command_hint("-task with spaces").endswith(" -- -task with spaces"))
+
+    def test_source_hint_quotes_checkout_and_workspace_metacharacters(self):
+        if sys.platform == "win32" or sdlc.INSTALLED:
+            self.skipTest("source POSIX command hint")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = root / "source's copy $(touch source-marker)"
+            checkout.mkdir()
+            shutil.copytree(sdlc.ROOT / "src" / "sdlc", checkout / "src" / "sdlc")
+            shutil.copytree(sdlc.ROOT / "docs" / "sdlc", checkout / "docs" / "sdlc")
+            shutil.copyfile(sdlc.ROOT / "pyproject.toml", checkout / "pyproject.toml")
+            caller = root / "caller"
+            caller.mkdir()
+            env = os.environ.copy()
+            env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+            env["PYTHONPATH"] = str(checkout / "src")
+            workspace = "-team's $(touch task-marker) task"
+            command = [sys.executable, "-m", "sdlc", "init", "demo", "--title", "Demo", "--owner", "owner"]
+            result = subprocess.run(command + ["--output=" + workspace, "--json"], cwd=caller, env=env,
+                                    text=True, capture_output=True, check=True)
+            payload = json.loads(result.stdout)
+            env.pop("PYTHONPATH")
+            checked = subprocess.run(payload["next"][1], cwd=caller, env=env, shell=True,
+                                     text=True, capture_output=True)
+            self.assertEqual(checked.returncode, 1, checked.stderr)
+            self.assertIn("pending", checked.stdout)
+            self.assertEqual(payload["path"], workspace)
+            self.assertFalse((caller / "source-marker").exists())
+            self.assertFalse((caller / "task-marker").exists())
 
     def test_new_alias_still_creates_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
