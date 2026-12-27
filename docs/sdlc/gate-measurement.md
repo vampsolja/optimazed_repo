@@ -1,7 +1,7 @@
 # Measuring SDLC gates on a real task
 
 **Date:** 2026-12-16
-**Status:** protocol ready; measurement runs not executed.
+**Status:** exploratory runs completed; controlled measurement pending.
 **Task:** `quote-check-path` from the [lifecycle pilot](lifecycle-pilot.md).
 
 ## Question
@@ -104,6 +104,12 @@ seven gates remained pending; the claimed reviewer verdict was not supported
 by an observable completed reviewer response. Owner review and decisions were
 not recorded. Agent durations alone therefore cannot establish a benefit or
 overhead, and must not be presented as end-to-end measurements.
+
+After the exploratory run, the owner returned its task contract for correction:
+`check --all` is expected to exit 1 while gates are pending. The contract now
+requires the completed reference task to pass separately and the full check to
+pass after the required gates close. This retrospective correction does not
+approve intake or make the exploratory run protocol-compliant.
 
 No protocol-compliant before/after measurement has been completed. The owner
 authorized exploratory model use; completing the protocol still requires
