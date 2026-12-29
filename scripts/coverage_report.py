@@ -59,7 +59,18 @@ def main(argv: list[str] | None = None) -> int:
     by_name = {path: path for path in targets}
 
     tracer = trace.Trace(count=1, trace=0, ignoremods=("unittest", "trace", "coverage_report"))
-    errors, failures = tracer.runfunc(lambda: _discover_and_run())
+    result = tracer.runfunc(_discover_and_run)
+    if not result.wasSuccessful():
+        print(
+            f"Test suite failed under trace: errors={len(result.errors)} failures={len(result.failures)} "
+            f"unexpected_successes={len(result.unexpectedSuccesses)}",
+            file=sys.stderr,
+        )
+        return 1
+    # Match unittest CLI: a skipped class setup can yield zero test runs.
+    if result.testsRun == 0 and not result.skipped:
+        print("No tests were run under trace", file=sys.stderr)
+        return 1
 
     counts = tracer.results().counts
     for key in counts:
@@ -83,9 +94,6 @@ def main(argv: list[str] | None = None) -> int:
         rows.append({"file": str(path.relative_to(ROOT)), "covered": covered, "executable": total, "percent": round(percent, 1)})
 
     percent_total = (covered_total / executable_total * 100.0) if executable_total else 100.0
-    if errors or failures:
-        print(f"Test suite failed under trace: errors={errors} failures={failures}", file=sys.stderr)
-        return 1
     if args.json:
         import json
 
@@ -101,12 +109,12 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _discover_and_run() -> tuple[int, int]:
+def _discover_and_run() -> unittest.TestResult:
     suite = unittest.TestLoader().discover("tests", pattern="test_*.py", top_level_dir=str(ROOT / "tests"))
     runner = unittest.TextTestRunner(verbosity=0, stream=io.StringIO())
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         result = runner.run(suite)
-    return len(result.errors), len(result.failures)
+    return result
 
 
 if __name__ == "__main__":
