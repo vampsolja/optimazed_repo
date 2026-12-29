@@ -403,6 +403,34 @@ class ValidationTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_overflow_is_rejected_in_both_output_modes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "runs.jsonl"
+            for field, value in (("agent_ms", 10**400), ("agent_ms", 1e308), ("prompt_tokens", 10**400)):
+                records = paired_records()
+                for item in records:
+                    item[field] = value
+                write_jsonl(path, records)
+                for mode in ([], ["--json"]):
+                    out, err = io.StringIO(), io.StringIO()
+                    with redirect_stdout(out), redirect_stderr(err):
+                        self.assertEqual(gate_measurement.main([str(path), *mode]), 2)
+                    self.assertEqual(out.getvalue(), "")
+                    self.assertIn("error:", err.getvalue())
+
+    def test_large_finite_time_and_overflowing_run_total(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "runs.jsonl"
+            records = [record(run_id="a", pair_id="a", arm="baseline", agent_ms=1e307),
+                       record(run_id="b", pair_id="a", arm="gated", agent_ms=1e307)]
+            write_jsonl(path, records)
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(gate_measurement.main([str(path), "--json"]), 0)
+            records[0].update(agent_ms=1e308, review_ms=1e308)
+            write_jsonl(path, records)
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(gate_measurement.main([str(path), "--json"]), 2)
+
     def test_json_and_text_modes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "runs.jsonl"

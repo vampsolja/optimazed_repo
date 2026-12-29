@@ -266,12 +266,15 @@ def load_records(path: Path) -> list[RunRecord]:
 
 def _time_stats(values: Iterable[float]) -> dict[str, float]:
     items = [float(value) for value in values]
-    return {
+    stats = {
         "total": round(sum(items), 2),
         "median": round(float(statistics.median(items)), 2),
         "min": round(min(items), 2),
         "max": round(max(items), 2),
     }
+    if not all(math.isfinite(value) for value in stats.values()):
+        raise ValueError("time aggregate exceeds supported numeric range")
+    return stats
 
 
 def _resource_stats(values: Iterable[int]) -> dict[str, int | float]:
@@ -451,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         records = load_records(args.runs)
         summary = summarize(records)
-    except (OSError, ValueError, TypeError) as error:
+    except (OSError, ValueError, TypeError, OverflowError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     if args.json:
