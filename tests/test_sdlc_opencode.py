@@ -260,3 +260,57 @@ class ManagedOpenCodeTests(unittest.TestCase):
             finally:
                 upstream.shutdown()
                 worker.join()
+
+    def test_gateway_recognizes_case_insensitive_event_stream_media_type(self):
+        calls = []
+        event = {"choices": [{"index": 0, "delta": {"content": "fixture"}}]}
+        partial = b"data: " + json.dumps(event).encode() + b"\n\n"
+        complete = partial + b"data: [DONE]\n\n"
+
+        class Completion(BaseHTTPRequestHandler):
+            def log_message(self, _format, *_args):
+                pass
+
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                message = request["messages"][0]
+                calls.append(message)
+                body = complete if message == "complete" else partial
+                self.send_response(200)
+                self.send_header("Content-Type", "Text/Event-Stream; Charset=UTF-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Completion) as upstream:
+            worker = threading.Thread(target=upstream.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            worker.start()
+            endpoint = provider_endpoint(f"http://127.0.0.1:{upstream.server_port}/v1", {"network_access": "disabled"})
+            try:
+                cases = (("budgeted completion", (2, 2), [("complete", 200, complete)]),
+                         ("streamed retry", None, [("incomplete", 200, partial), ("next", 400, None)]))
+                for label, budgets, messages in cases:
+                    with self.subTest(mode=label):
+                        calls.clear()
+                        gateway = start_gateway(
+                            endpoint, "fixture", 0, time.monotonic() + 10, "trusted", budgets=budgets,
+                        )
+                        try:
+                            for message, expected, expected_body in messages:
+                                client = http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=2)
+                                with closing(client) as conn:
+                                    conn.request("POST", "/v1/chat/completions",
+                                                 json.dumps({"model": "managed", "messages": [message]}),
+                                                 {"Authorization": "Bearer trusted"})
+                                    response = conn.getresponse()
+                                    body = response.read()
+                                    self.assertEqual(response.status, expected, body)
+                                    if expected_body is not None:
+                                        self.assertEqual(body, expected_body)
+                            self.assertEqual(calls, [messages[0][0]])
+                        finally:
+                            gateway.shutdown()
+                            gateway.server_close()
+            finally:
+                upstream.shutdown()
+                worker.join(timeout=2)
