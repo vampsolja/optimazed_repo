@@ -171,6 +171,14 @@ class ManagedOpenCodeTests(unittest.TestCase):
             with self.subTest(mode=mode, endpoint=endpoint), self.assertRaises(ValueError):
                 provider_endpoint(endpoint, {"network_access": mode, "network_allowlist": ["https://provider.invalid"]})
 
+    def test_provider_endpoint_rejects_invalid_explicit_ports_before_launch(self):
+        policy = {"network_access": "disabled"}
+        for port in ("", "bad", "0", "65536"):
+            with self.subTest(port=port), self.assertRaisesRegex(ValueError, "provider port"):
+                provider_endpoint(f"http://127.0.0.1:{port}/v1", policy)
+        self.assertEqual(provider_endpoint("http://127.0.0.1:65535/v1", policy).port, 65535)
+        self.assertIsNone(provider_endpoint("http://127.0.0.1/v1", policy).port)
+
     def test_gateway_refuses_tool_batches_before_the_harness_receives_them(self):
         calls = []
 

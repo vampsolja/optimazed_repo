@@ -24,6 +24,12 @@ def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
         or target.query or target.fragment or any(char.isspace() for char in endpoint)
     ):
         raise ValueError("provider must be an HTTP(S) base URL without credentials, query, or fragment")
+    try:
+        port = target.port
+        if target.netloc.endswith(":") or port == 0:
+            raise ValueError
+    except ValueError as error:
+        raise ValueError("provider port must be between 1 and 65535") from error
     local = target.hostname == "127.0.0.1"
     if not local and target.scheme != "https":
         raise ValueError("remote providers require HTTPS")
