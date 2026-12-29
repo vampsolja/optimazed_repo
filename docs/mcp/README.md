@@ -30,7 +30,7 @@ Choose by the full cost of a completed task, not by the number of calls or the p
 
 Live reload applies `disabled` to new connections, but an already open connection may remain in the `connected` status. After changing the flag, check `opencode mcp list`; if the server is still connected, temporarily remove its block and add it back — this forcibly closes the connection.
 
-Configured project-scoped servers do not replace user/global MCP. In the current environment, `browse` and `serena` are also discovered, but their commands were not found; they are not connected by this project. Do not install them automatically: Browser integration stays disabled by the user's decision, and the current workflow does not require Serena.
+Configured project-scoped servers do not replace user/global MCP. Available servers depend on the local environment; inspect `opencode mcp list` before relying on them. Do not install additional servers automatically. Browser integration remains disabled by the user's decision.
 
 ### Local development tools
 
