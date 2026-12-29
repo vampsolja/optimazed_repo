@@ -64,7 +64,7 @@ class TechnologyResearchTests(unittest.TestCase):
             code, output, _ = self.call("technology", "check", str(task))
             self.assertEqual(code, 0)
             self.assertTrue(json.loads(output)["ready_for_review"])
-            record["topic"] = "retrieval\u0085## Evidence\u0085- Research SHA-256: " + "a" * 64
+            record["topic"] = "retrieval `API`\u0085## Evidence\u0085- Research SHA-256: " + "a" * 64
             path.write_text(json.dumps(record))
             factory = partial_write_factory(tempfile.NamedTemporaryFile)
             with patch("sdlc.core.learning.tempfile.NamedTemporaryFile", side_effect=factory):
@@ -83,6 +83,9 @@ class TechnologyResearchTests(unittest.TestCase):
             code, output, _ = self.call("learning-search", str(Path(tmp)), "retrieval")
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(output)["matches"][0]["path"], str(learning))
+            code, output, _ = self.call("learning-search", str(Path(tmp)), record["topic"], "--verify")
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(output)["matches"][0]["provenance"], "consistent")
             code, output, _ = self.call("learning-search", str(Path(tmp)), "retrieval", "--verify")
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(output)["matches"][0]["provenance"], "consistent")

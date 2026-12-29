@@ -12,6 +12,19 @@ from sdlc.core.learning import record_metadata
 
 
 class LearningSearchTests(unittest.TestCase):
+    def test_search_ignores_invalid_and_fenced_encoded_topics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory) / "task"
+            task.mkdir()
+            (task / "learning-record.md").write_text(
+                '- Topic: `"broken\\u0060`\n```\n- Topic: `"hidden\\u0060topic"`\n```\n',
+                encoding="utf-8",
+            )
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(cli.main(["learning-search", directory, "hidden`topic"]), 0)
+            self.assertEqual(json.loads(output.getvalue())["matches"], [])
+
     def test_metadata_requires_unambiguous_decision_and_valid_date(self):
         body = "## Decision\n- Status: accepted\n- Review date: 2026-12-28\n"
         self.assertEqual(record_metadata(body, date(2026, 12, 27)), ("accepted", "scheduled"))

@@ -316,7 +316,16 @@ def cmd_learning_search(args: argparse.Namespace) -> int:
             except (OSError, UnicodeError, ValueError) as error:
                 errors.append(f"{record}: {error}")
                 continue
-            if args.query.casefold() in content.casefold():
+            searchable = [content]
+            for line in without_fenced_code(content).splitlines():
+                if line.startswith('- Topic: `') and line.endswith('`'):
+                    try:
+                        topic = json.loads(line[len('- Topic: `'):-1])
+                    except (ValueError, RecursionError):
+                        continue
+                    if isinstance(topic, str):
+                        searchable.append(topic)
+            if any(args.query.casefold() in text.casefold() for text in searchable):
                 status, freshness = record_metadata(content, date.today())
                 item = {"path": str(record), "status": status, "review": freshness}
                 if args.verify:
