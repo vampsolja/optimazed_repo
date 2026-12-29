@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -70,7 +72,7 @@ def tracked_files(root: Path) -> list[Path]:
 def walk_files(root: Path) -> list[Path]:
     files: list[Path] = []
     for path in root.rglob("*"):
-        if not path.is_file():
+        if not (path.is_symlink() or path.is_file()):
             continue
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue
@@ -101,13 +103,20 @@ def scan_paths(paths: list[Path], root: Path) -> list[dict[str, Any]]:
     findings: list[dict[str, object]] = []
     for path in paths:
         try:
-            if path.stat().st_size > MAX_BYTES:
+            metadata = path.lstat()
+            if metadata.st_size > MAX_BYTES:
                 continue
-            text = path.read_text(encoding="utf-8")
+            if stat.S_ISLNK(metadata.st_mode):
+                # Git stores the link text, not the destination file's contents.
+                text = os.readlink(path)
+            elif stat.S_ISREG(metadata.st_mode):
+                text = path.read_text(encoding="utf-8")
+            else:
+                continue
         except (OSError, UnicodeDecodeError):
             continue
         try:
-            relative = str(path.resolve().relative_to(root.resolve()))
+            relative = str(Path(os.path.abspath(path)).relative_to(Path(os.path.abspath(root))))
         except ValueError:
             relative = str(path)
         findings.extend(scan_text(relative, text))
