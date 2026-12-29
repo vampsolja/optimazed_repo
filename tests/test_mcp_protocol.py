@@ -1,13 +1,16 @@
 import io
 import json
 import sys
+import tempfile
 import unittest
+from contextlib import chdir
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sdlc.mcp.protocol import parse_message, serialize
 from sdlc.mcp.server import serve
+from sdlc.mcp.tools import tool_definitions
 
 
 class McpProtocolTests(unittest.TestCase):
@@ -49,6 +52,56 @@ class McpProtocolTests(unittest.TestCase):
                 self.assertEqual(responses[0]["error"]["code"], -32700)
                 self.assertEqual(responses[1]["id"], 2)
                 self.assertEqual(responses[1]["result"], {})
+
+    def test_notifications_do_not_dispatch_or_receive_responses(self):
+        notifications = [
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "method": "tools/call", "params": {"name": "sdlc_task_create", "arguments": {
+                "work_dir": "work", "id": "notification", "title": "Task", "owner": "owner", "risk": "low"}}},
+            {"jsonrpc": "2.0", "method": "tools/call", "params": []},
+        ]
+        ping = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            output = io.BytesIO()
+            serve(io.BytesIO(b"".join(serialize(message) for message in [*notifications, ping])),
+                  output, tool_definitions())
+            self.assertFalse(Path("work/notification").exists())
+        self.assertEqual(json.loads(output.getvalue()), {"jsonrpc": "2.0", "id": 2, "result": {}})
+
+    def test_duplicate_risk_argument_does_not_create_task(self):
+        request = (b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{'
+                   b'"name":"sdlc_task_create","arguments":{"work_dir":"work","id":"ambiguous",'
+                   b'"title":"Risk","owner":"owner","risk":"high","risk":"low"}}}\n')
+        ping = b'{"jsonrpc":"2.0","id":2,"method":"ping"}\n'
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            output = io.BytesIO()
+            serve(io.BytesIO(request + ping), output, tool_definitions())
+            self.assertFalse(Path("work/ambiguous").exists())
+        responses = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertIsNone(responses[0]["id"])
+        self.assertEqual(responses[0]["error"]["code"], -32700)
+        self.assertEqual(responses[1], {"jsonrpc": "2.0", "id": 2, "result": {}})
+
+    def test_duplicate_request_id_is_rejected(self):
+        output = io.BytesIO()
+        serve(io.BytesIO(b'{"jsonrpc":"2.0","id":1,"id":2,"method":"ping"}\n'), output, {})
+        response = json.loads(output.getvalue())
+        self.assertIsNone(response["id"])
+        self.assertEqual(response["error"]["code"], -32700)
+
+    def test_non_json_numbers_are_rejected_in_ids_and_params(self):
+        for constant in (b"NaN", b"Infinity", b"-Infinity"):
+            for request in (
+                b'{"jsonrpc":"2.0","id":' + constant + b',"method":"ping"}',
+                b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"number":' + constant + b'}}',
+            ):
+                with self.subTest(request=request):
+                    output = io.BytesIO()
+                    serve(io.BytesIO(request + b'\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n'), output, {})
+                    responses = [json.loads(line) for line in output.getvalue().splitlines()]
+                    self.assertIsNone(responses[0]["id"])
+                    self.assertEqual(responses[0]["error"]["code"], -32700)
+                    self.assertEqual(responses[1], {"jsonrpc": "2.0", "id": 2, "result": {}})
 
     def test_surrogate_identifier_does_not_stop_server(self):
         stream = io.BytesIO(b'{"jsonrpc":"2.0","id":"\\ud800","method":"ping"}\n'
