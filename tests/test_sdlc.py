@@ -641,6 +641,32 @@ class SdlcTests(unittest.TestCase):
             self.assertTrue(any("$.autonomy.filesystem_scope must have at least 1 item" in error for error in errors))
             self.assertTrue(any("$.autonomy.network_allowlist[0] must be string" in error for error in errors))
 
+    def test_duplicate_gate_status_cannot_make_task_ready_or_be_rewritten(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            close_all_gates(task_dir)
+            manifest = task_dir / "task.json"
+            raw = manifest.read_text(encoding="utf-8")
+            token = '"release": {\n      "status": "pass"'
+            self.assertIn(token, raw)
+            duplicate = raw.replace(token, '"release": {\n      "status": "fail",\n      "status": "pass"', 1)
+            manifest.write_text(duplicate, encoding="utf-8")
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(sdlc.main(["status", str(task_dir), "--json"]), 1)
+            payload = json.loads(output.getvalue())
+            self.assertFalse(payload["ready"])
+            self.assertTrue(any("duplicate JSON key" in error for error in payload["errors"]))
+
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = sdlc.main([
+                    "gate", str(task_dir), "release", "--status", "pass",
+                    "--owner", "owner", "--evidence", "release-checklist.md: checks",
+                ])
+            self.assertEqual(code, 1)
+            self.assertEqual(manifest.read_text(encoding="utf-8"), duplicate)
+
     def test_schema_allows_legacy_manifest_without_autonomy(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))
