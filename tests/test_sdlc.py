@@ -672,6 +672,7 @@ class SdlcTests(unittest.TestCase):
             self.assertEqual(code, 0)
             manifest = sdlc.load_manifest(task_dir)
             self.assertEqual(sdlc.validate_manifest_schema(manifest, task_dir / "task.json"), [])
+            self.assertFalse((task_dir / sdlc.GATE_LOCK).exists())
 
     def test_missing_task_schema_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1717,6 +1718,35 @@ class CliErrorPathTests(unittest.TestCase):
             self.assertIn("Cannot write learning record: disk full", stderr.getvalue())
             self.assertFalse((task_dir / "learning-record.md").exists())
 
+    def test_migrate_times_out_without_mutating_manifest_under_foreign_gate_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task_dir = make_task(Path(directory))
+            autonomy = task_dir / "autonomy-plan.md"
+            autonomy.unlink()
+
+            def legacy(data):
+                data["schema_version"] = 1
+                data.pop("autonomy")
+
+            update_manifest(task_dir, legacy)
+            manifest = task_dir / "task.json"
+            original = manifest.read_bytes()
+            lock = task_dir / sdlc.GATE_LOCK
+            lock.mkdir()
+
+            stderr = io.StringIO()
+            with (
+                unittest.mock.patch.object(sdlc.time, "monotonic", side_effect=[0, 10]),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(stderr),
+            ):
+                code = sdlc.main(["migrate", str(task_dir)])
+            self.assertEqual(code, 1)
+            self.assertIn("locked by another process", stderr.getvalue())
+            self.assertEqual(manifest.read_bytes(), original)
+            self.assertFalse(autonomy.exists())
+            self.assertTrue(lock.is_dir())
+
     def test_migrate_write_failure_preserves_legacy_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))
@@ -1735,6 +1765,7 @@ class CliErrorPathTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("Cannot migrate task: disk full", stderr.getvalue())
             self.assertEqual((task_dir / "task.json").read_text(encoding="utf-8"), before)
+            self.assertFalse((task_dir / sdlc.GATE_LOCK).exists())
 
     def test_gate_report_handles_invalid_manifest(self):
         self.assertEqual(sdlc.gate_report(None), {})
