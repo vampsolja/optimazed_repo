@@ -164,6 +164,17 @@ a real change in a consuming project and record its review, release decision, an
    activating any proposed change. The workflow records and checks research; it does not update model weights or
    automatically adopt conclusions.
 
+## Proposed adoption experiment
+
+The [positioning](POSITIONING.md) defines the buyer hypothesis, capability boundaries and proposed commercial offers. The following are open validation milestones, not launch commitments:
+
+- [ ] Week 1: record a reproducible demo using a real change and its open/closed gate evidence; show how to try it in an existing repository. Record time to first useful check and any onboarding blockers.
+- [ ] Week 2: start client-specific validation with Codex and Claude Code alongside the existing OpenCode path. Publish only tested capabilities, with versions, evidence sources and limits; do not equate a generic runner or MCP connection with a verified client.
+- [ ] Week 3: seek owner approval for public technical case studies and community outreach; invite maintainers to try the workflow and provide voluntary feedback. Do not disclose consuming-project internals without permission.
+- [ ] Week 4: target 10 independent installations, 5 maintainer conversations and 2 paid pilots; record the actual funnel results and review effort against the manual baseline. Decide whether to improve onboarding, revise the offer or continue service pilots before any separate commercial tooling is built.
+
+No promotional publication, commercial terms, billing or hosted service is authorized by this roadmap.
+
 ## Priority rule
 
 Reproducibility and security first, then result quality, then cost and speed. Reducing tokens that leads to errors or rework is not considered optimization.
