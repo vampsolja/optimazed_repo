@@ -9,6 +9,8 @@ import os
 import re
 import stat
 import subprocess
+import sys
+from os import fsdecode
 from pathlib import Path
 from typing import Any
 
@@ -65,7 +67,8 @@ def tracked_files(root: Path) -> list[Path]:
     except (OSError, subprocess.SubprocessError):
         return sorted(walk_files(root))
 
-    names = [name for name in result.stdout.decode("utf-8", "replace").split("\0") if name]
+    # Git emits raw path bytes; lossy Unicode decoding can skip tracked files.
+    names = [fsdecode(name) for name in result.stdout.split(b"\0") if name]
     return [root / name for name in sorted(names)]
 
 
@@ -137,10 +140,16 @@ def main(argv: list[str] | None = None) -> int:
     findings = scan_paths(paths, ROOT)
 
     if args.json:
-        print(json.dumps({"findings": findings}, ensure_ascii=False, indent=2))
+        # Escape surrogate-escaped filenames so the JSON stream stays valid UTF-8.
+        print(json.dumps({"findings": findings}, ensure_ascii=True, indent=2))
     elif findings:
         for finding in findings:
-            print(f"{finding['path']}:{finding['line']}: {finding['rule']}")
+            # Escape controls and unpaired surrogates, preserving printable names
+            # on Unicode terminals; safely represent unsupported console characters.
+            path = repr(finding["path"])[1:-1]
+            encoding = sys.stdout.encoding or "utf-8"
+            path = path.encode(encoding, errors="backslashreplace").decode(encoding)
+            print(f"{path}:{finding['line']}: {finding['rule']}")
         print(f"Potential secrets found: {len(findings)}. Rotate the credential before rewriting history.")
     else:
         print(f"Secret scan passed ({len(paths)} file(s) checked).")
