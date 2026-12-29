@@ -849,7 +849,7 @@ class SdlcTests(unittest.TestCase):
         for status in ([], {}):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
                 task_dir = make_task(Path(directory))
-                update_manifest(task_dir, lambda data: data["gates"]["release"].update(status=status))
+                update_manifest(task_dir, lambda data, status=status: data["gates"]["release"].update(status=status))
 
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
@@ -864,7 +864,7 @@ class SdlcTests(unittest.TestCase):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
                 task_dir = make_task(Path(directory))
                 close_all_gates(task_dir)
-                update_manifest(task_dir, lambda data: data["gates"]["intake"].update(status=status))
+                update_manifest(task_dir, lambda data, status=status: data["gates"]["intake"].update(status=status))
 
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
