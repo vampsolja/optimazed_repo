@@ -16,6 +16,27 @@ from sdlc.mcp.tools import tool_definitions
 
 
 class McpToolsTests(unittest.TestCase):
+    def test_deeply_nested_task_manifest_returns_error_and_server_continues(self):
+        source = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory) / "work" / "bad"
+            task.mkdir(parents=True)
+            (task / "task.json").write_text('{"bad":' + '[' * 10000 + '0' + ']' * 10000 + '}')
+            requests = [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                "name": "sdlc_status", "arguments": {"task_dir": "work/bad"}}},
+                {"jsonrpc": "2.0", "id": 2, "method": "ping"}]
+            result = subprocess.run(
+                [sys.executable, "-m", "sdlc.mcp.server"], cwd=directory,
+                env={**os.environ, "PYTHONPATH": str(source / "src")},
+                input="".join(json.dumps(request) + "\n" for request in requests),
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            responses = [json.loads(line) for line in result.stdout.splitlines()]
+            self.assertEqual([response["id"] for response in responses], [1, 2])
+            self.assertTrue(responses[0]["result"]["isError"])
+            self.assertEqual(responses[1]["result"], {})
+
     def test_unknown_home_returns_error_and_server_continues(self):
         requests = [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
             "name": "sdlc_status", "arguments": {"task_dir": "~sdlc-no-such-user-928451/task"}}},
