@@ -104,7 +104,14 @@ def execute(task: Path, item: dict, args) -> int:
         return status
     finally:
         signal.signal(signal.SIGTERM, previous)
-        active.unlink(missing_ok=True)
+        # Without a published receipt, retain the claim for explicit recovery.
+        # Automatically retrying could spend an already executed attempt again.
+        try:
+            receipt_published = receipt_path(task, item["assignment"]).is_file()
+        except (OSError, ValueError):
+            receipt_published = False
+        if receipt_published:
+            active.unlink(missing_ok=True)
 
 
 def start_adapter(task: Path, active: Path, args, output) -> subprocess.Popen:
