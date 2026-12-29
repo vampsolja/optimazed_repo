@@ -11,9 +11,19 @@ from sdlc.core.cycle import ROLES, DirtyCheckout, require_clean_git
 from sdlc.core.worker import check_worker_args, external_command, launch_worker
 
 
+def _unique_route_keys(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate routing key: {key!r}")
+        result[key] = value
+    return result
+
+
 def load_routes(path: Path) -> dict:
-    config = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or set(config) != {"version", "roles"} or config["version"] != 1:
+    config = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_route_keys)
+    if (not isinstance(config, dict) or set(config) != {"version", "roles"}
+            or type(config["version"]) is not int or config["version"] != 1):
         raise ValueError("the routing file requires version 1 and a roles object")
     routes = config["roles"]
     roles = {entry[0] for entry in ROLES.values()}
