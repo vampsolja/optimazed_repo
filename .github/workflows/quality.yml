@@ -37,7 +37,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Lint Python with ruff
         run: |
-          python3 -m pip install --disable-pip-version-check "ruff==0.17.7"
+          python3 -m pip install --disable-pip-version-check "ruff==0.17.8"
           ruff check src scripts examples tests
       - name: Type-check with pyright
         run: npx --yes pyright@1.1.410 src scripts examples tests
