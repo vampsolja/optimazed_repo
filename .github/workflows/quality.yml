@@ -2,6 +2,10 @@ name: Quality
 
 on:
   push:
+    # Agent branches are checked by pull requests, not duplicate branch pushes.
+    branches-ignore: ["gremlich/**"]
+    # Preserve tag-triggered checks when a branch filter is configured.
+    tags: ["**"]
   pull_request:
 
 permissions:
