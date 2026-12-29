@@ -42,7 +42,7 @@
 - [ ] Compare supported behavior and dependency changes with current primary documentation before selecting updates.
 - [ ] For each confirmed defect or compatible change, add a meaningful failing regression check, implement the fix and rerun it.
 - [ ] Exercise existing MCP, migration, gate and OpenCode tests; retain old contracts and flag changes that cannot be reconciled.
-- [ ] Run `uvx --from ruff==0.17.7 ruff check src scripts examples tests` and `npx --yes pyright@1.1.410 src scripts examples tests`, adjusting pinned commands only when a compatible upgrade is verified.
+- [ ] Run `uvx --from ruff==0.17.8 ruff check src scripts examples tests` and `npx --yes pyright@1.1.410 src scripts examples tests`, adjusting pinned commands only when a compatible upgrade is verified.
 
 ### 3. Site and project instructions
 
