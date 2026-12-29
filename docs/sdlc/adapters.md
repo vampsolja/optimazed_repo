@@ -51,13 +51,22 @@ The prompt transports behave differently:
 - `prompt: "arg"` requires at least one `args` entry containing `{prompt}`. At dispatch, SDLC replaces every `{prompt}` in `args` with the assignment's instruction text. A missing or blank instruction fails before launch with a role-prefixed error, so the runner is never started with an empty prompt.
 - `prompt: "stdin"` (the default) writes the JSON assignment document to the runner's stdin, identical to the `external` tier. The harness prints its report to stdout, and its exit code becomes the receipt's exit code.
 
+The worker sends the complete JSON assignment on stdin in both modes. The `{prompt}` substitution alone does not
+include the task ID, artifact paths or policy. A runner that ignores stdin in argument mode must use a trusted
+wrapper to consume that context and resolve artifacts under `work/<task-id>`.
+
+The worker expects a final report of at most 64 KiB on stdout, not a complete event trace. Larger output is rejected
+with exit code 125 even if the runner succeeded. Stderr is discarded; a runner that fails without stdout leaves a
+receipt with a generic failure message. A trusted wrapper can emit a short sanitized diagnostic on stdout while
+preserving the failure exit code. Do not forward raw stderr, credentials or transcripts into receipts.
+
 Unknown keys are rejected with `invalid route fields for command`. In particular, a profile cannot set `harness`: the worker records the receipt's harness as `command`.
 
 The profile still passes the shared worker checks: the host must be POSIX, the task must live in `work/<task-id>`, and a writable implementation at policy level `approve` requires a separate owner launch with tool approval. A profile cannot approve tools.
 
 ## Example profiles
 
-Both blocks below validate against the schema above. Replace the model placeholder with the model ID your provider configuration uses; SDLC only records it in the receipt. Replace `<mode>` placeholders with the values your harness documentation and your autonomy policy require; SDLC passes the arguments through literally.
+Both blocks below validate against the schema above; schema validation does not establish a working or policy-enforced integration. Replace the model placeholder with the model ID your provider configuration uses; SDLC only records it in the receipt. Replace `<mode>` placeholders with the values your harness documentation and your autonomy policy require; SDLC passes the arguments through literally.
 
 `claude -p` with the argument prompt transport:
 
@@ -78,14 +87,26 @@ Both blocks below validate against the schema above. Replace the model placehold
   "adapter": "command",
   "model": "local-model",
   "runner": "codex",
-  "args": ["exec", "--sandbox", "<mode>", "--json"],
+  "args": ["exec", "--sandbox", "<mode>", "-"],
   "prompt": "stdin"
 }
 ```
 
+Fact (checked 2026-12-29): Codex CLI `exec` accepts stdin with `-` and normally prints its final message to stdout.
+Its `--json` mode emits a JSONL event stream instead; OpenCode's `run --format json` also emits newline-delimited
+JSON. Use a trusted wrapper to select a bounded final report if collecting those events. Even a plain final message
+can exceed the worker's report limit; omitting `--json` is not a bound on report size.
+
+A server-backed runner needs a separate lifecycle contract. Fact (checked 2026-12-29): T3 Code's `t3 thread start`
+creates a server-side thread; `--wait` waits for its reply and reports failure or a request for input with a nonzero
+exit code. Stopping the local CLI process is not evidence that the server-side thread stopped. Before using T3 Code
+through a command profile, verify the project/worktree, assignment context, permission policy, cancellation of the
+actual thread, terminal status and bounded report. No native T3 Code adapter or end-to-end T3/Codex integration is
+established by these starter examples.
+
 ## Starter profiles
 
-Fact (checked 2026-12-23): every widely used coding-agent CLI ships a one-shot, non-interactive mode with the same shape — a prompt in, a final report on stdout, an exit code, plus flags for permission or approval behavior and JSON output. The flags differ in name but not in role, which is exactly what a `command` profile captures.
+Fact (checked 2026-12-23): the coding-agent CLIs below offer one-shot invocations and flags relevant to command profiles. Treat them as starting points, not verified integrations; output, permission and cancellation contracts differ.
 
 | Harness | One-shot invocation | Documented flags |
 |---|---|---|
@@ -101,4 +122,4 @@ Fact (checked 2026-12-23): every widely used coding-agent CLI ships a one-shot, 
 
 The table lists only flags that can be re-verified against vendor documentation. Check your harness's own documentation for flag values, and re-check a row before relying on it: flag names and behavior can change with harness releases.
 
-Starter profiles are documentation, not configuration. The core contains no harness names and no profile is hardcoded in the product. To use a row, copy its invocation into your routing file as the `runner` and `args` of a `command` profile, choose the prompt transport, and set the flag values your autonomy policy requires.
+Starter profiles are documentation, not configuration. The core contains no harness names and no profile is hardcoded in the product. Before using a row, verify its prompt, output, exit and cancellation behavior locally; use a trusted wrapper where needed. Set the `runner`, `args`, prompt transport and flags that enforce your autonomy policy. Do not enable auto-approval just because the CLI offers it.
