@@ -174,6 +174,8 @@ class BuildSiteTests(unittest.TestCase):
                 "CONTRIBUTING.md": "# Contributing\n",
                 "CONTRIBUTING.ru.md": "# Russian contributing\n",
                 ".opencode/skills/fact-verification/SKILL.md": "# Reviewed reference\n[Policy](../../../CONTRIBUTING.md)\n",
+                ".opencode/skills/failure-investigation/SKILL.md": "# Failure investigation\n",
+                "docs/ru/opencode/skills/failure-investigation/SKILL.md": "# Russian failure investigation\n",
                 ".github/pull_request_template.md": "# Pull request\n[Home](../README.md)\n",
                 "docs/ru/opencode/skills/fact-verification/SKILL.md": "# Russian reference\n",
                 "LICENSE": "Public license\n",
@@ -200,6 +202,8 @@ class BuildSiteTests(unittest.TestCase):
                 "CONTRIBUTING.html", "CONTRIBUTING.ru.html",
                 "reference/opencode/skills/fact-verification/SKILL.html",
                 "docs/ru/opencode/skills/fact-verification/SKILL.html",
+                "reference/opencode/skills/failure-investigation/SKILL.html",
+                "docs/ru/opencode/skills/failure-investigation/SKILL.html",
                 "reference/github/pull_request_template.html",
             ):
                 self.assertTrue((out / name).is_file(), name)

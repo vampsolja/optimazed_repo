@@ -41,7 +41,7 @@ SKIP_PARTS = {"__pycache__", "work", ".venv", "site", "node_modules", "reports",
 # Only these reviewed Markdown references may cross the excluded-directory boundary.
 REFERENCE_SKILLS = (
     "agent-efficiency", "agent-learning", "claim-freshness", "code-change",
-    "fact-verification", "graphify-context", "headroom-context", "knowledge-curation",
+    "fact-verification", "failure-investigation", "graphify-context", "headroom-context", "knowledge-curation",
     "legal-intake", "mcp-evaluation", "sdlc-intake", "sdlc-release", "sdlc-verify",
     "secure-review", "subagent-review",
 )
