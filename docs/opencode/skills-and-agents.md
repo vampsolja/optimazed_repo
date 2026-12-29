@@ -44,6 +44,21 @@ A skill ID is set by the directory path, for example `.opencode/skills/fact-veri
 
 For an agent in a Markdown file, frontmatter sets `description` and `mode`; the text below becomes the system instruction. For read-only roles, explicitly forbid editing and dangerous actions. A child agent's rules should not be assumed to be an automatic subset of the parent's permissions — describe the necessary restrictions separately.
 
+## Scaffolding another project
+
+**Verified:** 30.12.2026 against the upstream OpenCode 2.6.7 and 2.7.0 skills documentation.
+
+`sdlc agents --target <project>` writes shared instructions and two skills under `skills/`. This is not
+a default OpenCode V2 skill root. Merge `"skills": ["./skills"]` into the project's existing
+`opencode.json(c)` (or `.opencode/opencode.json(c)`) when OpenCode runs from that project root. The
+relative path uses the active working directory. Preserve other settings and avoid duplicate skill IDs.
+Alternatively, place reviewed skill directories in `.opencode/skills/` instead of configuring that source.
+Do not force-overwrite an existing project's instructions or install these project-specific skills globally.
+
+The descriptions let OpenCode advertise permitted skills; the model still chooses whether to load them.
+Explicitly mention `@gate-checking` or `@evidence-recording` when necessary. These skills do not enforce
+gate decisions. Use the local CLI or MCP tools and retain owner approval.
+
 ## How to verify a skill
 
 1. The `description` wording should explain when to apply the skill, not advertise it.
