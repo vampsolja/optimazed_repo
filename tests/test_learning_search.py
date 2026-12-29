@@ -33,6 +33,17 @@ class LearningSearchTests(unittest.TestCase):
         self.assertEqual(record_metadata(body.replace("2026-12-28", "2026-02-30"), date.today())[1], "unknown")
         self.assertEqual(record_metadata("```\n" + body + "```\n", date.today()), ("unknown", "unknown"))
 
+    def test_metadata_cannot_read_status_from_a_later_markdown_section(self):
+        today = date(2026, 12, 27)
+        fields = "- Status: accepted\n- Review date: 2099-01-01\n"
+        for heading in ("# Later note", "##\tLater note", "   ## Later note"):
+            with self.subTest(heading=heading):
+                later = f"{heading}\n{fields}"
+                self.assertEqual(record_metadata("## Decision\n\n" + later, today),
+                                 ("unknown", "unknown"))
+                self.assertEqual(record_metadata("## Decision\n" + fields + "\n" + later, today),
+                                 ("accepted", "scheduled"))
+
     def test_long_fence_does_not_expose_inner_decision(self):
         body = "````markdown\n```\n## Decision\n- Status: accepted\n- Review date: 2099-01-01\n````\n"
         self.assertEqual(record_metadata(body, date.today()), ("unknown", "unknown"))
