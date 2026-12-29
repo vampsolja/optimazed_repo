@@ -61,6 +61,12 @@ Exit codes: `0` — success; `1` — validation or execution error; `2` — usag
 
 Task creation uses exclusive file creation and refuses collisions, including symlinks. On failure it removes only completed files whose identity and bytes still match this invocation, and removes a newly created workspace only if it is empty. Pre-existing directories, `.DS_Store`, unrelated additions, edited or replaced files, and uncertain partial writes are preserved. Review any retained partial workspace before retrying; this is not protection against hostile concurrent filesystem mutation.
 
+`sdlc agents --target <project>` publishes each new instruction file without replacing an existing path.
+This requires hard-link support on the target filesystem (including Windows and macOS volumes); if unavailable,
+installation fails rather than falling back to an unsafe overwrite. Forced replacement is atomic per file,
+not a transaction across all instructions. Review any partial installation before retrying. This is not a
+sandbox against hostile concurrent parent-directory changes.
+
 ## What is included
 
 - [Lifecycle](lifecycle.md) — stages, entry/exit criteria, artifacts and gates.
