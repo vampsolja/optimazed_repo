@@ -7,9 +7,25 @@ import sys
 from sdlc.cli import __version__
 from sdlc.mcp.protocol import ERROR_CODES, parse_message, serialize
 
+MAX_FRAME_BYTES = 1024 * 1024  # Includes the terminating newline.
+
 
 def serve(read, write, tools: dict, routes: dict | None = None) -> None:
-    for line in read:
+    while line := read.readline(MAX_FRAME_BYTES + 1):
+        if len(line) > MAX_FRAME_BYTES:
+            response = {"jsonrpc": "2.0", "id": None, "error": {
+                "code": ERROR_CODES["parse"], "message": "MCP input frame exceeds size limit",
+            }}
+            write.write(serialize(response))
+            write.flush()
+            # Resynchronize once, without draining an unbounded stream. If the
+            # delimiter is still absent after another bounded read, end the session.
+            if not line.endswith(b"\n") and not read.readline(MAX_FRAME_BYTES).endswith(b"\n"):
+                return
+            continue
+        if not line.endswith(b"\n"):
+            # EOF is not a frame delimiter; never dispatch an incomplete request.
+            return
         request_id = None
         try:
             request = parse_message(line)
