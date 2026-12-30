@@ -16,7 +16,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sdlc import cli as sdlc
-from sdlc.core.cycle import active_path, receipt_path, require_clean_git
+from sdlc.core.cycle import active_path, receipt_path, require_clean_git, review_quorum
 from sdlc.core.worker import execute
 
 
@@ -489,3 +489,34 @@ class FailedGateRemediationTests(unittest.TestCase):
 
         item = assignment(self.MANIFEST, "r1", {"design": "fail"}, "design", (), attempt=3)
         self.assertEqual(item["action"], "owner")
+
+
+class ReviewQuorumTests(unittest.TestCase):
+    @staticmethod
+    def receipt(reviewer: str, exit_code: int, *, model: str = "m-a", harness: str = "h1") -> dict:
+        return {"role": "reviewer", "gate": "review", "revision": "r1", "exit_code": exit_code,
+                "harness": harness, "model": model, "assignment": reviewer}
+
+    def test_three_independent_passes_close_the_gate(self):
+        receipts = [self.receipt("a", 0), self.receipt("b", 0, model="m-b"), self.receipt("c", 0, harness="h2")]
+        self.assertEqual(review_quorum(receipts, "review", "r1"), "pass")
+
+    def test_two_passes_with_one_dissent_still_pass(self):
+        receipts = [self.receipt("a", 0), self.receipt("b", 0, model="m-b"), self.receipt("c", 1, harness="h2")]
+        self.assertEqual(review_quorum(receipts, "review", "r1"), "pass")
+
+    def test_same_adapter_and_model_counts_once(self):
+        receipts = [self.receipt("a", 0), self.receipt("b", 0), self.receipt("c", 0)]
+        self.assertEqual(review_quorum(receipts, "review", "r1"), "undecided")
+
+    def test_majority_failure_is_a_fail(self):
+        receipts = [self.receipt("a", 1), self.receipt("b", 1, model="m-b"), self.receipt("c", 0, harness="h2")]
+        self.assertEqual(review_quorum(receipts, "review", "r1"), "fail")
+
+    def test_non_reviewer_receipts_do_not_vote(self):
+        receipts = [self.receipt("a", 0), dict(self.receipt("b", 0, model="m-b"), role="implementer"), dict(self.receipt("c", 0, harness="h2"), role="implementer")]
+        self.assertEqual(review_quorum(receipts, "review", "r1"), "undecided")
+
+    def test_other_gate_or_revision_is_ignored(self):
+        receipts = [self.receipt("a", 0), self.receipt("b", 0, model="m-b"), self.receipt("c", 0, harness="h2")]
+        self.assertEqual(review_quorum(receipts, "review", "r2"), "undecided")

@@ -150,3 +150,19 @@ def claim_attempt(task: Path, assignment_id: str, *, external: bool = False) -> 
         finally:
             temporary.unlink(missing_ok=True)
     return active
+
+
+def review_quorum(receipts: list[dict], gate: str, revision: str, reviewers: int = 3) -> str:
+    """Return pass/fail once a majority of independent reviewers agree, else undecided."""
+    independent = {}
+    for receipt in receipts:
+        if receipt.get("role") != "reviewer" or receipt.get("gate") != gate or receipt.get("revision") != revision:
+            continue
+        independent.setdefault((receipt.get("harness"), receipt.get("model")), receipt.get("exit_code"))
+    votes = list(independent.values())[:reviewers]
+    needed = reviewers // 2 + 1
+    if sum(1 for vote in votes if vote == 0) >= needed:
+        return "pass"
+    if sum(1 for vote in votes if vote != 0) >= needed:
+        return "fail"
+    return "undecided"
