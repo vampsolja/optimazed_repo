@@ -43,6 +43,18 @@ def worker_command(task: Path, item: dict, route: dict) -> list[str]:
     ]
 
 
+def _write_cli_launcher(cli_launcher: Path) -> None:
+    # The managed child strips caller PYTHONPATH. Invoke the trusted package
+    # regardless of whether the parent used an installed script or -m sdlc.
+    # Isolated mode also keeps the project working directory out of sys.path.
+    package_parent = Path(__file__).resolve().parents[2]
+    entry = (f"import sys; sys.argv[0] = 'sdlc'; sys.path.insert(0, {str(package_parent)!r}); "
+             "from sdlc import main; raise SystemExit(main())")
+    cli_command = shlex.join([sys.executable, "-I", "-c", entry])
+    cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
+    cli_launcher.chmod(0o700)
+
+
 def run(
     task: Path, manifest: dict, args: argparse.Namespace, *, read_only: bool = False, stdout: IO | None = None,
 ) -> int:
@@ -58,7 +70,6 @@ def run(
     target = provider_endpoint(args.endpoint, policy)
     executable = shutil.which("opencode")
     plugin = Path(args.plugin).expanduser().resolve()
-    cli = Path(sys.argv[0]).resolve()
     if not executable or not (plugin / "package.json").is_file() or not (plugin / "index.js").is_file():
         raise ValueError("install OpenCode and provide the bundled plugin directory")
     scopes = workspace_paths(project, task.resolve(), policy)
@@ -75,9 +86,7 @@ def run(
     with tempfile.TemporaryDirectory(prefix="sdlc-opencode-") as directory:
         root = Path(directory).resolve()
         cli_launcher = root / "sdlc"
-        cli_command = shlex.join([sys.executable, str(cli)])
-        cli_launcher.write_text(f'#!/bin/sh\nexec {cli_command} "$@"\n', encoding="utf-8")
-        cli_launcher.chmod(0o700)
+        _write_cli_launcher(cli_launcher)
         access_token = secrets.token_urlsafe(32)
         workspace = Workspace(
             root, project, task.resolve(), plugin, scopes, deadline,

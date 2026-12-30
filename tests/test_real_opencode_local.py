@@ -24,6 +24,12 @@ ROOT = Path(__file__).resolve().parents[1]
 )
 class RealOpenCodeLocalTest(unittest.TestCase):
     def test_status_and_check_with_loopback_fixture(self):
+        self.check_loopback_fixture(source=False)
+
+    def test_source_module_status_and_check_with_loopback_fixture(self):
+        self.check_loopback_fixture(source=True)
+
+    def check_loopback_fixture(self, *, source: bool):
         issued = []
         paths = []
 
@@ -75,7 +81,10 @@ class RealOpenCodeLocalTest(unittest.TestCase):
                 thread.start()
                 try:
                     env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(root), "LANG": "C.UTF-8"}
-                    result = subprocess.run([str(launcher), "run-opencode", str(task), "--plugin",
+                    entry = [sys.executable, "-m", "sdlc"] if source else [str(launcher)]
+                    if source:
+                        env["PYTHONPATH"] = str(ROOT / "src")
+                    result = subprocess.run([*entry, "run-opencode", str(task), "--plugin",
                                              str(ROOT / "plugins/opencode"), "--endpoint",
                                              f"http://127.0.0.1:{provider.server_port}/v1", "--model", "fixture",
                                              "--prompt", "Check the task status and gates."],
