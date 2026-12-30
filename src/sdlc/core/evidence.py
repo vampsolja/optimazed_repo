@@ -299,15 +299,23 @@ def cmd_learn(args: argparse.Namespace) -> int:
             suffix=".tmp",
             delete=False,
         ) as handle:
-            handle.write(text)
             temp_path = Path(handle.name)
-        temp_path.replace(record)
+            handle.write(text)
+        if args.force:
+            temp_path.replace(record)
+            temp_path = None
+        else:
+            # Publish complete content without replacing a concurrent creator.
+            os.link(temp_path, record)
     except (OSError, ValueError) as error:
         print(f"Cannot write learning record: {error}", file=sys.stderr)
         return 1
     finally:
         if temp_path is not None:
-            temp_path.unlink(missing_ok=True)
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError as error:
+                print(f"Warning: cannot remove temporary learning file {temp_path}: {error}", file=sys.stderr)
     if args.json:
         print(
             json.dumps(
