@@ -21,3 +21,9 @@
 - English is canonical; Russian translations live under `docs/ru/` or in `*.ru.md`. Run `python3 scripts/check_docs.py` after documentation changes and `python3 scripts/check_translations.py` when adding, moving, or renaming translated pages or project skills.
 - Use relative internal links; do not add external URLs or numbered citations to Markdown. Label and date externally sourced claims per [QUALITY](docs/QUALITY.md). Volatile claims older than 14 calendar days are `stale` and block release; undated claims are `unverified`. Remove prices, ratings, or model tables you cannot re-verify.
 - Do not include user secrets, machine-local paths, or other projects' content.
+
+## Branch law
+
+- Exactly four branches are maintained: `main` (integration, the only branch that is merged into), `test` (test changes), `security` (security and privacy changes), `pull-request` (the branch from which PRs are opened).
+- Commit one win per branch; merge into `main` only with a fast-forward or after verification. Do not create other long-lived branches.
+- Push and PR creation require explicit owner approval each time.
