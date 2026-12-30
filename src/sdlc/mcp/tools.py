@@ -11,22 +11,26 @@ from sdlc.core.task import SCHEMA_VERSION, create_task
 def tool_definitions(worker_enabled: bool = False) -> dict:
     text = {"type": "string", "minLength": 1}
     specs = {
-        "sdlc_status": ("Get task status", {"task_dir": text}),
-        "sdlc_check": ("Check task gates", {"task_dir": text}),
-        "sdlc_task_create": ("Create a task", {"work_dir": text, "id": text, "title": text,
-                                                 "owner": text, "risk": {"enum": ["low", "medium", "high"]}}),
-        "sdlc_evidence_record": ("Record a caller-reported test result; does not execute the test",
+        "sdlc_status": ("Read-only status for an existing task directory; does not change gates", {"task_dir": text}),
+        "sdlc_check": ("Read-only gate check for an existing task directory; does not change gates", {"task_dir": text}),
+        "sdlc_task_create": ("Write a new task workspace with pending gates",
+                             {"work_dir": text, "id": text, "title": text, "owner": text,
+                              "risk": {"enum": ["low", "medium", "high"]}}),
+        "sdlc_evidence_record": ("Write a caller-reported test result; does not execute the test or approve gates",
                                  {"task_dir": text, "label": text, "revision": text,
                                   "command": text, "exit_code": {"type": "integer", "minimum": 0, "maximum": 255}}),
     }
     if worker_enabled:
         specs.update({
-            "sdlc_cycle_schedule": ("Schedule a task using owner-configured routes", {"revision": text}),
-            "sdlc_cycle_recover": ("Recover a stopped worker", {"task_dir": text, "revision": text,
-                                                                 "assignment": text, "reason": text,
-                                                                 "attempt": {"type": "integer", "minimum": 1}}),
+            "sdlc_cycle_schedule": (("Schedule the next task using owner-configured routes; "
+                                     "may launch a worker and incur provider charges"), {"revision": text}),
+            "sdlc_cycle_recover": (("Write a recovery receipt and clear the active claim after the worker and runner stop; "
+                                    "does not restart or retry the interrupted attempt"),
+                                   {"task_dir": text, "revision": text, "assignment": text, "reason": text,
+                                    "attempt": {"type": "integer", "minimum": 1}}),
         })
     return {name: {"name": name, "description": description,
+                   "annotations": {"readOnlyHint": name in {"sdlc_status", "sdlc_check"}},
                    "inputSchema": {"type": "object", "properties": properties,
                                    "required": list(properties), "additionalProperties": False}}
             for name, (description, properties) in specs.items()}

@@ -12,10 +12,20 @@ it closes the session. An unterminated frame at EOF is discarded without executi
 the bytes read for oversized input, not the time a blocking read can wait for a stalled client.
 
 To enable background tools, the owner starts `sdlc-mcp --routes <trusted-routes.json>` from the project root.
-The server loads routes once at startup; clients cannot supply or change them. `sdlc_cycle_schedule` schedules
-only the project's `work` directory, and `sdlc_cycle_recover` records recovery only after the existing worker
-and runner have stopped. Configured adapters can execute their commands with the owner's permissions: grant
-access only to trusted clients and choose adapters that enforce the task policy. Restart the server to change routes.
+The server loads routes once at startup; clients cannot supply or change them. `sdlc_cycle_schedule` may launch
+a configured worker for the project's `work` directory and incur provider charges. It is not a read-only queue
+inspection. `sdlc_cycle_recover` writes an interrupted-attempt receipt and removes the active claim after the
+worker and runner have stopped; it does not restart or retry the worker. Configured adapters can execute their
+commands with the owner's permissions: grant access only to trusted clients and choose adapters that enforce
+the task policy. Restart the server to change routes.
+
+The tool catalog's `readOnlyHint` annotation describes behavior; it does not enforce permissions.
+For read-only discovery, omit `--routes` and allow only `sdlc_status` and `sdlc_check` in the client's tool
+permissions. Deny task creation, evidence recording and background tools; if the owner enables any of them in
+a write session, require explicit approval. Omitting routes does not disable create or evidence writes. Client
+permissions apply to that client, not to other shell or direct MCP access. To discover assignments without
+launching a worker, use the CLI commands `sdlc cycle queue` and `sdlc cycle next` with the required revision
+in an authorized shell. Status and check require a known task directory.
 
 Evidence recorded through MCP is caller-reported. The server stores the supplied command and exit code but
 does not execute or authenticate the command. Review packets retain the `caller-reported` source. Read-only
