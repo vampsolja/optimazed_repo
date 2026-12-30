@@ -9,7 +9,10 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from os import fsdecode, fsencode
 from pathlib import Path
+from subprocess import run
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -136,6 +139,55 @@ class CliAndFileTests(unittest.TestCase):
     def test_tracked_files_lists_repo_files(self):
         files = secret_scan.tracked_files(REPO)
         self.assertTrue(any(str(path).endswith("pyproject.toml") for path in files))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Git filenames with arbitrary bytes")
+    def test_default_scan_finds_tokens_in_non_utf8_git_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run(["git", "init", "-q"], cwd=root, capture_output=True, check=True)
+            raw_name = b"leak-" + bytes([0xff]) + b".txt"
+            name = fsdecode(raw_name)
+            if fsencode(name) != raw_name or not any(0xDC80 <= ord(char) <= 0xDCFF for char in name):
+                self.skipTest("filesystem encoding does not preserve arbitrary filenames through surrogateescape")
+            unicode_name = "кофе.txt"
+            control_name = "control-\n\x1b.txt"
+            filenames = (name, unicode_name, control_name)
+            token = fake_github_token()
+            for filename in filenames:
+                (root / filename).write_text(token + "\n", encoding="utf-8")
+            run(["git", "add", "--", *filenames], cwd=root, capture_output=True, check=True)
+
+            output = io.StringIO()
+            with mock.patch.object(secret_scan, "ROOT", root), redirect_stdout(output):
+                code = secret_scan.main(["--json"])
+            self.assertEqual(code, 1)
+            # The JSON must round-trip the actual paths and remain valid UTF-8.
+            payload = json.loads(output.getvalue().encode("utf-8"))
+            self.assertCountEqual(payload["findings"], [
+                {"path": filename, "line": 1, "rule": "github-token", "column": 1}
+                for filename in filenames
+            ])
+            self.assertNotIn(token, output.getvalue())
+
+            output = io.StringIO()
+            with mock.patch.object(secret_scan, "ROOT", root), redirect_stdout(output):
+                self.assertEqual(secret_scan.main([]), 1)
+            self.assertIn(r"leak-\udcff.txt:1: github-token", output.getvalue())
+            self.assertIn(unicode_name + ":1: github-token", output.getvalue())
+            self.assertIn(r"control-\n\x1b.txt:1: github-token", output.getvalue())
+            self.assertNotIn("\x1b", output.getvalue())
+            self.assertNotIn(token, output.getvalue())
+            output.getvalue().encode("utf-8")
+
+            binary_output = io.BytesIO()
+            with io.TextIOWrapper(binary_output, encoding="ascii", errors="strict") as console:
+                with mock.patch.object(secret_scan, "ROOT", root), redirect_stdout(console):
+                    self.assertEqual(secret_scan.main([]), 1)
+                console.flush()
+                ascii_report = binary_output.getvalue().decode("ascii")
+            self.assertIn(r"leak-\udcff.txt:1: github-token", ascii_report)
+            self.assertIn(r"\u043a\u043e\u0444\u0435.txt:1: github-token", ascii_report)
+            self.assertNotIn(token, ascii_report)
 
     def test_walk_files_skips_hidden_and_cache(self):
         with tempfile.TemporaryDirectory() as directory:
