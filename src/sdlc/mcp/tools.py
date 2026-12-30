@@ -24,8 +24,8 @@ def tool_definitions(worker_enabled: bool = False) -> dict:
         specs.update({
             "sdlc_cycle_schedule": (("Schedule the next task using owner-configured routes; "
                                      "may launch a worker and incur provider charges"), {"revision": text}),
-            "sdlc_cycle_recover": (("Write a recovery receipt and clear the active claim after the worker and runner stop; "
-                                    "does not restart or retry the interrupted attempt"),
+            "sdlc_cycle_recover": (("Clear the active claim after the worker and runner stop; preserve an existing receipt "
+                                    "or write a recovery receipt; does not restart or retry the interrupted attempt"),
                                    {"task_dir": text, "revision": text, "assignment": text, "reason": text,
                                     "attempt": {"type": "integer", "minimum": 1}}),
         })

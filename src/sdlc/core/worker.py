@@ -217,8 +217,14 @@ def _unique_marker_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def recover(task: Path, item: dict, args) -> Path:
-    if os.name != "posix" or item.get("assignment") != args.assignment or item["action"] != "wait":
-        raise ValueError("recovery requires the current waiting assignment on a POSIX host")
+    if (os.name != "posix" or item.get("assignment") != args.assignment
+            or item["action"] not in {"wait", "owner"}):
+        raise ValueError("recovery requires the current waiting assignment or its published receipt on a POSIX host")
+    receipt = receipt_path(task, args.assignment)
+    if item["action"] == "owner" and not receipt.is_file():
+        raise ValueError("the current assignment has no published receipt")
+    if not args.reason.strip():
+        raise ValueError("provide a non-empty recovery reason")
     active = active_path(task, args.assignment)
     if active.parent.is_symlink() or active.is_symlink() or not active.is_file():
         raise ValueError("the external worker marker must be a regular file")
@@ -238,7 +244,10 @@ def recover(task: Path, item: dict, args) -> Path:
         except ProcessLookupError:
             continue
         raise ValueError(f"the external attempt still has a live {name}")
-    receipt = write_receipt(task, item, "external-worker", "unknown", 125, args.reason)
+    # A worker may have published its receipt before crashing during claim cleanup.
+    # Preserve that original result; only create an interruption receipt if none exists.
+    if not receipt.is_file():
+        receipt = write_receipt(task, item, "external-worker", "unknown", 125, args.reason)
     active.unlink()
     return receipt
 

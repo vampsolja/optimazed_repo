@@ -285,8 +285,11 @@ Choose an adapter that enforces the assignment's filesystem, shell, network, ste
 giving it access to the workspace. The assignment's `tools_approved` field carries the owner's explicit
 `--approve-tools` decision for a writable implementation at policy level `approve`.
 
-If the worker crashes, the queue keeps that assignment at `wait`. Once its worker and adapter process
-group have stopped, close the interrupted attempt with a receipt before deciding whether to retry.
+If the worker crashes before publishing its receipt, the queue keeps that assignment at `wait`.
+Once its worker and adapter process group have stopped, close the interrupted attempt with a receipt before
+deciding whether to retry. If the receipt was published but the active claim was not removed, the queue shows
+`owner` while the scheduler waits. Recover the same current assignment to remove its stale claim without
+replacing the published receipt.
 
 ```bash
 sdlc cycle recover work/demo-task --revision "$revision" --assignment "$assignment_id" \
