@@ -175,6 +175,41 @@ class TechnologyResearchTests(unittest.TestCase):
             self.assertEqual(len(leftovers), 1)
             leftovers[0].unlink()
 
+    def test_invalid_topics_are_reported_before_proposal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task = Path(tmp) / "demo"
+            cli.create_task(task, "demo", "Demo", "owner", "low")
+            self.assertEqual(self.call("technology", "init", str(task), "retrieval")[0], 0)
+            path = task / "technology-research.json"
+            record = json.loads(path.read_text())
+            for key, value in record.items():
+                if value == "":
+                    record[key] = "fixture"
+            record["source"] = {"label": "fixture", "status": "ok",
+                                "checked_on": date.today().isoformat(), "version": "fixture", "platform": "local"}
+            for topic, issue in (("x" * 201, "topic exceeds 200 characters"),
+                                 ("invalid\ud800", "topic is not valid UTF-8")):
+                with self.subTest(issue=issue):
+                    record["topic"] = topic
+                    path.write_text(json.dumps(record))
+                    code, out, _ = self.call("technology", "check", str(task))
+                    self.assertEqual(code, 1)
+                    self.assertFalse(json.loads(out)["ready_for_review"])
+                    self.assertIn(issue, json.loads(out)["issues"])
+                    code, out, _ = self.call("technology", "scan", "--root", tmp)
+                    self.assertEqual(code, 0)
+                    scanned, = json.loads(out)["records"]
+                    self.assertFalse(scanned["ready_for_review"])
+                    self.assertIn(issue, scanned["issues"])
+                    code, _, err = self.call("technology", "propose", str(task))
+                    self.assertEqual(code, 1)
+                    self.assertIn(issue, json.loads(err)["issues"])
+                    self.assertFalse((task / "learning-record.md").exists())
+            record["topic"] = "é" * 200
+            path.write_text(json.dumps(record))
+            self.assertEqual(self.call("technology", "check", str(task))[0], 0)
+            self.assertEqual(self.call("technology", "propose", str(task))[0], 0)
+
     def test_scan_reports_incomplete_and_unreadable_records_separately(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

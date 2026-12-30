@@ -58,6 +58,14 @@ def research_issues(record: object, today: date) -> list[str]:
     for key in ("topic", *RESEARCH_FIELDS):
         if not isinstance(record.get(key), str) or not record[key].strip():
             issues.append(f"{key} is missing")
+    topic = record.get("topic")
+    if isinstance(topic, str):
+        if len(topic) > 200:
+            issues.append("topic exceeds 200 characters")
+        try:
+            topic.encode("utf-8")
+        except UnicodeEncodeError:
+            issues.append("topic is not valid UTF-8")
     source = record.get("source")
     if not isinstance(source, dict):
         return [*issues, "source is missing"]
@@ -202,8 +210,6 @@ def cmd_technology(args: argparse.Namespace) -> int:
             if errors or not isinstance(manifest, dict):
                 raise ValueError("task has validation errors")
             topic = record["topic"]
-            if len(topic) > 200:
-                raise ValueError("topic exceeds 200 characters")
             # JSON quoting keeps the caller-supplied topic on one Markdown line.
             quoted_topic = (json.dumps(topic, ensure_ascii=False).replace("`", "\\u0060")
                             .replace("\u0085", "\\u0085").replace("\u2028", "\\u2028")
