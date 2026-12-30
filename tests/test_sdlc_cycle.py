@@ -16,7 +16,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sdlc import cli as sdlc
-from sdlc.core.cycle import active_path, receipt_path, require_clean_git, review_quorum
+from sdlc.core.cycle import active_path, agent_may_close_gate, receipt_path, require_clean_git, review_quorum
 from sdlc.core.worker import execute
 
 
@@ -520,3 +520,24 @@ class ReviewQuorumTests(unittest.TestCase):
     def test_other_gate_or_revision_is_ignored(self):
         receipts = [self.receipt("a", 0), self.receipt("b", 0, model="m-b"), self.receipt("c", 0, harness="h2")]
         self.assertEqual(review_quorum(receipts, "review", "r2"), "undecided")
+
+
+class AgentGateCloseTests(unittest.TestCase):
+    def write_receipts(self, task: Path, votes: list[tuple[str, int, str]]) -> None:
+        (task / ".sdlc-cycle").mkdir(parents=True, exist_ok=True)
+        for index, (model, exit_code, role) in enumerate(votes):
+            data = {"role": role, "gate": "review", "revision": "r1", "exit_code": exit_code,
+                    "harness": f"h{index}", "model": model}
+            (task / ".sdlc-cycle" / f"receipt-{index}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def test_agent_may_close_gate_only_with_reviewer_quorum_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory)
+            self.write_receipts(task, [("m-a", 0, "reviewer"), ("m-b", 0, "reviewer"), ("m-c", 1, "reviewer")])
+            self.assertTrue(agent_may_close_gate(task, "review", "r1"))
+
+    def test_agent_may_not_close_gate_without_quorum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory)
+            self.write_receipts(task, [("m-a", 0, "reviewer"), ("m-b", 0, "implementer"), ("m-c", 0, "implementer")])
+            self.assertFalse(agent_may_close_gate(task, "review", "r1"))
