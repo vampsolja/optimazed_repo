@@ -1599,6 +1599,7 @@ class SchemaEngineTests(unittest.TestCase):
                 set_autonomy(max_retries=-1),
                 "autonomy.max_retries must be a non-negative integer",
             ),
+            "quorum": (set_autonomy(quorum=0), "autonomy.quorum must be a positive integer"),
             "network access": (
                 set_autonomy(network_access="enabled"),
                 "autonomy.network_access must be disabled, allowlisted, or required",
