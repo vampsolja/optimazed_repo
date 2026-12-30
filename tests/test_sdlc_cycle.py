@@ -453,6 +453,20 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(code, 0, error)
         self.assertEqual(json.loads(stdout)["action"], "owner")
 
+    def test_remediator_records_receipt_without_closing_failed_gate(self):
+        self.invoke("gate", str(self.task), "intake", "--status", "fail", "--owner", "maintainer",
+                    "--evidence", "task-contract.md: x")
+        incoming = self.assignment()
+        self.assertEqual(incoming["action"], "remediate")
+        args = (
+            "cycle", "record", str(self.task), "--revision", "test-revision", "--assignment", incoming["assignment"],
+            "--harness", "independent-cli", "--model", "local-model", "--exit-code", "0",
+        )
+        with patch("sys.stdin", io.StringIO("Fixed the contract.")):
+            self.assertEqual(self.invoke(*args)[0], 0)
+        manifest = json.loads((self.task / "task.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["gates"]["intake"]["status"], "fail")
+
 class FailedGateRemediationTests(unittest.TestCase):
     MANIFEST = {
         "id": "t1",
