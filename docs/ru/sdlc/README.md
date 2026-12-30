@@ -51,7 +51,7 @@ sdlc check work/demo-task
 | `check [path\|--all]` | Проверить артефакты и gates | `--json`: массив отчётов |
 | `status <path>` | Показать gates одной задачи | `--json`: объект с теми же полями, что элемент `check` |
 | `evidence test` / `evidence review` | Сохранить результат тестов или отчёт независимого review | Одна JSON-запись на вызов |
-| `gate <path> <gate>` | Записать явное решение владельца по одному gate; `--by-quorum` отказывает, пока кворум ревьюеров не прошёл для HEAD | `--json`: `path`, `gate`, `status`, `updated_at` |
+| `gate <path> <gate>` | Записать явное решение владельца по одному gate; `--by-quorum` отказывает, пока кворум ревьюеров не прошёл для HEAD (кворум — `autonomy.quorum` в `task.json`, по умолчанию 3) | `--json`: `path`, `gate`, `status`, `updated_at` |
 | `learn <path>` | Создать learning record | `--json`: `path`, `task`, `created` |
 | `migrate <path>` | Перевести schema v1 в v2 | `--json`: `path`, `schema_version`, `migrated`, `autonomy_created`, `release_blocked` |
 
