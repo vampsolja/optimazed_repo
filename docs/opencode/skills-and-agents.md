@@ -1,6 +1,6 @@
 # Skills and agents in OpenCode
 
-**Verified:** 24.11.2026 against the project OpenCode V2 configuration; the exact client version was not recorded. Behavior may change — check the installed version before migrating.
+**Verified:** 30.12.2026 against the project OpenCode V2 configuration and the upstream OpenCode skills and agents documentation; the exact client version was not recorded. Behavior may change — check the installed version before migrating.
 
 ## Separation of roles
 
@@ -104,4 +104,4 @@ For each configuration, account for input context, metadata of all available ski
 
 ## Currency
 
-The structure and behavior are described for the project OpenCode V2 configuration as of 24.11.2026; the exact client version was not recorded. Before migrating to another version, verify file discovery, permission fields, load order and the list of available skills/agents in the project itself.
+The structure and behavior are described for the project OpenCode V2 configuration as of 30.12.2026; the exact client version was not recorded. Before migrating to another version, verify file discovery, permission fields, load order and the list of available skills/agents in the project itself.

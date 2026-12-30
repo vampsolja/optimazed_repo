@@ -29,7 +29,7 @@
 | [Agent evaluation](agent-engineering/evaluation.md) | Own tasks, quality/cost/time metrics | Methodology without vendor lock-in |
 | [OpenCode in the repository](opencode/README.md) | Navigation for OpenCode material for this project | Section index |
 | [OpenCode optimization](opencode/token-optimization-plan.md) | Measurement, instructions, compaction, skills and MCP | Plan; verify configuration against current documentation |
-| [OpenCode skills and agents](opencode/skills-and-agents.md) | Formats, discovery, roles and skill verification | Verified against the project configuration on 24.11.2026 |
+| [OpenCode skills and agents](opencode/skills-and-agents.md) | Formats, discovery, roles and skill verification | Verified against the project configuration on 30.12.2026 |
 | [Choosing MCP](mcp/README.md) | Selection principles, security and measuring benefit | Project practical policy |
 | [MCP tool design](mcp/tool-design.md) | Tool contract, lifecycle, bounds, evidence and gateway | Practical guide |
 | [Repository practices overview](ecosystem/repository-patterns.md) | Skills, workflow and context tools | Snapshots 24.11.2026 and 09.12.2026; without popularity ranking |
