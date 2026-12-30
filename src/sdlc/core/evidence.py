@@ -14,6 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from sdlc.core.check import display, find_tasks, task_result
+from sdlc.core.cycle import agent_may_close_gate
 from sdlc.core.task import (
     GATE_EVIDENCE_HINTS,
     LEGACY_SCHEMA_VERSION,
@@ -128,12 +129,20 @@ def acquire_task_lock(task_dir: Path) -> Path | None:
             time.sleep(GATE_LOCK_POLL_SECONDS)
 
 
+def _head_revision(task_dir: Path) -> str:
+    result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=task_dir, capture_output=True, text=True, check=False)
+    return result.stdout.strip()
+
+
 def cmd_gate(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
     try:
         lock = acquire_task_lock(task_dir)
     except (OSError, ValueError, TimeoutError) as error:
         print(f"Cannot record gate decision: {error}", file=sys.stderr)
+        return 1
+    if args.by_quorum and not agent_may_close_gate(task_dir, args.gate, _head_revision(task_dir)):
+        print("Cannot close gate: reviewer quorum has not passed for HEAD", file=sys.stderr)
         return 1
     try:
         return record_gate_decision(task_dir, args)

@@ -51,7 +51,7 @@ sdlc check work/demo-task
 | `check [path\|--all]` | Validate artifacts and gates | `--json`: array of reports |
 | `status <path>` | Show the gates of one task | `--json`: an object with the same fields as a `check` item |
 | `evidence test` / `evidence review` | Save test outcomes or an independent review report | One JSON record per invocation |
-| `gate <path> <gate>` | Record an explicit owner decision for one gate | `--json`: `path`, `gate`, `status`, `updated_at` |
+| `gate <path> <gate>` | Record an explicit owner decision for one gate; `--by-quorum` refuses unless the reviewer quorum passed for HEAD | `--json`: `path`, `gate`, `status`, `updated_at` |
 | `cycle queue\|next\|record\|run` | Prepare a portable handoff, record a result or run the OpenCode adapter | `next` prints JSON |
 | `review-packet` | Collect recorded test outcomes for an exact revision | Versioned JSON on stdout |
 | `learn <path>` | Create a learning record | `--json`: `path`, `task`, `created` |

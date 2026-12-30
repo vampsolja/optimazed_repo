@@ -468,6 +468,12 @@ class CycleTests(unittest.TestCase):
         manifest = json.loads((self.task / "task.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["gates"]["intake"]["status"], "fail")
 
+    def test_gate_by_quorum_refuses_without_reviewer_quorum(self):
+        code, _, stderr = self.invoke("gate", str(self.task), "review", "--status", "pass", "--by-quorum")
+        self.assertNotEqual(code, 0, stderr)
+        self.assertIn("quorum", stderr.lower())
+
+
 class FailedGateRemediationTests(unittest.TestCase):
     MANIFEST: ClassVar[dict] = {
         "id": "t1",
@@ -541,3 +547,4 @@ class AgentGateCloseTests(unittest.TestCase):
             task = Path(directory)
             self.write_receipts(task, [("m-a", 0, "reviewer"), ("m-b", 0, "implementer"), ("m-c", 0, "implementer")])
             self.assertFalse(agent_may_close_gate(task, "review", "r1"))
+
