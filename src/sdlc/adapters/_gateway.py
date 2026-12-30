@@ -183,6 +183,8 @@ def bounded_completion(response: http.client.HTTPResponse, deadline: float) -> b
     while time.monotonic() < deadline:
         chunk = response.read1(min(65536, limit + 1 - len(data)))
         if not chunk:
+            if response.length is not None and response.length > 0:
+                raise ValueError("Incomplete managed completion body")
             return bytes(data)
         data.extend(chunk)
         if len(data) > limit:

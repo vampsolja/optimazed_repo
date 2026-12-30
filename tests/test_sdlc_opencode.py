@@ -219,6 +219,46 @@ class ManagedOpenCodeTests(unittest.TestCase):
                 upstream.shutdown()
                 worker.join(timeout=2)
 
+    def test_gateway_rejects_completion_truncated_before_content_length(self):
+        body = json.dumps({"choices": [{"index": 0, "message": {"content": "fixture"}}]}).encode()
+
+        class Completion(BaseHTTPRequestHandler):
+            def log_message(self, _format, *_args):
+                pass
+
+            def do_POST(self):
+                request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                truncated = request["messages"] == ["truncated"]
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body) + (10 if truncated else 0)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Completion) as upstream:
+            worker = threading.Thread(target=upstream.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            worker.start()
+            endpoint = provider_endpoint(f"http://127.0.0.1:{upstream.server_port}/v1", {"network_access": "disabled"})
+            gateway = start_gateway(endpoint, "fixture", 0, time.monotonic() + 10, "trusted", budgets=(2, 2))
+            try:
+                for message, expected in (("complete", 200), ("truncated", 400)):
+                    with closing(http.client.HTTPConnection("127.0.0.1", gateway.server_port, timeout=2)) as conn:
+                        conn.request("POST", "/v1/chat/completions",
+                                     json.dumps({"model": "managed", "messages": [message]}),
+                                     {"Authorization": "Bearer trusted"})
+                        response = conn.getresponse()
+                        received = response.read()
+                        self.assertEqual(response.status, expected, received)
+                        if expected == 400:
+                            self.assertIn(b"Incomplete managed completion", received)
+                        else:
+                            self.assertEqual(received, body)
+            finally:
+                gateway.shutdown()
+                gateway.server_close()
+                upstream.shutdown()
+                worker.join(timeout=2)
+
     def test_gateway_enforces_retry_budget_even_for_changed_requests(self):
         calls = []
 
