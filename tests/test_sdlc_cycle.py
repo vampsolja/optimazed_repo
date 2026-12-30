@@ -542,6 +542,13 @@ class AgentGateCloseTests(unittest.TestCase):
             self.write_receipts(task, [("m-a", 0, "reviewer"), ("m-b", 0, "reviewer"), ("m-c", 1, "reviewer")])
             self.assertTrue(agent_may_close_gate(task, "review", "r1"))
 
+    def test_agent_may_close_gate_with_manifest_quorum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory)
+            (task / "task.json").write_text(json.dumps({"autonomy": {"quorum": 1}}), encoding="utf-8")
+            self.write_receipts(task, [("m-a", 0, "reviewer")])
+            self.assertTrue(agent_may_close_gate(task, "review", "r1"))
+
     def test_agent_may_not_close_gate_without_quorum(self):
         with tempfile.TemporaryDirectory() as directory:
             task = Path(directory)
