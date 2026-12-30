@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -468,7 +469,7 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(manifest["gates"]["intake"]["status"], "fail")
 
 class FailedGateRemediationTests(unittest.TestCase):
-    MANIFEST = {
+    MANIFEST: ClassVar[dict] = {
         "id": "t1",
         "autonomy": {
             "level": "guided", "max_steps": 10, "max_tool_calls": 10, "max_retries": 2,

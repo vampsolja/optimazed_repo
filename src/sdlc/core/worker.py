@@ -10,7 +10,15 @@ import threading
 import time
 from pathlib import Path
 
-from sdlc.core.cycle import AGENT_ACTIONS, REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
+from sdlc.core.cycle import (
+    AGENT_ACTIONS,
+    REPORT_LIMIT,
+    active_path,
+    claim_attempt,
+    receipt_path,
+    require_clean_git,
+    write_receipt,
+)
 
 
 def check_worker_args(task: Path, item: dict, args) -> None:
