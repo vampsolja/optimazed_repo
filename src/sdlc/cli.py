@@ -221,12 +221,21 @@ def cmd_run_opencode(args: argparse.Namespace) -> int:
 
 
 def cmd_agents(args: argparse.Namespace) -> int:
-    from sdlc.core.agents_scaffold import scaffold
+    from sdlc.core.agents_scaffold import check_scaffold, scaffold
 
+    action = "check" if args.check else "install"
     try:
+        if args.check:
+            issues = check_scaffold(Path(args.target))
+            for issue in issues:
+                print(issue, file=sys.stderr)
+            if issues:
+                return 1
+            print("Shared agent instruction files match the bundled templates.")
+            return 0
         files = scaffold(Path(args.target), args.force)
     except (OSError, ValueError) as error:
-        print(f"Cannot install agent instructions: {error}", file=sys.stderr)
+        print(f"Cannot {action} agent instructions: {error}", file=sys.stderr)
         return 1
     print(f"Installed {len(files)} agent instruction files.")
     return 0
@@ -267,9 +276,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    agents = subparsers.add_parser("agents", help="install shared agent instructions")
+    agents = subparsers.add_parser("agents", help="install or check shared agent instructions")
     agents.add_argument("--target", default=".", help="existing target project directory")
-    agents.add_argument("--force", action="store_true", help="replace different existing files")
+    agents_mode = agents.add_mutually_exclusive_group()
+    agents_mode.add_argument("--force", action="store_true", help="replace different existing files")
+    agents_mode.add_argument("--check", action="store_true", help="check template files without modifying the project")
     agents.set_defaults(func=cmd_agents)
 
     conformance = subparsers.add_parser("conformance", help="compare an integration with the CLI")

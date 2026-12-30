@@ -17,6 +17,12 @@ does not execute or authenticate the command. Review packets retain the `caller-
 status and check refuse an existing gate lock and detect manifest changes during the read; they do not lock
 out a concurrent writer. Use an isolated workspace when consistent snapshots are required.
 
-Run `sdlc agents --target <project>` to install the shared agent instructions and skills. Existing different
-files are preserved unless `--force` is supplied. See [conformance](conformance.md) for the tested integration
-cases and the differences that remain.
+Run `sdlc agents --target <project>` to install the shared `AGENTS.md` and two skills under `skills/`. Installation
+refuses differing existing files unless `--force` is supplied; review and preserve project-specific instructions
+before replacing anything. Use `sdlc agents --target <project> --check` for a read-only comparison against the
+bundled templates. Exit code `0` means all three files match; exit code `1` identifies missing or different
+files, or a path or operation error. This check does not start an agent or use a model.
+
+The file check does not verify that a particular client discovers or follows the instructions. Review the client's
+instruction and skill-loading configuration separately. See [conformance](conformance.md) for the tested
+integration cases and the differences that remain.
