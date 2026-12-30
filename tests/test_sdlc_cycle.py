@@ -329,6 +329,58 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(self.assignment()["action"], "owner")
 
     @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
+    def test_failed_receipt_keeps_interrupted_assignment_waiting(self):
+        import errno
+
+        item = self.assignment()
+        project = self.task.parent.parent
+        marker = active_path(self.task, item["assignment"])
+        script = (
+            "import json, sys; from pathlib import Path; json.load(sys.stdin); "
+            "Path('adapter-ran').touch(); print('Finished report')"
+        )
+        args = SimpleNamespace(
+            runner=sys.executable, runner_arg=["-c", script], harness="local", model="fixture",
+            approve_tools=False,
+        )
+        # Inject a receipt publication failure after an actual fixture adapter has run.
+        with patch("sdlc.core.worker.write_receipt", side_effect=OSError(errno.ENOSPC, "receipt disk full")):
+            with self.assertRaisesRegex(OSError, "receipt disk full"):
+                execute(self.task, item, args)
+        self.assertTrue((project / "adapter-ran").is_file())
+        self.assertFalse(receipt_path(self.task, item["assignment"]).exists())
+        self.assertTrue(marker.is_file())
+        self.assertEqual(self.assignment()["action"], "wait")
+        from sdlc.mcp.tools import call_tool
+
+        with contextlib.chdir(project):
+            scheduled = call_tool("sdlc_cycle_schedule", {"revision": item["revision"]}, routes={})
+        self.assertEqual(scheduled["data"]["action"], "wait")
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
+    def test_receipt_published_before_error_releases_claim(self):
+        import errno
+
+        from sdlc.core.cycle import write_receipt
+
+        item = self.assignment()
+        args = SimpleNamespace(
+            runner=sys.executable, runner_arg=["-c", "import json,sys; json.load(sys.stdin); print('Report')"],
+            harness="local", model="fixture", approve_tools=False,
+        )
+
+        def publish_then_fail(*args, **kwargs):
+            write_receipt(*args, **kwargs)
+            raise OSError(errno.EIO, "error after receipt publication")
+
+        with patch("sdlc.core.worker.write_receipt", side_effect=publish_then_fail):
+            with self.assertRaisesRegex(OSError, "error after receipt publication"):
+                execute(self.task, item, args)
+        self.assertTrue(receipt_path(self.task, item["assignment"]).is_file())
+        self.assertFalse(active_path(self.task, item["assignment"]).exists())
+        self.assertEqual(self.assignment()["action"], "owner")
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX process supervision")
     def test_recovery_waits_until_worker_and_adapter_group_have_stopped(self):
         item = self.assignment()
         marker = active_path(self.task, item["assignment"])
