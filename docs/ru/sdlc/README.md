@@ -98,6 +98,10 @@ work/<task-id>/
 
 `task.json` хранит идентификатор, владельца, риск, уровень автономности, budgets и статусы gates. Его структура описана в [`task.schema.json`](../../sdlc/task.schema.json) (JSON Schema 2020-12): `sdlc check` проверяет типы, обязательные поля, enum-значения, диапазоны и запрет лишних свойств, а затем применяет семантические правила, которые схема не выражает (подсказки evidence, порядок release gates, approval для high risk). `autonomy-plan.md` задаёт разрешённые действия, scope, approvals, stop conditions и kill switch. CLI проверяет структуру policy и наличие approver/evidence перед high-risk release, но не аутентифицирует approver, не проверяет достоверность evidence, не создаёт sandbox и не enforce-ит runtime tools/budgets. Reviewer должен проверить approval через доверенный канал, а runtime — исполнять policy. Для schema v1 доступна команда `sdlc migrate <task-dir>`; default — `approve` (для high risk — `suggest`). `learning-record.md` создаётся командой `learn`; `incident-report.md` добавляется при инциденте.
 
+Миграция сохраняет существующий `autonomy-plan.md`. Если план появился после того, как миграция решила
+создать отсутствующий файл, его публикация завершается ошибкой до замены legacy manifest; проверьте план и повторите миграцию. Публикация отсутствующего плана
+требует поддержки жёстких ссылок файловой системой. Миграция не является атомарной транзакцией для двух файлов.
+
 ## Автоматизация
 
 Сводный отчёт по документации, gates, источникам, тестам и repo map собирается командой `python3 scripts/automate.py --write reports/status.md`; CI делает это еженедельно. Человек разбирает `Human review queue` и принимает решения. Подробности: [автоматизация проекта](../automation.md).

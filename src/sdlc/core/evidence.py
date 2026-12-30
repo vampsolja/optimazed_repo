@@ -438,7 +438,9 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
                 plan_temp = Path(handle.name)
             temp_paths.append(plan_temp)
         if plan_temp is not None:
-            plan_temp.replace(autonomy_path)
+            # An editor may have created the plan during migration. Publish without
+            # replacing it, so a collision leaves the legacy manifest unchanged.
+            os.link(plan_temp, autonomy_path)
         manifest_temp.replace(manifest_path)
     except (OSError, ValueError) as error:
         print(f"Cannot migrate task: {error}", file=sys.stderr)
