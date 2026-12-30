@@ -441,6 +441,18 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(str(caught.exception), "fixer: invalid route fields for opencode")
 
 
+    def test_failed_gate_is_remediated_by_cli_until_retries_exhausted(self):
+        code, _, error = self.invoke(
+            "gate", str(self.task), "intake", "--status", "fail",
+            "--owner", "maintainer", "--evidence", "task-contract.md: x",
+        )
+        self.assertEqual(code, 0, error)
+        first = self.assignment()
+        self.assertEqual((first["action"], first["role"]), ("remediate", "remediator"))
+        code, stdout, error = self.invoke("cycle", "next", str(self.task), "--revision", "test-revision", "--attempt", "3")
+        self.assertEqual(code, 0, error)
+        self.assertEqual(json.loads(stdout)["action"], "owner")
+
 class FailedGateRemediationTests(unittest.TestCase):
     MANIFEST = {
         "id": "t1",
