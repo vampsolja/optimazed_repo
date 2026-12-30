@@ -111,6 +111,27 @@ class TechnologyResearchTests(unittest.TestCase):
             self.assertEqual(self.call("technology", "init", str(task), "another")[0], 1)
             self.assertTrue(json.loads(path.read_text())["topic"].startswith("retrieval"))
 
+    def test_research_link_outside_evidence_section_is_invalid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            task = Path(tmp) / "demo"
+            cli.create_task(task, "demo", "Demo", "owner", "low")
+            self.assertEqual(self.call("technology", "init", str(task), "retrieval")[0], 0)
+            path = task / "technology-research.json"
+            record = json.loads(path.read_text())
+            for key, value in record.items():
+                if value == "":
+                    record[key] = "fixture"
+            record["source"] = {"label": "fixture", "status": "ok",
+                                "checked_on": date.today().isoformat(), "version": "fixture", "platform": "local"}
+            path.write_text(json.dumps(record))
+            self.assertEqual(self.call("technology", "propose", str(task))[0], 0)
+            content = (task / "learning-record.md").read_text()
+            self.assertEqual(research_provenance(content, task, date.today()), "consistent")
+            for heading in ("# Later note", "##\tLater note", "   ## Later note"):
+                with self.subTest(heading=heading):
+                    moved = content.replace("- Link to the artifact:", f"{heading}\n- Link to the artifact:", 1)
+                    self.assertEqual(research_provenance(moved, task, date.today()), "invalid")
+
     def test_invalid_sources_and_symlinks_do_not_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
             task = Path(tmp) / "demo"

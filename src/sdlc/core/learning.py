@@ -17,6 +17,8 @@ from sdlc.core.task import clean_text, render_template, validate_task, without_f
 
 MAX_RECORD_BYTES = 256 * 1024
 MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
+# A Markdown level-two section ends at the next level-one or level-two ATX heading.
+SECTION_BOUNDARY = r"(?m)^ {0,3}#{1,2}(?:[ \t]+|$)"
 RESEARCH_FIELDS = ("question", "scope", "alternative", "baseline", "experiment", "result",
                    "evidence", "risks", "limitations", "rollback", "owner")
 
@@ -238,7 +240,7 @@ def record_metadata(text: str, today: date) -> tuple[str, str]:
     sections = re.split(r"(?m)^## Decision[ \t]*$", without_fenced_code(text))
     if len(sections) != 2:
         return "unknown", "unknown"
-    decision = re.split(r"(?m)^## ", sections[1], maxsplit=1)[0]
+    decision = re.split(SECTION_BOUNDARY, sections[1], maxsplit=1)[0]
     statuses = re.findall(r"(?m)^- Status:[ \t]*(.*)$", decision)
     dates = re.findall(r"(?m)^- Review date:[ \t]*(.*)$", decision)
     status = statuses[0].strip() if len(statuses) == 1 else "unknown"
@@ -262,7 +264,7 @@ def research_provenance(text: str, task: Path, today: date) -> str:
     sections = re.split(r"(?m)^## Evidence[ \t]*$", clean)
     if len(markers) != 1 or len(sections) != 2 or not re.fullmatch(r"[0-9a-f]{64}", markers[0].strip()):
         return "invalid"
-    evidence = re.split(r"(?m)^## ", sections[1], maxsplit=1)[0]
+    evidence = re.split(SECTION_BOUNDARY, sections[1], maxsplit=1)[0]
     links = re.findall(r"(?m)^- Link to the artifact:[ \t]*(.*)$", evidence)
     hashes = re.findall(r"(?m)^- Research SHA-256:[ \t]*(.*)$", evidence)
     if len(links) != 1 or links[0].strip() != "technology-research.json" or len(hashes) != 1:
