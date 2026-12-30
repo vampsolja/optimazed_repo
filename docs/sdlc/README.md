@@ -100,6 +100,10 @@ work/<task-id>/
 
 `task.json` stores the identifier, owner, risk, autonomy level, budgets and gate statuses. Its structure is described in [`task.schema.json`](task.schema.json) (JSON Schema 2020-12): `sdlc check` validates types, required fields, enum values, ranges and the prohibition of extra properties, and then applies semantic rules that the schema cannot express (evidence hints, release gate order, approval for high risk). `autonomy-plan.md` defines allowed actions, scope, approvals, stop conditions and the kill switch. The CLI validates the policy structure and the presence of an approver/evidence before a high-risk release, but it does not authenticate the approver, verify the reliability of evidence, create a sandbox or enforce runtime tools/budgets. A reviewer must verify approval through a trusted channel, and the runtime must enforce the policy. For schema v1, the `sdlc migrate <task-dir>` command is available; the default is `approve` (for high risk, `suggest`). `learning-record.md` is created by the `learn` command; `incident-report.md` is added on an incident.
 
+Migration preserves an existing `autonomy-plan.md`. If a plan appears after migration has decided to create a
+missing one, publication fails before replacing the legacy manifest; review the plan and retry. Publishing a missing plan requires hard-link
+support on the target filesystem, and migration is not an atomic transaction across both files.
+
 ## Automation
 
 A consolidated report on documentation, gates, sources, tests and the repo map is assembled by `python3 scripts/automate.py --write reports/status.md`; CI does this weekly. A human works through the `Human review queue` and makes decisions. Details: [project automation](../automation.md).
