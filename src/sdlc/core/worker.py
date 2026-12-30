@@ -207,14 +207,24 @@ def collect(process: subprocess.Popen, output, item: dict) -> tuple[int, str]:
     return status, text
 
 
+def _unique_marker_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate worker marker key: {key!r}")
+        result[key] = value
+    return result
+
+
 def recover(task: Path, item: dict, args) -> Path:
     if os.name != "posix" or item.get("assignment") != args.assignment or item["action"] != "wait":
         raise ValueError("recovery requires the current waiting assignment on a POSIX host")
     active = active_path(task, args.assignment)
     if active.parent.is_symlink() or active.is_symlink() or not active.is_file():
         raise ValueError("the external worker marker must be a regular file")
-    state = json.loads(active.read_text(encoding="utf-8"))
-    if not isinstance(state, dict) or set(state) != {"version", "worker_pid", "runner_pgid"} or state["version"] != 1:
+    state = json.loads(active.read_text(encoding="utf-8"), object_pairs_hook=_unique_marker_pairs)
+    if (not isinstance(state, dict) or set(state) != {"version", "worker_pid", "runner_pgid"}
+            or type(state["version"]) is not int or state["version"] != 1):
         raise ValueError("recovery supports versioned external worker markers")
     for name in ("worker_pid", "runner_pgid"):
         pid = state[name]
