@@ -12,6 +12,7 @@
 
 - When investigating a failure, load `.opencode/skills/failure-investigation/SKILL.md` and follow it within the user's authorized scope. Use the existing verification and learning skills when their triggers apply.
 - Match CI with Python 3.12. From the repo root, run one test with `python3 -m unittest discover -s tests -p 'test_sdlc.py' -k test_create_task_writes_manifest_and_artifacts`; drop `-k` for the file or use `-p 'test_*.py'` for the suite. Put Node on `PATH` or the executable search tests are skipped.
+- Before a pull request that changes `.github/workflows/`, use the optional pinned local `actionlint` preflight where available in [CONTRIBUTING.md](CONTRIBUTING.md). Report missing tools or an unrun check explicitly.
 - Run Markdown lint (`npx --yes markdownlint-cli2@0.24.2 "**/*.md"`) only after tests finish; case-study quality checks temporarily write Markdown under the repo root.
 - For site changes, run `python3 scripts/build_site.py --out site` and `python3 scripts/check_site.py --site site`. Output must be inside the checkout, outside source and hidden directories, and reached without symlinks. Use an empty directory or an untouched prior build with `.site-build.json` intact.
 

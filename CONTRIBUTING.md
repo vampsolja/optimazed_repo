@@ -53,6 +53,21 @@ python3 scripts/coverage_report.py --min 85
 
 `pyrightconfig.json` fixes Python 3.12 and import paths for `scripts` and `examples`. `coverage_report.py` measures line coverage with the stdlib `trace` module and fails below the 85% threshold.
 
+### Local workflow preflight
+
+For changes to `.github/workflows/`, an optional additional static preflight is recommended before opening the pull request. The repository's Markdown and Python checks do not validate GitHub Actions job references and expressions.
+
+Obtain the standalone `actionlint` executable for your operating system and architecture from the official `rhysd/actionlint` release `v1.7.12`, and verify the archive against that release's checksum manifest before extracting it into a local tools directory. This is a pinned development tool, not a runtime dependency. From the repository root, with that executable on `PATH`, run:
+
+```bash
+actionlint -version
+actionlint -shellcheck= -pyflakes=
+```
+
+Confirm the first command reports `1.7.12`. The second command checks local workflow files; the two empty options disable optional ShellCheck and Pyflakes integrations for a consistent baseline. It does not execute workflows, contact a runner or use an LLM. The preflight covers static workflow syntax and references, not runtime behavior. A nonzero exit blocks this local check; if the executable is missing or the check was not run, record that it was not verified rather than treating it as a pass. Investigate unexpected diagnostics against the workflow and official documentation. If a diagnostic is a false positive, report the evidence and residual uncertainty for review; do not silently ignore it or change the workflow merely to make the check green.
+
+Observation (2026-12-29, Linux x86-64, `actionlint` 1.7.12): a temporary workflow in a disposable checkout (`on: [push]`, a single `test` job on `ubuntu-latest`, `needs: missing_job`, and a step `run: echo fixture`) passed `check_docs.py` but failed `actionlint` with `job-needs`. The fixture was removed. This is evidence of complementary coverage, not proof that workflow execution succeeds.
+
 In a pull request, list the actual commands and results. If a check was not run, explain why and state the residual risk.
 
 ## Documentation rules
