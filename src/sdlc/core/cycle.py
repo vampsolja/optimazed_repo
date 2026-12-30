@@ -171,4 +171,6 @@ def review_quorum(receipts: list[dict], gate: str, revision: str, reviewers: int
 def agent_may_close_gate(task: Path, gate: str, revision: str) -> bool:
     """An agent may close a gate only when reviewer receipts reach a pass quorum."""
     receipts = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((task / ".sdlc-cycle").glob("receipt-*.json"))]
-    return review_quorum(receipts, gate, revision) == "pass"
+    manifest = task / "task.json"
+    quorum = json.loads(manifest.read_text(encoding="utf-8")).get("autonomy", {}).get("quorum", 3) if manifest.is_file() else 3
+    return review_quorum(receipts, gate, revision, reviewers=quorum) == "pass"
