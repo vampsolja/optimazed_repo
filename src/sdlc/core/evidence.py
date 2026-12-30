@@ -325,6 +325,23 @@ def cmd_learn(args: argparse.Namespace) -> int:
 
 def cmd_migrate(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
+    # Serialize all manifest writers, including migration, with gate decisions.
+    try:
+        lock = acquire_task_lock(task_dir)
+    except (OSError, ValueError, TimeoutError) as error:
+        print(f"Cannot migrate task: {error}", file=sys.stderr)
+        return 1
+    try:
+        return migrate_task(task_dir, args)
+    finally:
+        if lock is not None:
+            try:
+                lock.rmdir()
+            except FileNotFoundError:
+                pass
+
+
+def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
     errors, _, manifest = validate_task(task_dir)
     migration_compatible_errors = [
         error
