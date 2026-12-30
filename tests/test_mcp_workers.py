@@ -135,6 +135,44 @@ class McpWorkerTests(unittest.TestCase):
             finally:
                 os.chdir(old)
 
+    @unittest.skipUnless(os.name == "posix", "requires POSIX")
+    def test_out_of_range_worker_pid_returns_error_and_preserves_marker(self):
+        from sdlc.core.check import task_result
+        from sdlc.core.cycle import active_path
+        from sdlc.core.evidence import cycle_item
+        from sdlc.core.task import create_task
+
+        with tempfile.TemporaryDirectory() as directory:
+            old = Path.cwd()
+            try:
+                os.chdir(directory)
+                task = Path(directory).resolve() / "work" / "demo"
+                create_task(task, "demo", "Demo", "owner", "low")
+                result, manifest = task_result(task)
+                self.assertIsNotNone(manifest)
+                assert manifest is not None
+                item = cycle_item(task, "rev", 1, result, manifest)
+                marker = active_path(task, item["assignment"])
+                marker.parent.mkdir()
+                contents = json.dumps({"version": 1, "worker_pid": 10**100, "runner_pgid": None})
+                marker.write_text(contents)
+                requests = [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+                    "name": "sdlc_cycle_recover", "arguments": {
+                        "task_dir": str(task), "revision": "rev", "assignment": item["assignment"],
+                        "reason": "stopped", "attempt": 1}}},
+                    {"jsonrpc": "2.0", "id": 2, "method": "ping"}]
+                output = io.BytesIO()
+                serve(io.BytesIO(b"".join(json.dumps(request).encode() + b"\n" for request in requests)),
+                      output, tool_definitions(worker_enabled=True), routes={})
+                responses = [json.loads(line) for line in output.getvalue().splitlines()]
+                self.assertEqual([response["id"] for response in responses], [1, 2])
+                self.assertTrue(responses[0]["result"]["isError"])
+                self.assertEqual(responses[1]["result"], {})
+                self.assertEqual(marker.read_text(), contents)
+                self.assertFalse((task / ".sdlc-cycle").exists())
+            finally:
+                os.chdir(old)
+
     def test_recovery_refuses_live_processes(self):
         from sdlc.core.check import task_result
         from sdlc.core.cycle import active_path

@@ -45,7 +45,7 @@ def serve(read, write, tools: dict, routes: dict | None = None) -> None:
                     value = call_tool(params["name"], params.get("arguments", {}), routes=routes)
                     result = {"content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False)}],
                               "structuredContent": value}
-                except (OSError, TypeError, ValueError, TimeoutError) as error:
+                except (OSError, TypeError, ValueError, TimeoutError, RecursionError, OverflowError) as error:
                     result = {"content": [{"type": "text", "text": str(error)}], "isError": True}
                 response = {"jsonrpc": "2.0", "id": request_id, "result": result}
             elif method == "ping":
