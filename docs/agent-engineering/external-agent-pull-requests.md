@@ -1,6 +1,6 @@
 # External agent pull requests
 
-This guide is for AI agents that open pull requests against this repository. It applies the rules in [CONTRIBUTING](../../CONTRIBUTING.md) and [AGENTS.md](../../AGENTS.md) to an agent's work. If the two disagree, the repository files win and the agent stops and reports the conflict.
+This guide is for AI agents that open pull requests against this repository. It applies the rules in [CONTRIBUTING](../../CONTRIBUTING.md) and `AGENTS.md` to an agent's work. If the two disagree, the repository files win and the agent stops and reports the conflict.
 
 ## Allowed
 
