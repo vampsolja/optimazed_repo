@@ -134,7 +134,7 @@ Version `1.3.0` as recorded in the [changelog](CHANGELOG.md):
 - **Managed adapters:** OpenCode and DeepSeek Harness on macOS. External adapters carry their own runtime policy.
 - **Scope:** this project provides an offline CLI, lifecycle guidance, and managed integrations. It has no SLA or legal review.
 
-Release criteria and residual risks are in the [remediation register](docs/plans/remediation.md) and the [execution log](docs/plans/remediation-log.md).
+Release criteria and residual risks are in the [remediation register](docs/plans/remediation.md).
 
 ## Verification
 

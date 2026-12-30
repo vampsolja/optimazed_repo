@@ -44,7 +44,7 @@ Measured in this run:
 
 ## Before/after inside the repository
 
-- **Formatting.** Before `T11`, `docs/plans/remediation-log.md` had 73 MD032 violations, and `check_docs.py` still passed: the structure and links were fine. After `T11` there are 0 violations, and the MD032 probe confirms that the linter catches them.
+- **Formatting.** Before `T11`, the remediation execution log (since removed) had 73 MD032 violations, and `check_docs.py` still passed: the structure and links were fine. After `T11` there are 0 violations, and the MD032 probe confirms that the linter catches them.
 - **Secrets.** Before `T09` there was no local scanner: the eight synthetic tokens were not checked by any check. After `T09` the scanner finds 8 of 8 with zero false positives on benign samples.
 
 This is a before/after for the tools, not for the product: the effect on real tasks was not measured.

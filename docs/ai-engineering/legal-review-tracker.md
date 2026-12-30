@@ -69,7 +69,7 @@ Statuses: `not started`, `intake`, `in review`, `answer received`, `not applicab
 |---|---|---|---|---|---|
 | ISO-001 | Is certification of an AI management system required for the target market and customers, or is a documented internal system sufficient? | release plans, requirements of intended users | owner | not started |  |
 | ISO-002 | Which areas of the standard apply to the project: context, leadership, planning, support, operation, performance evaluation, improvement? | `GOVERNANCE.md`, `docs/QUALITY.md`, gates | owner | not started |  |
-| ISO-003 | Which records and documents must exist, and how do they relate to gates, evidence and the remediation log? | `docs/sdlc/`, `docs/plans/remediation-log.md` | owner | not started |  |
+| ISO-003 | Which records and documents must exist, and how do they relate to gates, evidence and the remediation register? | `docs/sdlc/`, `docs/plans/remediation.md` | owner | not started |  |
 | ISO-004 | How should the AI policy, roles and allocation of responsibility be defined for an open-source project with a single owner? | `GOVERNANCE.md`, `CONTRIBUTING.md` | owner | not started |  |
 | ISO-005 | Which controls from the annex to the standard are relevant to the project, and which require data that the project does not have? | risk register, security checklist, eval plan | owner | not started |  |
 | ISO-006 | How should the AI risk management and information security standards be addressed together without duplicating documents? | `docs/ai-engineering/risk-management.md`, `infosec-and-legal.md` | owner | not started |  |
