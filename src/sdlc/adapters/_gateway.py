@@ -87,6 +87,8 @@ def start_gateway(
                     raise ValueError
                 self.connection.settimeout(max(0.1, deadline - time.monotonic()))
                 payload = self.rfile.read(size)
+                if len(payload) != size:
+                    raise ValueError("Incomplete managed provider request")
                 authorization = self.headers.get("Authorization", "").encode()
                 if not secrets.compare_digest(authorization, f"Bearer {access_token}".encode()):
                     self.reject(401, "Managed gateway authentication required")
