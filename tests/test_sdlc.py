@@ -137,6 +137,32 @@ class SdlcTests(unittest.TestCase):
                 self.assertEqual(sdlc.main(["review-packet", str(task), "--revision", "abc"]), 1)
             self.assertEqual(output.getvalue(), "")
 
+    def test_review_packet_rejects_ambiguous_or_missing_test_evidence_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = make_task(Path(directory))
+            record = task / "test-evidence-ambiguous.json"
+            valid = {
+                "kind": "test", "revision": "rev", "label": "unit", "exit_code": 7,
+                "recorded_at": "2026-01-01T00:00:00+00:00", "source": "caller-reported",
+            }
+            original = json.dumps(valid)
+            malformed = {
+                duplicate: original[:-1] + ", " + duplicate + "}"
+                for duplicate in ('"exit_code": 0', '"revision": "stale"', '"source": "executed"')
+            }
+            malformed["missing exit code"] = json.dumps({key: value for key, value in valid.items() if key != "exit_code"})
+            for case, content in malformed.items():
+                with self.subTest(case=case):
+                    record.write_text(content, encoding="utf-8")
+                    output = io.StringIO()
+                    errors = io.StringIO()
+                    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                        code = sdlc.main(["review-packet", str(task), "--revision", "rev"])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(output.getvalue(), "")
+                    self.assertIn("invalid test evidence in test-evidence-ambiguous.json", errors.getvalue())
+                    self.assertEqual(record.read_text(encoding="utf-8"), content)
+
     def test_evidence_records_test_results_and_review_without_changing_gates(self):
         with tempfile.TemporaryDirectory() as directory:
             task = make_task(Path(directory))

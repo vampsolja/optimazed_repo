@@ -215,6 +215,15 @@ def record_gate_decision(task_dir: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _unique_evidence_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key")
+        result[key] = value
+    return result
+
+
 def cmd_review_packet(args: argparse.Namespace) -> int:
     task_dir = Path(args.path).expanduser()
     result, manifest = task_result(task_dir)
@@ -233,7 +242,7 @@ def cmd_review_packet(args: argparse.Namespace) -> int:
         try:
             if path.is_symlink() or not path.is_file():
                 raise ValueError("expected a regular evidence file")
-            record = json.loads(path.read_text(encoding="utf-8"))
+            record = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_evidence_pairs)
             if not isinstance(record, dict) or not is_nonempty_str(record.get("revision")):
                 raise ValueError("missing test evidence revision")
             if record["revision"] != revision:
