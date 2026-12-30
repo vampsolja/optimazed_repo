@@ -3,6 +3,8 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +51,39 @@ class ScanTextTests(unittest.TestCase):
 
 
 class ScanPathsTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "requires symlink support")
+    def test_does_not_read_symlink_target_outside_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            root.mkdir()
+            target = root.parent / "external.txt"
+            target.write_text(fake_github_token() + "\n", encoding="utf-8")
+            link = root / "link.txt"
+            link.symlink_to(target)
+            self.assertEqual(secret_scan.scan_paths([link], root), [])
+
+    @unittest.skipUnless(os.name == "posix", "requires symlink support")
+    def test_scans_dangling_symlink_text_as_repository_content(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            link = root / "link.txt"
+            link.symlink_to(fake_github_token())
+            self.assertIn(link, secret_scan.walk_files(root))
+            findings = secret_scan.scan_paths([link], root)
+            self.assertEqual(findings, [{"path": "link.txt", "line": 1, "rule": "github-token", "column": 1}])
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "requires POSIX FIFOs")
+    def test_skips_nonregular_files_without_blocking(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            fifo = Path(directory) / "pipe"
+            os.mkfifo(fifo)
+            completed = subprocess.run(
+                [sys.executable, str(REPO / "scripts/secret_scan.py"), "--json", str(fifo)],
+                capture_output=True, text=True, timeout=3, check=False,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(json.loads(completed.stdout), {"findings": []})
+
     def test_scans_directory_and_skips_binary_suffix(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
