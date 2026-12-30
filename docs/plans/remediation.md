@@ -44,7 +44,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 
 | ID | P | Task | Depends on | Status | Owner | Updated | Acceptance criterion | Human decision | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| T00 | P0 | Remediation registry and baseline | — | done | agent-assisted | 2026-12-09 | Registry and log created; `check_docs` pass | — | `docs/plans/remediation.md`, `docs/plans/remediation-log.md` |
+| T00 | P0 | Remediation registry and baseline | — | done | agent-assisted | 2026-12-09 | Registry and log created; `check_docs` pass | — | `docs/plans/remediation.md` |
 | T01 | P0 | License | T00 | done | agent-assisted | 2026-12-09 | `LICENSE`, `NOTICE`/third-party, section in README; `check_docs` pass | MIT (chosen 2026-12-09) | `LICENSE`, `docs/reference/third-party.md`, README |
 | T02 | P0 | Green reference review | T00 | done | agent-assisted | 2026-12-09 | 4 sources checked; baseline updated; `automate.py` PASS | Review confirmed; advisory not required | historical record; the source registry was removed 2026-12-11 (T32) |
 | T03 | P0 | Packaging and version | T00 | done | agent-assisted | 2026-12-09 | `pyproject.toml`, entry point, `--version`, `CHANGELOG.md`; tests pass | No dev deps: stdlib only, setuptools backend | `pyproject.toml`, `CHANGELOG.md`, CI job `packaging`, `automate.py` PASS |
@@ -55,7 +55,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 | T08 | P1 | Expand sources | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | 13 sources approved (2026-12-10) | materials incorporated into the guides; registry removed 2026-12-11 (T32) |
 | T09 | P1 | Supply chain | T03, T04 | done | agent-assisted | 2026-12-10 | actions by SHA, Dependabot, CodeQL, secret scan, pin `@latest`, offline docs; CI green | Full set approved: CodeQL, Dependabot, local secret scan (2026-12-10) | `.github/workflows/*` (SHA pins), `codeql.yml`, `dependabot.yml`, `scripts/secret_scan.py`, `tests/test_secret_scan.py` |
 | T10 | P1 | Python quality | T03 | done | agent-assisted | 2026-12-11 | ruff, mypy/pyright, coverage, CI; violations fixed | venv-only: `.venv` with Python 3.12.16 (owner's decision) | `pyproject.toml` (ruff config, dev extra), `pyrightconfig.json`, `scripts/coverage_report.py`, steps in `quality.yml` |
-| T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted `remediation-log.md` |
+| T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted remediation log (removed) |
 | T12 | P1 | Evidence/case study | T02, T05 | done | agent-assisted | 2026-12-10 | reproducible before/after; metrics; limitations; tracked | — | `docs/case-studies/quality-gates.md`, `quality-gates.json`, `scripts/case_study_quality.py` |
 | T13 | P1 | RAG example | T03, T12 | done | agent-assisted | 2026-12-10 | offline runnable RAG + tests + README + synthetic data | — | `examples/rag-offline/`, `tests/test_rag_example.py` |
 | T14 | P1 | Agent/eval example | T03, T12 | done | agent-assisted | 2026-12-10 | runnable agent + fake tools + eval harness + tests | — | `examples/agent-eval/`, `tests/test_agent_eval.py` |
@@ -83,7 +83,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 | T36 | P0 | English-canonical migration | T24, T35 | done | agent-assisted | 2026-12-12 | All canonical Markdown in English; complete Russian copies; parity and Cyrillic-leak checks in CI; docs site language switch | owner's decision 2026-12-12: English is canonical, Russian is a maintained secondary translation | `docs/TRANSLATION.md`, `scripts/check_translations.py`, `tests/test_check_translations.py`, `docs/ru/**`, `*.ru.md`, `examples/ru/**`, `build_site.py` |
 | T37 | P1 | Safe translation scaffolding | T36 | done | agent-assisted | 2026-12-13 | Existing translations preserved; no recursive Russian copies; checked Git invocation; regression tests and idempotence verification | Repository improvement request | `scripts/create_ru_copies.py`, `tests/test_create_ru_copies.py`, `docs/TRANSLATION.md` |
 | T38 | P1 | Repair bilingual site language switches | T36, T37 | done | agent-assisted | 2026-12-13 | Canonical mappings round-trip; Russian root pages built; no language switches to missing pages; bilingual integration test | Repository improvement request | `scripts/check_translations.py`, `scripts/build_site.py`, `tests/test_build_site.py`, `tests/test_check_translations.py` |
-| T39 | P1 | Audit rendered links and repair sidebar home navigation | T38 | done | agent-assisted | 2026-12-13 | Audit generated internal targets and anchors; fix the highest-impact cause; language-aware relative home links and regression test | Repository improvement request | `scripts/build_site.py`, `tests/test_build_site.py`, `docs/plans/remediation-log.md` |
+| T39 | P1 | Audit rendered links and repair sidebar home navigation | T38 | done | agent-assisted | 2026-12-13 | Audit generated internal targets and anchors; fix the highest-impact cause; language-aware relative home links and regression test | Repository improvement request | `scripts/build_site.py`, `tests/test_build_site.py` |
 | T40 | P1 | Resolve remaining rendered content and asset links | T39 | done | agent-assisted | 2026-12-13 | Resolve 80 missing content/asset link occurrences; publish only intended documentation and assets; preserve secret exclusions; add regression coverage | Found in T39 audit | Explicit publication allowlists; symlink exclusion; nested search paths; build-time link/anchor gate; `scripts/check_site.py`, regression tests |
 | T41 | P0 | Prevent destructive site output handling | T40 | done | agent-assisted | 2026-12-13 | No recursive deletion of existing output; source/external/symlink/unknown/modified paths refused; staged validation and safe rebuild tests | Repository safety improvement request | `scripts/site_output.py`, `scripts/build_site.py`, `tests/test_site_output.py`, `tests/test_build_site.py`, `docs/TRANSLATION.md` |
 | T42 | P0 | Audit and constrain remaining cleanup paths | T41 | done | agent-assisted | 2026-12-13 | SDLC rollback preserves unrelated/modified/replaced files; exclusive writes refuse collisions; scratch allocation failures clean only owned temporary directories; regression tests | Repository safety improvement request | `scripts/sdlc.py`, `scripts/case_study_quality.py`, `tests/test_sdlc.py`, `tests/test_case_study.py`, `docs/sdlc/README.md` |
@@ -166,7 +166,7 @@ Known gaps: no runnable examples and no measured effect; trend coverage is uneve
 
 ## Log entry format
 
-After each task, an entry is added to `docs/plans/remediation-log.md`:
+After each task, record the outcome in the task's commit message using this template:
 
 ```text
 ## YYYY-MM-DD — Txx — done|blocked|waived

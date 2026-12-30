@@ -10,6 +10,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -439,3 +440,52 @@ class CycleTests(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             scheduler.validate_route("fixer", {"adapter": "opencode", "model": "m"})
         self.assertEqual(str(caught.exception), "fixer: invalid route fields for opencode")
+
+
+    def test_failed_gate_is_remediated_by_cli_until_retries_exhausted(self):
+        code, _, error = self.invoke(
+            "gate", str(self.task), "intake", "--status", "fail",
+            "--owner", "maintainer", "--evidence", "task-contract.md: x",
+        )
+        self.assertEqual(code, 0, error)
+        first = self.assignment()
+        self.assertEqual((first["action"], first["role"]), ("remediate", "remediator"))
+        code, stdout, error = self.invoke("cycle", "next", str(self.task), "--revision", "test-revision", "--attempt", "3")
+        self.assertEqual(code, 0, error)
+        self.assertEqual(json.loads(stdout)["action"], "owner")
+
+    def test_remediator_records_receipt_without_closing_failed_gate(self):
+        self.invoke("gate", str(self.task), "intake", "--status", "fail", "--owner", "maintainer",
+                    "--evidence", "task-contract.md: x")
+        incoming = self.assignment()
+        self.assertEqual(incoming["action"], "remediate")
+        args = (
+            "cycle", "record", str(self.task), "--revision", "test-revision", "--assignment", incoming["assignment"],
+            "--harness", "independent-cli", "--model", "local-model", "--exit-code", "0",
+        )
+        with patch("sys.stdin", io.StringIO("Fixed the contract.")):
+            self.assertEqual(self.invoke(*args)[0], 0)
+        manifest = json.loads((self.task / "task.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["gates"]["intake"]["status"], "fail")
+
+class FailedGateRemediationTests(unittest.TestCase):
+    MANIFEST: ClassVar[dict] = {
+        "id": "t1",
+        "autonomy": {
+            "level": "guided", "max_steps": 10, "max_tool_calls": 10, "max_retries": 2,
+            "max_runtime_minutes": 5, "network_access": False, "network_allowlist": [],
+            "filesystem_scope": "workspace", "approval_points": [], "kill_switch": True,
+        },
+    }
+
+    def test_failed_gate_assigns_remediator_within_retry_budget(self):
+        from sdlc.core.cycle import assignment
+
+        item = assignment(self.MANIFEST, "r1", {"design": "fail"}, "design", (), attempt=1)
+        self.assertEqual((item["action"], item["role"], item["read_only"]), ("remediate", "remediator", False))
+
+    def test_failed_gate_escalates_to_owner_when_retries_exhausted(self):
+        from sdlc.core.cycle import assignment
+
+        item = assignment(self.MANIFEST, "r1", {"design": "fail"}, "design", (), attempt=3)
+        self.assertEqual(item["action"], "owner")

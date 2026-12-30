@@ -10,7 +10,15 @@ import threading
 import time
 from pathlib import Path
 
-from sdlc.core.cycle import REPORT_LIMIT, active_path, claim_attempt, receipt_path, require_clean_git, write_receipt
+from sdlc.core.cycle import (
+    AGENT_ACTIONS,
+    REPORT_LIMIT,
+    active_path,
+    claim_attempt,
+    receipt_path,
+    require_clean_git,
+    write_receipt,
+)
 
 
 def check_worker_args(task: Path, item: dict, args) -> None:
@@ -18,7 +26,7 @@ def check_worker_args(task: Path, item: dict, args) -> None:
         raise ValueError("external execution requires the current assignment ID")
     if task.parent.name != "work" or task.parent.is_symlink() or task.name != item["task_id"]:
         raise ValueError("external workers require work/<task-id> in the project")
-    if item["action"] != "agent":
+    if item["action"] not in AGENT_ACTIONS:
         return
     if not args.runner.strip() or not args.harness.strip() or not args.model.strip():
         raise ValueError("provide a trusted runner, harness and model")

@@ -44,7 +44,7 @@
 
 | ID | P | Задача | Зависит от | Статус | Владелец | Обновлено | Критерий готовности | Решение человека | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| T00 | P0 | Реестр ремедиации и baseline | — | done | agent-assisted | 2026-12-09 | Реестр и лог созданы; `check_docs` pass | — | `docs/plans/remediation.md`, `docs/plans/remediation-log.md` |
+| T00 | P0 | Реестр ремедиации и baseline | — | done | agent-assisted | 2026-12-09 | Реестр и лог созданы; `check_docs` pass | — | `docs/plans/remediation.md` |
 | T01 | P0 | Лицензия | T00 | done | agent-assisted | 2026-12-09 | `LICENSE`, `NOTICE`/third-party, раздел в README; `check_docs` pass | MIT (выбрано 2026-12-09) | `LICENSE`, `docs/reference/third-party.md`, README |
 | T02 | P0 | Зелёный reference review | T00 | done | agent-assisted | 2026-12-09 | 4 источника проверены; baseline обновлён; `automate.py` PASS | Review подтверждён; advisory не потребовался | историческая запись; реестр источников удалён 2026-12-11 (T32) |
 | T03 | P0 | Упаковка и версия | T00 | done | agent-assisted | 2026-12-09 | `pyproject.toml`, entry point, `--version`, `CHANGELOG.md`; tests pass | Без dev deps: только stdlib, backend setuptools | `pyproject.toml`, `CHANGELOG.md`, CI job `packaging`, `automate.py` PASS |
@@ -55,7 +55,7 @@
 | T08 | P1 | Расширить источники | T02, T07 | done | agent-assisted | 2026-12-10 | +10–15 primary sources; sync; review log; reference green | Утверждены 13 источников (2026-12-10) | материалы встроены в руководства; реестр удалён 2026-12-11 (T32) |
 | T09 | P1 | Supply chain | T03, T04 | done | agent-assisted | 2026-12-10 | actions по SHA, Dependabot, CodeQL, secret scan, pin `@latest`, offline docs; CI green | Разрешён полный набор: CodeQL, Dependabot, локальный secret scan (2026-12-10) | `.github/workflows/*` (SHA-пины), `codeql.yml`, `dependabot.yml`, `scripts/secret_scan.py`, `tests/test_secret_scan.py` |
 | T10 | P1 | Python quality | T03 | done | agent-assisted | 2026-12-11 | ruff, mypy/pyright, coverage, CI; violations fixed | venv-only: `.venv` с Python 3.12.16 (решение владельца) | `pyproject.toml` (ruff config, dev extra), `pyrightconfig.json`, `scripts/coverage_report.py`, шаги в `quality.yml` |
-| T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted `remediation-log.md` |
+| T11 | P1 | Docs lint/link check | T03 | done | agent-assisted | 2026-12-10 | markdownlint + external link check; CI; no false positives | — | `.markdownlint-cli2.yaml`, `quality.yml` (lint step), formatted remediation log (removed) |
 | T12 | P1 | Evidence/case study | T02, T05 | done | agent-assisted | 2026-12-10 | reproducible before/after; metrics; limitations; tracked | — | `docs/case-studies/quality-gates.md`, `quality-gates.json`, `scripts/case_study_quality.py` |
 | T13 | P1 | RAG example | T03, T12 | done | agent-assisted | 2026-12-10 | offline runnable RAG + tests + README + synthetic data | — | `examples/rag-offline/`, `tests/test_rag_example.py` |
 | T14 | P1 | Agent/eval example | T03, T12 | done | agent-assisted | 2026-12-10 | runnable agent + fake tools + eval harness + tests | — | `examples/agent-eval/`, `tests/test_agent_eval.py` |
@@ -83,7 +83,7 @@
 | T36 | P0 | Переход на английский как канонический язык | T24, T35 | done | agent-assisted | 2026-12-12 | вся каноническая Markdown-документация на английском; полные русские копии; проверки паритета и утечки кириллицы в CI; переключатель языка на docs site | решение владельца 2026-12-12: английский канонический, русский — поддерживаемый вторичный перевод | `docs/TRANSLATION.md`, `scripts/check_translations.py`, `tests/test_check_translations.py`, `docs/ru/**`, `*.ru.md`, `examples/ru/**`, `build_site.py` |
 | T37 | P1 | Безопасное создание черновиков переводов | T36 | done | agent-assisted | 2026-12-13 | существующие переводы сохранены; нет рекурсивных русских копий; проверяемый вызов Git; регрессионные тесты и проверка идемпотентности | запрос на улучшение репозитория | `scripts/create_ru_copies.py`, `tests/test_create_ru_copies.py`, `docs/TRANSLATION.md` |
 | T38 | P1 | Исправление переключения языков на сайте | T36, T37 | done | agent-assisted | 2026-12-13 | обратимое соответствие канонических путей; русские корневые страницы в сборке; нет переключателей на отсутствующие страницы; двуязычный интеграционный тест | запрос на улучшение репозитория | `scripts/check_translations.py`, `scripts/build_site.py`, `tests/test_build_site.py`, `tests/test_check_translations.py` |
-| T39 | P1 | Аудит HTML-ссылок и исправление возврата на главную | T38 | done | agent-assisted | 2026-12-13 | проверены внутренние цели и якоря сборки; исправлена главная причина отказов; относительные ссылки на главную нужного языка и регрессионный тест | запрос на улучшение репозитория | `scripts/build_site.py`, `tests/test_build_site.py`, `docs/plans/remediation-log.md` |
+| T39 | P1 | Аудит HTML-ссылок и исправление возврата на главную | T38 | done | agent-assisted | 2026-12-13 | проверены внутренние цели и якоря сборки; исправлена главная причина отказов; относительные ссылки на главную нужного языка и регрессионный тест | запрос на улучшение репозитория | `scripts/build_site.py`, `tests/test_build_site.py` |
 | T40 | P1 | Исправление оставшихся ссылок на содержимое и ресурсы | T39 | done | agent-assisted | 2026-12-13 | устранить 80 переходов к отсутствующему содержимому и ресурсам; публиковать только предназначенные для этого документы и ресурсы; сохранить исключение секретов; добавить регрессионные проверки | найдено при аудите T39 | явные списки разрешённой публикации; исключение символических ссылок; пути вложенного поиска; проверка ссылок и якорей при сборке; `scripts/check_site.py`, регрессионные тесты |
 | T41 | P0 | Предотвращение разрушительной очистки результата сайта | T40 | done | agent-assisted | 2026-12-13 | нет рекурсивного удаления существующего результата; пути исходников, внешние, символьные, неизвестные и изменённые пути отклоняются; промежуточная проверка и тесты безопасной пересборки | запрос на повышение безопасности репозитория | `scripts/site_output.py`, `scripts/build_site.py`, `tests/test_site_output.py`, `tests/test_build_site.py`, `docs/TRANSLATION.md` |
 | T42 | P0 | Аудит и ограничение оставшихся путей очистки | T41 | done | agent-assisted | 2026-12-13 | откат SDLC сохраняет посторонние, изменённые и заменённые файлы; исключительная запись отклоняет коллизии; отказы выделения очищают только собственные временные каталоги; регрессионные тесты | запрос на повышение безопасности репозитория | `scripts/sdlc.py`, `scripts/case_study_quality.py`, `tests/test_sdlc.py`, `tests/test_case_study.py`, `docs/sdlc/README.md` |
@@ -166,7 +166,7 @@
 
 ## Формат записи в журнал
 
-После каждой задачи в `docs/plans/remediation-log.md` добавляется запись:
+После каждой задачи запишите результат в сообщение коммита по этому шаблону:
 
 ```text
 ## YYYY-MM-DD — Txx — done|blocked|waived

@@ -119,6 +119,8 @@ class WorkerBoundaryTests(unittest.TestCase):
             (self.task.with_name("other"), self.item, {}, "work/<task-id>"),
             (self.task, self.item, {"runner": " "}, "trusted runner"),
             (self.task, self.item, {"approve_tools": True}, "read-only assignment"),
+            (self.task, self.item | {"action": "remediate", "role": "remediator", "read_only": False},
+             {"runner": " "}, "trusted runner"),
             (self.task, self.item | {"role": "implementer", "read_only": False,
                                     "policy": self.item["policy"] | {"level": "approve"}},
              {}, "requires --approve-tools"),

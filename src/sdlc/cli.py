@@ -135,7 +135,7 @@ def cmd_cycle_schedule(args: argparse.Namespace) -> int:
 
 
 def cmd_cycle(args: argparse.Namespace) -> int:
-    from sdlc.core.cycle import REPORT_LIMIT, write_receipt
+    from sdlc.core.cycle import AGENT_ACTIONS, REPORT_LIMIT, write_receipt
 
     path = Path(args.path).expanduser().absolute()
     result, manifest = task_result(path)
@@ -154,7 +154,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
                 raise ValueError("assignment is stale or no agent can act on this gate")
             if item["action"] == "wait":
                 raise ValueError("the managed attempt has an active marker")
-            if item["action"] != "agent":
+            if item["action"] not in AGENT_ACTIONS:
                 raise ValueError("this assignment already has a receipt")
             report = sys.stdin.read(REPORT_LIMIT + 1)
             output = write_receipt(path, item, args.harness, args.model, args.exit_code, report)
@@ -175,7 +175,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
                     print(json.dumps(item, ensure_ascii=False, indent=2))
                     return 0
             check_worker_args(path, item, args)
-            if item["action"] == "agent":
+            if item["action"] in AGENT_ACTIONS:
                 if args.cycle_action == "dispatch":
                     command = external_command(path, item, args)
                     print(json.dumps(launch_worker(path, item, command)))
@@ -184,7 +184,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             print(json.dumps(item, ensure_ascii=False, indent=2))
         elif args.cycle_action == "run" and args.expect_assignment and args.expect_assignment != item.get("assignment"):
             raise ValueError("the scheduled OpenCode assignment changed before launch")
-        elif args.cycle_action == "run" and item["action"] == "agent":
+        elif args.cycle_action == "run" and item["action"] in AGENT_ACTIONS:
             from sdlc.adapters import base
 
             return base.resolve("opencode").run_assignment(path, manifest, item, args)
