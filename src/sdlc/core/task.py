@@ -632,6 +632,10 @@ def validate_task(task_dir: Path) -> tuple[list[str], list[str], dict | None]:
         value = autonomy.get(limit)
         if not (isinstance(value, int) and not isinstance(value, bool) and value > 0):
             errors.append(f"{display(manifest_path)}: autonomy.{limit} must be a positive integer")
+    if "quorum" in autonomy and not (
+        isinstance(autonomy["quorum"], int) and not isinstance(autonomy["quorum"], bool) and autonomy["quorum"] > 0
+    ):
+        errors.append(f"{display(manifest_path)}: autonomy.quorum must be a positive integer")
     max_retries = autonomy.get("max_retries")
     if not (isinstance(max_retries, int) and not isinstance(max_retries, bool) and max_retries >= 0):
         errors.append(f"{display(manifest_path)}: autonomy.max_retries must be a non-negative integer")
