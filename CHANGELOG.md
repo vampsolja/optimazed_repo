@@ -4,8 +4,11 @@ All notable changes to the project. The format is based on Keep a Changelog; ver
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### Added
 
+- Reviewer quorum: `agent_may_close_gate` lets an agent close a gate only when three independent reviewers reach a majority pass for the same revision.
 - A local stdio MCP server exposes task status, checks, task creation and caller-reported evidence. An owner can enable background scheduling and recovery using trusted routes.
 - Shared agent instructions and a conformance runner compare CLI, MCP and command-adapter scenarios.
 - Optional `--project-only` path checks for `sdlc status` and `sdlc check`, including project-scoped scans.
