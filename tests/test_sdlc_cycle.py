@@ -439,3 +439,26 @@ class CycleTests(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             scheduler.validate_route("fixer", {"adapter": "opencode", "model": "m"})
         self.assertEqual(str(caught.exception), "fixer: invalid route fields for opencode")
+
+
+class FailedGateRemediationTests(unittest.TestCase):
+    MANIFEST = {
+        "id": "t1",
+        "autonomy": {
+            "level": "guided", "max_steps": 10, "max_tool_calls": 10, "max_retries": 2,
+            "max_runtime_minutes": 5, "network_access": False, "network_allowlist": [],
+            "filesystem_scope": "workspace", "approval_points": [], "kill_switch": True,
+        },
+    }
+
+    def test_failed_gate_assigns_remediator_within_retry_budget(self):
+        from sdlc.core.cycle import assignment
+
+        item = assignment(self.MANIFEST, "r1", {"design": "fail"}, "design", (), attempt=1)
+        self.assertEqual((item["action"], item["role"], item["read_only"]), ("remediate", "remediator", False))
+
+    def test_failed_gate_escalates_to_owner_when_retries_exhausted(self):
+        from sdlc.core.cycle import assignment
+
+        item = assignment(self.MANIFEST, "r1", {"design": "fail"}, "design", (), attempt=3)
+        self.assertEqual(item["action"], "owner")

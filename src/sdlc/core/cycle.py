@@ -24,6 +24,7 @@ ROLES = {
     ),
 }
 REPORT_LIMIT = 65536
+AGENT_ACTIONS = ("agent", "remediate")
 
 
 def assignment(
@@ -37,21 +38,29 @@ def assignment(
         "gate": gate,
         "status": gates.get(gate),
     }
-    if gate not in ROLES or gates[gate] != "pending":
-        return item | {"action": "owner" if gate else "complete"}
-    role, instruction, supporting_artifacts = ROLES[gate]
     policy = manifest.get("autonomy")
+    remediate = (gate in ROLES and gates[gate] == "fail" and isinstance(policy, dict)
+                 and attempt <= policy["max_retries"])
+    if gate not in ROLES or (gates[gate] != "pending" and not remediate):
+        return item | {"action": "owner" if gate else "complete"}
     if not isinstance(policy, dict):
         raise TypeError("agent assignments require a schema v2 autonomy policy")
+    if remediate:
+        role, instruction, supporting_artifacts = (
+            "remediator", "Diagnose the root cause of the failed gate, fix it, then retry the gate.", (),
+        )
+    else:
+        role, instruction, supporting_artifacts = ROLES[gate]
     policy_fields = (
         "level", "max_steps", "max_tool_calls", "max_retries", "max_runtime_minutes",
         "network_access", "network_allowlist", "filesystem_scope", "approval_points", "kill_switch",
     )
     item.update(
-        action="agent", role=role, instruction=f"{instruction} Leave gate decisions to the task owner.",
+        action="remediate" if remediate else "agent", role=role,
+        instruction=f"{instruction} Leave gate decisions to the task owner.",
         artifacts=list(dict.fromkeys(("task-contract.md", "autonomy-plan.md", *artifacts, *supporting_artifacts))),
         policy={field: policy[field] for field in policy_fields},
-        read_only=role != "implementer" or policy["level"] == "suggest",
+        read_only=role not in ("implementer", "remediator") or policy["level"] == "suggest",
     )
     # Include the complete gate map and manifest so a changed decision invalidates a prior handoff.
     snapshot = json.dumps([item, gates, manifest], sort_keys=True, separators=(",", ":"), ensure_ascii=False)

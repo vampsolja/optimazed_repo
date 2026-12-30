@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from sdlc.adapters import base
-from sdlc.core.cycle import ROLES, DirtyCheckout, require_clean_git
+from sdlc.core.cycle import AGENT_ACTIONS, ROLES, DirtyCheckout, require_clean_git
 from sdlc.core.worker import check_worker_args, external_command, launch_worker
 
 
@@ -101,7 +101,7 @@ def schedule(
         assert revision is not None
         items = queue(revision)
         for item in items:
-            if item["action"] != "agent" or item["role"] not in routes:
+            if item["action"] not in AGENT_ACTIONS or item["role"] not in routes:
                 continue
             task = Path(item["path"])
             if follow_head and (pending := previous_report(task, item)):
