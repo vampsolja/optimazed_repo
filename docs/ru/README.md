@@ -29,7 +29,7 @@
 | [Оценка агентов](agent-engineering/evaluation.md) | Свои задачи, метрики качества/цены/времени | Методика без привязки к одному вендору |
 | [OpenCode в репозитории](opencode/README.md) | Навигация по материалам OpenCode для этого проекта | Индекс раздела |
 | [Оптимизация OpenCode](opencode/token-optimization-plan.md) | Измерение, инструкции, compaction, skills и MCP | План; конфигурацию сверять с актуальной документацией |
-| [Skills и агенты OpenCode](opencode/skills-and-agents.md) | Форматы, обнаружение, роли и проверка skills | Сверено с проектной конфигурацией на 24.11.2026 |
+| [Skills и агенты OpenCode](opencode/skills-and-agents.md) | Форматы, обнаружение, роли и проверка skills | Сверено с проектной конфигурацией на 30.12.2026 |
 | [Выбор MCP](mcp/README.md) | Принципы выбора, безопасность и измерение пользы | Практическая политика проекта |
 | [MCP tool design](mcp/tool-design.md) | Контракт tool, lifecycle, bounds, evidence и gateway | Практическое руководство |
 | [Обзор практик репозиториев](ecosystem/repository-patterns.md) | Skills, workflow и инструменты контекста | Срезы 24.11.2026 и 09.12.2026; без рейтинга по популярности |

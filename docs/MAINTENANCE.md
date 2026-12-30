@@ -4,7 +4,7 @@ The pages below contain information that depends on the product version, provide
 
 | Material | What becomes stale | Last verified | Re-verification trigger |
 |---|---|---|---|
-| [OpenCode skills and agents](opencode/skills-and-agents.md) | Discovery, configuration fields and behavior of OpenCode V2 | 24.11.2026 | OpenCode update; before migration |
+| [OpenCode skills and agents](opencode/skills-and-agents.md) | Discovery, configuration fields and behavior of OpenCode V2 | 30.12.2026 | OpenCode update; before migration |
 | [MCP and integrations](mcp/README.md) | Server status, permissions and overhead | 26.11.2026 | Configuration or server version change |
 | [Repository practices](ecosystem/repository-patterns.md) | Structure and mechanisms of third-party projects | 24.11.2026 | Quarterly, or on a substantial project change |
 | [Agents and cost](agent-engineering/harnesses-and-costs.md) | Provider terms, allowance, limits | 30.11.2026 | Before purchase, setup or provider change |
