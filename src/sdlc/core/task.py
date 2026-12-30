@@ -334,9 +334,18 @@ def create_task(
     return written
 
 
+def _unique_manifest_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key")
+        result[key] = value
+    return result
+
+
 def load_manifest(task_dir: Path) -> dict:
     path = task_dir / "task.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_manifest_pairs)
     if not isinstance(data, dict):
         raise TypeError("task.json must contain an object")
     return data
