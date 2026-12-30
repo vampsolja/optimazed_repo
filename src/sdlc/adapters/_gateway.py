@@ -41,6 +41,10 @@ def provider_endpoint(endpoint: str, policy: dict) -> SplitResult:
     return target
 
 
+def _is_event_stream(content_type: str) -> bool:
+    return content_type.partition(";")[0].strip().lower() == "text/event-stream"
+
+
 def start_gateway(
     target: SplitResult, model: str, retries: int, deadline: float, access_token: str,
     workspace: Workspace | None = None, *, budgets: tuple[int, int] | None = None,
@@ -169,7 +173,7 @@ def start_gateway(
                         self.wfile.write(chunk)
                         done |= b"data: [DONE]" in tail + chunk
                         tail = chunk[-32:]
-                    if "text/event-stream" in content_type and not done:
+                    if _is_event_stream(content_type) and not done:
                         failures += 1
                 except (OSError, http.client.HTTPException):
                     failures += 1
@@ -201,7 +205,7 @@ def bounded_completion(response: http.client.HTTPResponse, deadline: float) -> b
 def completion_tool_calls(
     data: bytes, content_type: str, tool_guard: Callable[[str, str], None] | None = None,
 ) -> int:
-    if "text/event-stream" in content_type:
+    if _is_event_stream(content_type):
         messages = [line[5:].strip() for line in data.splitlines() if line.startswith(b"data:")]
         if not messages or messages[-1] != b"[DONE]":
             raise ValueError("Incomplete managed completion stream")
