@@ -76,3 +76,57 @@ class MigrationPlanTests(unittest.TestCase):
             self.assertEqual((manifest_path.read_bytes(), manifest_path.stat().st_mtime_ns), original)
             self.assertFalse((task / ".gate.lock").exists())
             self.assertEqual(list(task.glob(".*.tmp")), [])
+
+    def test_manifest_replace_failure_keeps_foreign_plan(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory) / "demo"
+            cli.create_task(task, "demo", "Demo", "owner", "low")
+            manifest_path = task / "task.json"
+            plan_path = task / "autonomy-plan.md"
+            plan_path.unlink()
+            legacy = json.loads(manifest_path.read_text())
+            legacy["schema_version"] = 1
+            legacy.pop("autonomy")
+            manifest_path.write_text(json.dumps(legacy), encoding="utf-8")
+            original_replace = Path.replace
+
+            def owner_plan_then_fail(self, target):
+                if self.name.startswith(".task-"):
+                    plan_path.unlink()
+                    plan_path.write_text("owner plan", encoding="utf-8")
+                    raise OSError("manifest replace failed")
+                return original_replace(self, target)
+
+            with (patch.object(Path, "replace", autospec=True, side_effect=owner_plan_then_fail),
+                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO())):
+                self.assertEqual(cli.main(["migrate", str(task), "--json"]), 1)
+            self.assertEqual(plan_path.read_text(encoding="utf-8"), "owner plan")
+
+    def test_manifest_replace_failure_rolls_back_published_plan(self):
+        with tempfile.TemporaryDirectory() as directory:
+            task = Path(directory) / "demo"
+            cli.create_task(task, "demo", "Demo", "owner", "low")
+            manifest_path = task / "task.json"
+            plan_path = task / "autonomy-plan.md"
+            plan_path.unlink()
+            legacy = json.loads(manifest_path.read_text())
+            legacy["schema_version"] = 1
+            legacy.pop("autonomy")
+            manifest_path.write_text(json.dumps(legacy), encoding="utf-8")
+            original_replace = Path.replace
+
+            def fail_manifest_replace(self, target):
+                if self.name.startswith(".task-"):
+                    raise OSError("manifest replace failed")
+                return original_replace(self, target)
+
+            with (patch.object(Path, "replace", autospec=True, side_effect=fail_manifest_replace),
+                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as error):
+                code = cli.main(["migrate", str(task), "--json"])
+            self.assertEqual(code, 1)
+            self.assertIn("manifest replace failed", error.getvalue())
+            self.assertFalse(plan_path.exists(), "failed migration left a published plan behind")
+
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(cli.main(["migrate", str(task), "--json"]), 0)
+            self.assertTrue(json.loads(output.getvalue())["autonomy_created"])

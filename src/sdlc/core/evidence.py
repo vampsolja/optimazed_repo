@@ -422,6 +422,7 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
         new_plan = render_template("autonomy-plan.md", values)
 
     temp_paths: list[Path] = []
+    published_plan: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
             "w", encoding="utf-8", dir=task_dir, prefix=".task-", suffix=".tmp", delete=False
@@ -441,8 +442,11 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
             # An editor may have created the plan during migration. Publish without
             # replacing it, so a collision leaves the legacy manifest unchanged.
             os.link(plan_temp, autonomy_path)
+            published_plan = autonomy_path
         manifest_temp.replace(manifest_path)
     except (OSError, ValueError) as error:
+        if published_plan is not None and os.path.samefile(published_plan, plan_temp):
+            published_plan.unlink(missing_ok=True)
         print(f"Cannot migrate task: {error}", file=sys.stderr)
         return 1
     finally:
