@@ -325,6 +325,7 @@ def build_parser() -> argparse.ArgumentParser:
     gate_parser.add_argument("path")
     gate_parser.add_argument("gate", choices=GATES)
     gate_parser.add_argument("--status", required=True, choices=sorted(GATE_STATUSES))
+    gate_parser.add_argument("--by-quorum", action="store_true", help="close only when reviewer quorum passes for HEAD")
     gate_parser.add_argument("--owner", default="", help="gate owner recorded with the decision")
     gate_parser.add_argument("--evidence", default="", help="artifact reference supporting the decision")
     gate_parser.add_argument("--reason", help="required when status is waived")
