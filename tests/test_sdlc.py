@@ -845,6 +845,36 @@ class SdlcTests(unittest.TestCase):
             self.assertTrue(any("invalid status" in error for error in errors))
             self.assertEqual(sdlc.gate_report(manifest)["intake"], "invalid")
 
+    def test_malformed_release_status_is_reported_as_validation_error(self):
+        for status in ([], {}):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                task_dir = make_task(Path(directory))
+                update_manifest(task_dir, lambda data, status=status: data["gates"]["release"].update(status=status))
+
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(sdlc.main(["status", str(task_dir), "--json"]), 1)
+                payload = json.loads(output.getvalue())
+                self.assertFalse(payload["ready"])
+                self.assertEqual(payload["gates"]["release"], "invalid")
+                self.assertTrue(any("gate release has invalid status" in error for error in payload["errors"]))
+
+    def test_malformed_prior_status_is_reported_when_release_passes(self):
+        for status in ([], {}):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                task_dir = make_task(Path(directory))
+                close_all_gates(task_dir)
+                update_manifest(task_dir, lambda data, status=status: data["gates"]["intake"].update(status=status))
+
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    self.assertEqual(sdlc.main(["check", str(task_dir), "--json"]), 1)
+                payload, = json.loads(output.getvalue())
+                self.assertFalse(payload["ready"])
+                self.assertIn("intake", payload["open_gates"])
+                self.assertTrue(any("gate intake has invalid status" in error for error in payload["errors"]))
+                self.assertTrue(any("release gate is pass but intake gate" in error for error in payload["errors"]))
+
     def test_evidence_hint_rejects_negated_claim(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))

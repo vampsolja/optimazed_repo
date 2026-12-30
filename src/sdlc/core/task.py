@@ -539,15 +539,16 @@ def validate_gates(
             if status in {"pending", "fail"}:
                 warnings.append(f"gate {gate} is {status}")
         release = gates.get("release")
-        if isinstance(release, dict) and release.get("status") in {"pass", "waived"}:
+        # Malformed JSON statuses may be lists or objects; do not hash them.
+        if isinstance(release, dict) and release.get("status") in ("pass", "waived"):
             if release.get("status") == "pass":
                 for gate in GATES[:-1]:
                     prior = gates.get(gate)
-                    if not isinstance(prior, dict) or prior.get("status") not in {"pass", "waived"}:
+                    if not isinstance(prior, dict) or prior.get("status") not in ("pass", "waived"):
                         errors.append(
                             f"{display(manifest_path)}: release gate is pass but {gate} gate is not pass/waived"
                         )
-            if risk_level == "high" and release.get("status") in {"pass", "waived"} and (
+            if risk_level == "high" and (
                 not is_nonempty_str(autonomy.get("human_approver"))
                 or not is_nonempty_str(autonomy.get("approval_evidence"))
             ):
