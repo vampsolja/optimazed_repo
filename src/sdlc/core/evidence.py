@@ -423,6 +423,7 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
 
     temp_paths: list[Path] = []
     published_plan: Path | None = None
+    plan_temp: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
             "w", encoding="utf-8", dir=task_dir, prefix=".task-", suffix=".tmp", delete=False
@@ -430,7 +431,6 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
             handle.write(json.dumps(updated, ensure_ascii=False, indent=2) + "\n")
             manifest_temp = Path(handle.name)
         temp_paths.append(manifest_temp)
-        plan_temp = None
         if new_plan is not None:
             with tempfile.NamedTemporaryFile(
                 "w", encoding="utf-8", dir=task_dir, prefix=".autonomy-", suffix=".tmp", delete=False
@@ -445,7 +445,7 @@ def migrate_task(task_dir: Path, args: argparse.Namespace) -> int:
             published_plan = autonomy_path
         manifest_temp.replace(manifest_path)
     except (OSError, ValueError) as error:
-        if published_plan is not None and os.path.samefile(published_plan, plan_temp):
+        if published_plan is not None and plan_temp is not None and os.path.samefile(published_plan, plan_temp):
             published_plan.unlink(missing_ok=True)
         print(f"Cannot migrate task: {error}", file=sys.stderr)
         return 1
