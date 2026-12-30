@@ -163,7 +163,7 @@ def cmd_cycle(args: argparse.Namespace) -> int:
             from sdlc.core.worker import recover
 
             output = recover(path, item, args)
-            print(f"Recorded interrupted attempt in {output.relative_to(path)}")
+            print(f"Recovered worker claim; receipt: {output.relative_to(path)}")
         elif args.cycle_action in {"dispatch", "exec", "deepseek"}:
             from sdlc.adapters import base
             from sdlc.core.worker import check_worker_args, execute, external_command, launch_worker
@@ -389,7 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
     deepseek.add_argument("--attempt", type=int, default=1)
     deepseek.set_defaults(func=cmd_cycle)
 
-    recovery = cycle_actions.add_parser("recover", help="record an interruption after a detached external worker stops")
+    recovery = cycle_actions.add_parser("recover", help="clear a stopped worker claim and preserve or record its receipt")
     recovery.add_argument("path")
     recovery.add_argument("--revision", required=True)
     recovery.add_argument("--assignment", required=True)
