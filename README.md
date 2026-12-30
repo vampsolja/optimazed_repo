@@ -2,7 +2,7 @@
 
 `sdlc` is a local CLI for planning, reviewing, and releasing AI features. It scaffolds a task workspace, records the evidence required at each gate, and checks whether the task can move forward. The accompanying knowledge base explains how to produce that evidence.
 
-**Status: release `1.3.0`.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
+**Status: development toward `1.4.0`; `1.3.0` is the latest version recorded in the changelog.** The CLI contract and `task.json` schema v2 are fixed; breaking changes require a major version. There is no SLA or support guarantee. See [Status and guarantees](#status-and-guarantees). Full Russian translation: [README.ru.md](README.ru.md).
 
 ## What this is
 
@@ -34,8 +34,20 @@ Decisions about an AI system are usually spread across chats, and "done" means d
 
 ## Quick start
 
-From a successful Quality CI run on `main` (`.github/workflows/quality.yml`), download the `ai-sdlc-install` artifact. Extract its
-contents into `ai-sdlc-install/` in your project. With Python 3.12 or later, run from your project root:
+For a published version, open **Releases** in the GitHub repository and download the
+`ai-sdlc-install-v<version>.zip` asset. Use the documentation at that release's tag, not the unreleased instructions on `main`.
+
+If the release provides a `SHA256SUMS` asset, download it from the same release and verify the ZIP
+in the download directory before extracting it:
+
+```bash
+sha256sum -c SHA256SUMS  # Linux
+# or, on macOS:
+shasum -a 256 -c SHA256SUMS
+```
+
+Extract the archive so your project contains `ai-sdlc-install/` with the wheel, license, and OpenCode plugin.
+With Python 3.12 or later, run from your project root (or use an existing compatible virtual environment):
 
 ```bash
 python3 -m venv .venv
@@ -43,6 +55,12 @@ source .venv/bin/activate
 python3 -m pip install --no-deps ai-sdlc-install/*.whl
 sdlc --version
 ```
+
+### Try the development version
+
+For a preview from `main`, download the `ai-sdlc-install` artifact from a successful Quality CI run
+(`.github/workflows/quality.yml`) and extract its contents into `ai-sdlc-install/`. Actions artifacts require
+GitHub sign-in and expire; they are not published releases. Then use the installation commands above.
 
 ### Install from source
 
@@ -55,14 +73,16 @@ python3 -m pip install .
 sdlc --version
 ```
 
-With that environment active, change to the project where you want to track the task. The package includes its templates and schema, so the project does not need a copy of this repository.
+### First task
+
+With the installed environment active, change to the project where you want to track the task. The package includes its templates and schema, so the project does not need a copy of this repository.
 
 ```bash
 sdlc init input-validation --title "Validate input length" --owner team
 sdlc status work/input-validation
 ```
 
-A fresh task has open gates. Fill `work/input-validation/task-contract.md`, record evidence with `sdlc evidence`, and record explicit owner gate decisions with `sdlc gate`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
+A fresh task has open gates, so exit code 3 from `sdlc status` is expected. Fill `work/input-validation/task-contract.md`, record evidence with `sdlc evidence`, and record explicit owner gate decisions with `sdlc gate`. Use `sdlc status` to see the next gate, `sdlc check work/input-validation` before review, and `sdlc check --all --json` to check the project's `work/` directory in CI.
 
 From this checkout, try the [reference task](examples/sdlc-demo/README.md) with `sdlc check examples/sdlc-demo`. For development without installing, use `PYTHONPATH=src python3 -m sdlc ...`.
 
@@ -106,7 +126,7 @@ can follow clean Git commits through the lifecycle.
 
 ## Status and guarantees
 
-Release `1.3.0`:
+Version `1.3.0` as recorded in the [changelog](CHANGELOG.md):
 
 - **Works:** offline execution without runtime dependencies; commands `init`, `status`, `check`, `evidence`, `gate`, `learn`, and `migrate`; checks `check_docs.py`, `automate.py`, and `coverage_report.py`; ruff and pyright in CI; a docs site on GitHub Pages.
 - **Stable:** the CLI contract, `task.json` schema v2, and artifact templates; breaking changes require a major version.
