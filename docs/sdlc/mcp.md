@@ -6,6 +6,11 @@ listener and runs with the current user's filesystem permissions. It provides `s
 Paths must resolve within the server's working directory. Use only trusted MCP clients: creating tasks and
 recording evidence modify local files.
 
+Each incoming stdio frame, including its terminating newline, is limited to 1 MiB. An oversized frame returns a
+parse error. To resume at the next frame, the server discards up to one additional MiB; if no newline is found,
+it closes the session. An unterminated frame at EOF is discarded without executing its contents. This bounds
+the bytes read for oversized input, not the time a blocking read can wait for a stalled client.
+
 To enable background tools, the owner starts `sdlc-mcp --routes <trusted-routes.json>` from the project root.
 The server loads routes once at startup; clients cannot supply or change them. `sdlc_cycle_schedule` schedules
 only the project's `work` directory, and `sdlc_cycle_recover` records recovery only after the existing worker
