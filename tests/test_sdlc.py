@@ -1373,7 +1373,7 @@ class SdlcTests(unittest.TestCase):
                 os.chdir(previous)
             self.assertEqual(code, 0)
             self.assertTrue((project / "work" / "cwd-task" / "task.json").is_file())
-            self.assertFalse((sdlc.ROOT / "work" / "cwd-task").exists())
+            self.assertFalse((sdlc.ROOT / "work" / "cwd-task").exists())  # pyright: ignore
 
     def test_status_json_matches_check_json_shape(self):
         with tempfile.TemporaryDirectory() as directory:
