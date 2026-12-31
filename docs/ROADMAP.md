@@ -122,7 +122,7 @@ The goal is to create a practical, verifiable reference on the full ML lifecycle
 ### 11. Runnable examples
 
 - [x] Offline RAG example: hybrid retrieval, rerank, access filtering, graph expansion over explicit links, eval and tests.
-- [x] Add real embeddings/vector DB and entity GraphRAG instead of a toy proxy: [rag-real](../examples/rag-real/README.md) uses on-device or OpenAI-compatible embeddings, a SQLite vector index and an entity relation graph.
+- [x] Add real embeddings/vector DB and entity GraphRAG instead of a toy proxy: rag-real example (removed) used on-device or OpenAI-compatible embeddings, a SQLite vector index and an entity relation graph.
 - [x] Offline agent/eval example: fake read-only tools, allowlist, refusal, prompt injection and a harness with metrics.
 - [x] Add a harness for measuring tokens/time/retries from JSONL traces without prices or currencies.
 
