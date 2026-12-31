@@ -122,7 +122,7 @@ def print_report(task_dir: Path, errors: list[str], warnings: list[str], manifes
 def cmd_new(args: argparse.Namespace) -> int:
     from sdlc import cli  # DEFAULT_WORK_DIR lives on the cli module
 
-    output = Path(args.output).expanduser() if args.output else cli.DEFAULT_WORK_DIR / args.id
+    output = Path(args.output).expanduser() if args.output else Path.cwd() / "work" / args.id
     try:
         written = create_task(output, args.id, args.title, args.owner, args.risk)
     except (ValueError, FileExistsError, OSError) as error:
