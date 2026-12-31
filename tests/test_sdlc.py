@@ -1361,6 +1361,20 @@ class SdlcTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertTrue((output / "task.json").is_file())
 
+    def test_init_without_output_writes_to_current_project(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory).resolve()
+            previous = Path.cwd()
+            os.chdir(project)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = sdlc.main(["init", "cwd-task", "--title", "Cwd", "--owner", "owner"])
+            finally:
+                os.chdir(previous)
+            self.assertEqual(code, 0)
+            self.assertTrue((project / "work" / "cwd-task" / "task.json").is_file())
+            self.assertFalse((sdlc.ROOT / "work" / "cwd-task").exists())  # pyright: ignore
+
     def test_status_json_matches_check_json_shape(self):
         with tempfile.TemporaryDirectory() as directory:
             task_dir = make_task(Path(directory))
