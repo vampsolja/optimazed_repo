@@ -121,7 +121,6 @@ can follow clean Git commits through the lifecycle.
 - [AI SDLC Control Plane](docs/sdlc/README.md) — the full lifecycle with gates, artifact templates, CLI, and an example.
 - [Documentation map](docs/README.md) — where to find guidance and how to read the material.
 - [Case study: quality gates](docs/case-studies/quality-gates.md) — what local checks actually catch, with metrics and limitations.
-- [Offline self-learning example](examples/learning-cycle/README.md) — a proposed lesson and source-change review without a model or network.
 - [Roadmap](docs/ROADMAP.md) — stages and preview publication criteria.
 
 ## Status and guarantees

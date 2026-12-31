@@ -144,7 +144,6 @@ jobs:
           rm work/symlink-check
           sdlc learn work/ci-smoke
           test -f work/ci-smoke/learning-record.md
-          env -u PYTHONPATH python3 "$GITHUB_WORKSPACE/examples/learning-cycle/demo.py"
           cp -R "$GITHUB_WORKSPACE/examples/sdlc-demo" .
           sdlc check sdlc-demo
       - name: Upload verified install bundle

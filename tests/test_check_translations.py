@@ -24,7 +24,7 @@ class MappingTests(unittest.TestCase):
             "docs/opencode/README.md",
             "docs/opencode/skills-and-agents.md",
             "docs/sdlc/templates/design.md",
-            "examples/rag-real/README.md",
+            "examples/agent-eval/README.md",
             ".opencode/agents/fact-checker.md",
             ".github/pull_request_template.md",
         )
@@ -43,8 +43,8 @@ class MappingTests(unittest.TestCase):
             Path("docs/ru/sdlc/README.md"),
         )
         self.assertEqual(
-            check_translations.russian_counterpart(Path("examples/rag-offline/data/faq.md")),
-            Path("examples/ru/rag-offline/data/faq.md"),
+            check_translations.russian_counterpart(Path("examples/agent-eval/data/notes.json")),
+            Path("examples/ru/agent-eval/data/notes.json"),
         )
         self.assertEqual(
             check_translations.russian_counterpart(Path(".opencode/agents/fact-checker.md")),

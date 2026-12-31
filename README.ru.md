@@ -97,7 +97,6 @@ sdlc status work/input-validation
 - [AI SDLC Control Plane](docs/ru/sdlc/README.md) — полный цикл с gates, шаблонами артефактов, CLI и примером.
 - [Карта документации](docs/ru/README.md) — где искать рекомендации и как читать материалы.
 - [Case study: quality gates](docs/ru/case-studies/quality-gates.md) — что реально ловят локальные проверки, с метриками и ограничениями.
-- [Офлайн-пример самообучения](examples/ru/learning-cycle/README.md) — предложение урока и проверка изменений источника без модели и сети.
 - [План развития](docs/ru/ROADMAP.md) — этапы и критерии публикации preview.
 
 ## Статус и гарантии

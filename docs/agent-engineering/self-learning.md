@@ -309,5 +309,3 @@ If the rule conflicts or is outdated, stop and propose a refinement. At the end 
 - [ ] The change went through review and can be reverted.
 
 Related material: [SDLC lifecycle](../sdlc/lifecycle.md), [agent-learning skill](../../.opencode/skills/agent-learning/SKILL.md), [skills design](skills-design.md), [agent workflow](workflow.md), [content quality](../QUALITY.md).
-
-Runnable synthetic walkthrough: [offline self-learning example](../../examples/learning-cycle/README.md).

@@ -122,7 +122,7 @@
 ### 11. Запускаемые примеры
 
 - [x] Офлайн RAG-пример: hybrid retrieval, rerank, access filtering, graph expansion по явным связям, eval и тесты.
-- [x] Добавить реальные embeddings/vector DB и entity GraphRAG вместо toy-proxy: [rag-real](../../examples/rag-real/README.md) использует on-device или OpenAI-compatible embeddings, SQLite-индекс векторов и граф связей сущностей.
+- [x] Добавить реальные embeddings/vector DB и entity GraphRAG вместо toy-proxy: пример rag-real (удалён) использовал on-device или OpenAI-compatible embeddings, SQLite-индекс векторов и граф связей сущностей.
 - [x] Офлайн agent/eval-пример: fake read-only tools, allowlist, отказ, prompt injection и harness с метриками.
 - [x] Добавить harness измерения tokens/time/retries по JSONL-трассам без цен и валют.
 

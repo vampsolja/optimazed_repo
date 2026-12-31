@@ -2,10 +2,6 @@
 
 Retrieval-Augmented Generation (RAG) connects search over an external corpus with answer generation. It is useful when the model must rely on changing, private, or verifiable sources. RAG does not guarantee truth: incorrect retrieval, a stale corpus, or a generation error still lead to a wrong answer.
 
-A runnable offline example with hybrid retrieval, rerank, access filtering, and eval: [RAG example](../../examples/rag-offline/README.md). It demonstrates minimal retrieval without external APIs; it is a learning example, not a ready production system.
-
-An example with real embeddings, a SQLite store, and an entity graph: [RAG on a real corpus](../../examples/rag-real/README.md). It measures vector, lexical, hybrid, and graph on the repository's documentation. The result is instructive: on-device embeddings are inferior to BM25 on exact terms, so compare channels on your own corpus instead of choosing vector search by default.
-
 ## When retrieval is needed
 
 Prefer retrieval if knowledge changes often, must be tied to a source, or is governed by access. Consider prompting for small stable context; fine-tuning — for repeatable behavior, not as a replacement for an up-to-date store of facts. Start with a simple search baseline and add complexity only for a measured reason.
